@@ -53,7 +53,7 @@ def test_missing_data_is_503(tmp_path, monkeypatch):
     from app import shade
 
     monkeypatch.setenv("LIVE_DATA_DIR", str(tmp_path / "nothing"))
-    shade.get_data.cache_clear()
+    shade.reset()
     r = get_route()
-    shade.get_data.cache_clear()
+    shade.reset()
     assert r.status_code == 503 and "make data" in r.json()["detail"]

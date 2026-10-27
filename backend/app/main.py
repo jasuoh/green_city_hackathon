@@ -17,7 +17,7 @@ REPO = Path(__file__).resolve().parents[2]
 @app.get("/api/health")
 def health() -> dict[str, str]:
     """`data`: which shade data the API uses ("full", "sample" or "missing")."""
-    return {"status": "ok", "data": shade.data_source()[0]}
+    return {"status": "ok", "data": shade.source()[0]}
 
 
 def _lonlat(value: str, name: str) -> tuple[float, float]:

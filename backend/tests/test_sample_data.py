@@ -12,11 +12,9 @@ def no_full_data(tmp_path, monkeypatch):
     """No LIVE_DATA_DIR and no data/processed/live: the committed sample is used."""
     monkeypatch.delenv("LIVE_DATA_DIR", raising=False)
     monkeypatch.setattr(shade, "LIVE_DIR", tmp_path / "missing")
-    shade.get_data.cache_clear()
-    shade.shadow_tile.cache_clear()
+    shade.reset()
     yield
-    shade.get_data.cache_clear()
-    shade.shadow_tile.cache_clear()
+    shade.reset()
 
 
 @pytest.mark.usefixtures("no_full_data")
@@ -34,13 +32,50 @@ def test_routes_in_the_sample_area():
     assert r.json()["cool_safe"]["length_m"] > 100
 
 
+@pytest.mark.usefixtures("no_full_data")
+def test_serves_the_sample_files():
+    assert client.get("/data/sample/bike_graph_sample.json").status_code == 200
+
+
 def test_live_data_dir_wins(live_data):
     assert shade.data_source() == ("full", live_data)
     assert client.get("/api/health").json()["data"] == "full"
+
+
+def test_make_data_output_is_full(live_data, monkeypatch):
+    monkeypatch.delenv("LIVE_DATA_DIR")
+    monkeypatch.setattr(shade, "LIVE_DIR", live_data)
+    assert shade.data_source() == ("full", live_data)
+
+
+@pytest.mark.usefixtures("no_full_data")
+def test_incomplete_make_data_output_falls_back_to_the_sample(live_data, monkeypatch):
+    # export_live stopped half-way: the folder exists, bike_lines.parquet does not
+    monkeypatch.delenv("LIVE_DATA_DIR")
+    (live_data / "bike_lines.parquet").unlink()
+    monkeypatch.setattr(shade, "LIVE_DIR", live_data)
+    assert shade.data_source() == ("sample", shade.SAMPLE_DIR)
+
+
+def test_incomplete_live_data_dir_is_missing(live_data):
+    (live_data / "bike_lines.parquet").unlink()
+    assert shade.data_source() == ("missing", live_data)
 
 
 def test_reports_missing_data(tmp_path, monkeypatch):
     monkeypatch.delenv("LIVE_DATA_DIR", raising=False)
     monkeypatch.setattr(shade, "LIVE_DIR", tmp_path / "missing")
     monkeypatch.setattr(shade, "SAMPLE_DIR", tmp_path / "missing_sample")
+    shade.reset()
     assert shade.data_source() == ("missing", tmp_path / "missing")
+    assert client.get("/api/health").json()["data"] == "missing"
+    shade.reset()
+
+
+@pytest.mark.usefixtures("no_full_data")
+def test_health_keeps_the_source_the_api_loaded(tmp_path, monkeypatch, live_data):
+    # started on the sample, then `make data` finished: the API keeps the sample until a restart
+    monkeypatch.delenv("LIVE_DATA_DIR")
+    shade.get_data()
+    monkeypatch.setattr(shade, "LIVE_DIR", live_data)
+    assert client.get("/api/health").json()["data"] == "sample"

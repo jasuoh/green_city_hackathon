@@ -89,8 +89,6 @@ def write_bundle(path):
 def live_data(tmp_path, monkeypatch):
     write_bundle(tmp_path)
     monkeypatch.setenv("LIVE_DATA_DIR", str(tmp_path))
-    shade.get_data.cache_clear()
-    shade.shadow_tile.cache_clear()
+    shade.reset()
     yield tmp_path
-    shade.get_data.cache_clear()
-    shade.shadow_tile.cache_clear()
+    shade.reset()

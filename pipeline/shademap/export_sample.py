@@ -24,18 +24,25 @@ MAX_BYTES = 1_000_000
 SHADOW_MARGIN = 100.0
 
 
-def _inside(df, area):
-    return df[shapely.intersects(shapely.from_wkb(df.geometry.to_numpy()), area)]
+def _hits(df, area):
+    return shapely.intersects(shapely.from_wkb(df.geometry.to_numpy()), area)
+
+
+def _require_live(src):
+    if not (src / "bike_edges.parquet").exists():
+        raise SystemExit(f"{src} is missing: run `python -m shademap.export_live` first")
 
 
 def clip_live(src, dst, box, margin=SHADOW_MARGIN):
     """The live bundle of `src` reduced to the edges in `box` and the shadow sources near it."""
+    _require_live(src)
     dst.mkdir(parents=True, exist_ok=True)
     near = box.buffer(margin)
     for name in ("faces", "blocks", "trees"):
-        _inside(pd.read_parquet(src / f"{name}.parquet"), near).to_parquet(dst / f"{name}.parquet", index=False)
+        df = pd.read_parquet(src / f"{name}.parquet")
+        df[_hits(df, near)].to_parquet(dst / f"{name}.parquet", index=False)
     edges = pd.read_parquet(src / "bike_edges.parquet")
-    keep = _inside(edges, box).index.to_numpy()
+    keep = np.flatnonzero(_hits(edges, box))
     edge_new = np.full(len(edges), -1)
     edge_new[keep] = np.arange(len(keep))
     lines = pd.read_parquet(src / "bike_lines.parquet")
@@ -71,6 +78,7 @@ def _write(gdf, name):
 
 
 def main(out=C.OUT, half=300):
+    _require_live(out / "live")  # before any sample file is rewritten
     box = center_box(half)
     bounds = tuple(box.bounds)
     for net, f in (("walk", "edges_shade.gpkg"), ("bike", "edges_bike.gpkg")):

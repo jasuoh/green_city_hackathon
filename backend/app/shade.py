@@ -65,14 +65,16 @@ def _geoms(df, col="geometry"):
     )
 
 
+LIVE_FILES = ("faces", "blocks", "trees", "bike_edges", "bike_points", "bike_lines")
+
+
 def load(path):
-    names = ["faces", "blocks", "trees", "bike_edges", "bike_points", "bike_lines"]
-    missing = [n for n in names if not (path / f"{n}.parquet").exists()]
+    missing = [n for n in LIVE_FILES if not (path / f"{n}.parquet").exists()]
     if missing:
         raise DataMissing(
             f"Live data missing in {path} ({', '.join(missing)}): run `make data`"
         )
-    f, b, t, e, p, li = (pd.read_parquet(path / f"{n}.parquet") for n in names)
+    f, b, t, e, p, li = (pd.read_parquet(path / f"{n}.parquet") for n in LIVE_FILES)
     sources = Sources(
         faces=_geoms(f),
         ground_z=f.ground_z.to_numpy(float),
@@ -114,20 +116,41 @@ LIVE_DIR = REPO / "data" / "processed" / "live"  # `make data`
 SAMPLE_DIR = REPO / "data" / "sample" / "live"
 
 
+def _complete(path):
+    return all((path / f"{n}.parquet").exists() for n in LIVE_FILES)
+
+
 def data_source():
-    """("full" | "sample" | "missing", folder): LIVE_DATA_DIR, else make data, else the sample."""
+    """("full" | "sample" | "missing", folder): LIVE_DATA_DIR, else make data, else the sample.
+
+    An incomplete make data folder (export_live stopped half-way) falls back to the sample;
+    an incomplete LIVE_DATA_DIR is "missing", because it was asked for explicitly.
+    """
     if os.environ.get("LIVE_DATA_DIR"):
-        return "full", Path(os.environ["LIVE_DATA_DIR"])
-    if LIVE_DIR.is_dir():
+        path = Path(os.environ["LIVE_DATA_DIR"])
+        return ("full" if _complete(path) else "missing"), path
+    if _complete(LIVE_DIR):
         return "full", LIVE_DIR
-    if SAMPLE_DIR.is_dir():
+    if _complete(SAMPLE_DIR):
         return "sample", SAMPLE_DIR
     return "missing", LIVE_DIR
 
 
 @lru_cache(maxsize=1)
+def source():
+    """data_source() fixed for the life of the process, so /api/health reports what the API uses."""
+    return data_source()
+
+
+@lru_cache(maxsize=1)
 def get_data():
-    return load(data_source()[1])
+    return load(source()[1])
+
+
+def reset():
+    """Forget the chosen source, the loaded data and the shadow tiles (tests)."""
+    for cached in (source, get_data, shadow_tile):
+        cached.cache_clear()
 
 
 @lru_cache(maxsize=2048)
