@@ -51,6 +51,22 @@ Coverage today: speed on 34 % of the bike edges, roughness on 30 %, PM2.5 on 13 
 | Data quality report (OSM vs. LoD2, trees) | [`docs/data-report.md`](docs/data-report.md) |
 | Browser prototype (3D, shadows, ATRAI, Valhalla) | [`prototype/README.md`](prototype/README.md) |
 
+### Run the app
+
+Install the tools first ([`docs/setup.md`](docs/setup.md): uv, pnpm, Node, GNU make). Linux,
+macOS and Windows (in **Git Bash**) use the same commands:
+
+```bash
+cp .env.example .env    # once
+make install
+make data               # shade + route data, ~400 MB download, ~10 min on the first run
+make dev                # app: http://localhost:3000, API: http://localhost:8000/api/docs
+```
+
+On Windows, run `python scripts/setup.py` once after cloning so Claude Code sees the project skills.
+
+### Shade pipeline only
+
 Quick start (needs [uv](https://docs.astral.sh/uv/); the first run downloads about 400 MB):
 
 ```bash

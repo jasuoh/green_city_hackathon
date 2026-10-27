@@ -3,9 +3,11 @@
 Do this **before** the event. At the end, `claude` runs in the team repo and sees the agents
 and plugins. Codex is optional.
 
-**Windows:** works natively (PowerShell or Git Bash). The repo uses symlinks
-(`.claude/skills/`), which a plain Windows checkout turns into text files; after cloning, run
-`python scripts/setup.py` once to replace them with directory junctions (step 4).
+**Windows:** works natively. Use **Git Bash** (installed with Git) for every command in this
+guide; the `Makefile` needs a POSIX shell. The repo uses symlinks (`.claude/skills/`), which a
+plain Windows checkout turns into text files; after cloning, run `python scripts/setup.py` once
+to replace them with directory junctions (step 4). After installing tools with `winget`, open a
+new terminal so the updated `PATH` applies.
 [WSL 2](https://learn.microsoft.com/windows/wsl/install) also works; then clone inside the Linux
 file system (`~/…`, not `/mnt/c/…`) and follow the Linux column.
 
@@ -19,8 +21,9 @@ file system (`~/…`, not `/mnt/c/…`) and follow the Linux column.
 | Python ≥ 3.11 | yes (scripts of the `gh-*` skills) | `brew install python` | `sudo apt install python3` | `winget install Python.Python.3.13` |
 | Claude Code | yes | `curl -fsSL https://claude.ai/install.sh \| bash` | same | `irm https://claude.ai/install.ps1 \| iex` |
 | Codex CLI | optional | `npm install -g @openai/codex` | same | same as Linux |
-| uv | for Python projects | `brew install uv` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` | `winget install astral-sh.uv` |
-| pnpm ≥ 10 | for pnpm projects | `brew install pnpm` | `npm install -g pnpm@10` (newer Node versions no longer ship Corepack) | same as Linux |
+| uv | yes (`backend/`, `pipeline/`) | `brew install uv` | `curl -LsSf https://astral.sh/uv/install.sh \| sh` | `winget install astral-sh.uv` |
+| pnpm ≥ 10 | yes (`frontend/`) | `brew install pnpm` | `npm install -g pnpm@10` (newer Node versions no longer ship Corepack) | same as Linux |
+| GNU make | yes (runs the app, see step 5) | preinstalled (Xcode Command Line Tools) | `sudo apt install make` | `winget install ezwinports.make` |
 | Docker | optional (build the deploy image locally) | [Docker Desktop](https://docs.docker.com/desktop/) | [Docker Engine](https://docs.docker.com/engine/install/) | [Docker Desktop](https://docs.docker.com/desktop/) |
 
 Plus whatever the project stack needs (it is in `AGENTS.md` section 2 after `/project-init`).
@@ -42,7 +45,7 @@ python scripts/setup.py check    # python3 on Linux/macOS if `python` is missing
 ```
 
 Run it from the repo once you have cloned it (step 4); every tool marked `MISSING` must be fixed.
-Tools marked `optional` (Codex, uv, pnpm, Docker) only matter if you use them.
+Tools marked `optional` (Codex, Docker) only matter if you use them.
 
 ## 4. Join the team repo
 
@@ -67,5 +70,20 @@ Codex users additionally:
 - Run `codex` once in the repo and accept the trust prompt (loads `.codex/`).
 - For `/codex:review` inside Claude Code:
   `/plugin marketplace add openai/codex-plugin-cc`, then `/plugin install codex@openai-codex`.
+
+## 5. Run the app
+
+From the repo root (Git Bash on Windows):
+
+```bash
+cp .env.example .env    # once; sets PORT (frontend) and API_PORT (backend)
+make install            # once, and after every pull that changes dependencies
+make dev                # frontend http://localhost:3000, backend http://localhost:8000
+```
+
+`make dev` starts both servers; stop them with `Ctrl+C`. Check the backend with
+<http://localhost:8000/api/health> (`{"status":"ok"}`); its API docs are at
+<http://localhost:8000/api/docs>. The shade and route data is not in Git: `make data` downloads
+and computes it (about 400 MB, ~10 min on the first run). All commands: `AGENTS.md` section 2.
 
 Done. How to work from here: [`workflow.md`](workflow.md), section "Your loop".

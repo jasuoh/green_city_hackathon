@@ -25,17 +25,16 @@ TOOLS = [
     ("gh", ["--version"], True),
     ("node", ["-v"], True),
     ("claude", ["--version"], True),
+    ("make", ["--version"], True),
+    ("uv", ["--version"], True),
+    ("pnpm", ["--version"], True),
     ("codex", ["--version"], False),
-    ("uv", ["--version"], False),
-    ("pnpm", ["--version"], False),
     ("docker", ["--version"], False),
 ]
 
 
 def git(*args):
-    return subprocess.run(
-        ["git", *args], cwd=ROOT, check=True, capture_output=True, text=True
-    ).stdout
+    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
 
 def tracked_symlinks():
