@@ -60,7 +60,7 @@ Issues are the only task list. Labels, blocking edges and claim commands:
 | Folder | **One worktree per issue, one writing agent per worktree** | two agents writing into the same checkout |
 | Branch | One branch per issue; only its owner pushes to it | pushes overwriting someone's commits |
 | Runtime | Own `PORT` and test database per worktree | dev servers and tests clashing |
-| `dev`, `main` | Nobody pushes to `dev` or `main`; PRs go into `dev`, the lead merges them and fast-forwards `main` to `dev` to deploy | half-finished work landing on everyone |
+| `dev`, `main` | Nobody else pushes to `dev` or `main`; PRs go into `dev`, the lead merges them and fast-forwards `main` to `dev` to deploy | half-finished work landing on everyone |
 
 Your main checkout (`../hack`) stays on `dev` and clean: use it for planning, issues and
 `git pull`, never for writing code. Read-only agents (`scout`, `reviewer`) may run anywhere.
@@ -174,8 +174,9 @@ gh pr create --base dev --title "feat: login form" --body-file pr.md --label nee
   ```
 
   `--match-head-commit` refuses the merge if someone pushed after the review.
-- If your plan has branch protection (Settings → Branches: required check `ci`, one approval
-  that new commits dismiss), auto-merge is allowed, still bound to the reviewed SHA:
+- If your plan has branch protection, put it on `dev` (Settings → Branches: required check `ci`,
+  one approval that new commits dismiss); on `main`, a rule that requires PRs would reject the
+  lead's fast-forward. Auto-merge is then allowed, still bound to the reviewed SHA:
   `gh pr merge 34 --auto --squash --delete-branch --match-head-commit <reviewed-sha>`.
 
 ## 7. Handoff
@@ -221,7 +222,8 @@ serves it from the backend: one container, one URL, no CORS (details: "Deploy" i
 [`stacks.md`](../.agents/skills/project-init/references/stacks.md#deploy)).
 
 - The lead connects the repository to the platform right after the skeleton is merged and
-  turns on automatic deploys from `main`. From then on, every merge is live within minutes.
+  turns on automatic deploys from `main`. From then on, every fast-forward of `main` to `dev`
+  (AGENTS.md section 2, Deploy) is live within minutes; a merge into `dev` alone deploys nothing.
 - CI builds the image on every PR (job `image`), so a broken deploy shows up before the merge.
 - Settings and API keys go into the platform's environment variables, never into the repo.
 - Keep the offline fallback: the evening before the pitch, build and run the image on the
