@@ -67,7 +67,7 @@ claim issue → own worktree → scout → TDD → tester → final review → P
 | Review | Fresh reviewer: Claude `reviewer` agent in a new session, or `/codex:review` if you have Codex. UI → also `web-design-guidelines` + browser check. Write the reviewed SHA into the PR. |
 | PR | Small, with evidence (commands run, results). Label `needs-review`. |
 | Merge | Lead merges with `--match-head-commit <reviewed-sha>` once CI is green. |
-| After merge | `git fetch origin && git merge origin/main` in your other worktrees; remove the finished worktree. |
+| After merge | `git fetch origin && git merge origin/dev` in your other worktrees; remove the finished worktree. |
 
 **Parallel agents:** at most 3 per person. Typical good split: one agent builds, one reviews
 someone else's PR, one explores the next issue with `scout`. More agents burn usage limits

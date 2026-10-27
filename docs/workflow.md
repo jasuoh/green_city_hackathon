@@ -60,9 +60,9 @@ Issues are the only task list. Labels, blocking edges and claim commands:
 | Folder | **One worktree per issue, one writing agent per worktree** | two agents writing into the same checkout |
 | Branch | One branch per issue; only its owner pushes to it | pushes overwriting someone's commits |
 | Runtime | Own `PORT` and test database per worktree | dev servers and tests clashing |
-| `main` | Nobody pushes to `main`; the lead merges PRs | half-finished work landing on everyone |
+| `dev`, `main` | Nobody pushes to `dev` or `main`; PRs go into `dev`, the lead merges them and merges `dev` into `main` to deploy | half-finished work landing on everyone |
 
-Your main checkout (`../hack`) stays on `main` and clean: use it for planning, issues and
+Your main checkout (`../hack`) stays on `dev` and clean: use it for planning, issues and
 `git pull`, never for writing code. Read-only agents (`scout`, `reviewer`) may run anywhere.
 Want a second building agent? Claim a second issue and give it its own worktree.
 
@@ -80,7 +80,7 @@ gh issue comment 12 --body "claimed: alex/12-login-form"
 
 ```bash
 git fetch origin
-git worktree add -b alex/12-login-form ../hack-12 origin/main
+git worktree add -b alex/12-login-form ../hack-12 origin/dev
 cd ../hack-12
 ```
 
@@ -112,9 +112,9 @@ git branch -D alex/12-login-form   # -D because the squash merge has a new commi
 1. `scout` maps the relevant files and conventions (read-only).
 2. Implement with superpowers `test-driven-development`: failing test, code, green.
 3. `tester` runs the test and lint commands and reports only failures.
-4. Commit small, Conventional Commits. Catch up with `main` by merging it, not rebasing:
-   `git fetch origin && git merge origin/main`. A pushed branch never needs a force-push, and the
-   squash merge keeps `main` linear anyway.
+4. Commit small, Conventional Commits. Catch up with `dev` by merging it, not rebasing:
+   `git fetch origin && git merge origin/dev`. A pushed branch never needs a force-push, and the
+   squash merge keeps `dev` linear anyway.
 
 Stuck on a bug → `systematic-debugging`. Big refactor → stop and ask the lead; it probably
 touches shared files.
@@ -160,9 +160,9 @@ Claude Code in plan mode (or `codex -s read-only`).
 ## 6. Pull request and merge
 
 ```bash
-git fetch origin && git merge origin/main   # before the final review, not after
+git fetch origin && git merge origin/dev    # before the final review, not after
 git push -u origin alex/12-login-form
-gh pr create --title "feat: login form" --body-file pr.md --label needs-review   # pr.md follows .github/pull_request_template.md
+gh pr create --base dev --title "feat: login form" --body-file pr.md --label needs-review   # pr.md follows .github/pull_request_template.md
 ```
 
 - CI must be green. Red CI → `gh-fix-ci`. Review comments → `gh-address-comments`.
@@ -233,7 +233,7 @@ serves it from the backend: one container, one URL, no CORS (details: "Deploy" i
   Never merge a lockfile by hand.
 - **Migration conflict:** only the migrations owner creates migrations; others request them in
   the issue.
-- **Same file, two branches:** the later PR merges `origin/main` and resolves. If it keeps happening, the
+- **Same file, two branches:** the later PR merges `origin/dev` and resolves. If it keeps happening, the
   issues were cut wrong; split by file ownership.
 
 ## Limits

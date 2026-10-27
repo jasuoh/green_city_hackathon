@@ -1,12 +1,10 @@
 # IDEA
 
-The hackathon scope on one page. Fill it in together at the start, before `/project-init`
-(superpowers `brainstorming` helps); update it when the scope changes. Keep answers short.
+The hackathon scope on one page; update it when the scope changes. Keep answers short.
 
-Draft taken from [`docs/plan.md`](docs/plan.md) on 2026-10-27; the team confirms or changes it in hour 0.
-
-**Status 2026-10-27 evening:** on `dev`, demo steps 1, 3, 4 and 5 work by bike in the map page
-(`prototype/`), with shade computed live for any date. Open for the demo: phone, public URL,
+**Status 2026-10-27 evening:** on `dev`, the map page (`prototype/`) does demo steps 1, 3 and 5
+by bike, and step 4 with a date and time picker; shade is computed live for any date. Open for
+the demo: phone, public URL,
 walking (step 2), a real time slider (step 4) and robust directions (step 6). Who does what on
 day 2: [`docs/plan.md`](docs/plan.md#working-on-day-2).
 

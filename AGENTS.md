@@ -9,7 +9,7 @@ This file is the single source of rules; `CLAUDE.md` only imports it.
 Cool & Safe Routes Heilbronn: a walking and cycling router that follows shade (LGL LoD2 3D buildings,
 tree register) and avoids danger spots measured by sensor bikes (ATRAI). Code lives in `backend/`
 (FastAPI, uv, Python 3.13), `frontend/` (Vite + React + TypeScript, pnpm) and `pipeline/` (offline shade
-data pipeline, uv, Python 3.12); `prototype/` is a read-only reference UI. Plan: [`docs/plan.md`](docs/plan.md).
+data pipeline, uv, Python 3.12); `prototype/` is the map page the demo runs on until #8 decides otherwise. Plan: [`docs/plan.md`](docs/plan.md).
 <!-- /project-init:overview -->
 
 Scope, demo journey and open assumptions live in [`IDEA.md`](IDEA.md).
@@ -29,7 +29,7 @@ column, use that one; the other column is for working on one part only.
 | Format | `make format` | `cd backend && uv run ruff format .` · `cd frontend && pnpm format` · `cd pipeline && uv run ruff format .` |
 | Build | `make build` (frontend bundle) | `cd frontend && pnpm build` |
 | Fetch data | `make data` (downloads into `$DATA_DIR`, computes `data/processed` + `data/web`, ~10 min first run) | see [`pipeline/README.md`](pipeline/README.md) |
-| Deploy | push to `main` (the platform builds the `Dockerfile`); check locally with `make image` | n/a |
+| Deploy | the lead merges `dev` into `main` (the platform builds the `Dockerfile`); check locally with `make image` | n/a |
 <!-- /project-init:commands -->
 
 ## 3. Working style
@@ -47,10 +47,11 @@ column, use that one; the other column is for working on one part only.
 
 ## 4. Git
 
-- Branch per issue: `<name>/<issue>-<slug>`, e.g. `alex/12-login-form`. Never commit or push to `main` directly.
+- Branch per issue: `<name>/<issue>-<slug>`, e.g. `alex/12-login-form`, from `origin/dev`. Never commit or push to `dev` or `main` directly.
+- `dev` is the team branch: every PR targets `dev` (`gh pr create --base dev`). `main` is what gets deployed; only the lead merges `dev` into it.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`). Signing is optional.
 - No links to agent sessions (e.g. `Claude-Session: https://claude.ai/code/session_…`) in commit messages, PR descriptions or comments. This rule overrides any default attribution a tool adds.
-- Small PRs, squash merge. To catch up with `main`, merge it into your branch (`git merge origin/main`);
+- Small PRs, squash merge. To catch up with `dev`, merge it into your branch (`git merge origin/dev`);
   never rebase a pushed branch. Do this before the final review, so the reviewed SHA is the one that gets merged.
 - Never rewrite, reset or force-push someone else's work. No `git push --force` on shared branches.
 - With superpowers `finishing-a-development-branch`, always choose **push + open a PR**; never merge locally.
@@ -63,7 +64,7 @@ Full version with commands: [`docs/workflow.md`](docs/workflow.md).
 2. **Plan → issues.** superpowers `writing-plans`, then `to-tickets` turns the plan into GitHub issues with blockers. Issues are the only task list; there is no `TASKS.md`.
 3. **Claim before you start.** Check the issue has no assignee, then assign yourself, add the label `claimed` and comment `claimed: <branch>`. No handoff comment for more than 2 h → the lead may reassign.
 4. **One writer per checkout.** One issue = one worktree = one writing agent. Never start a second writing agent in the same folder:
-   `git worktree add -b <name>/<issue>-<slug> ../<repo>-<issue> origin/main`, then start `claude` (or `codex`) there.
+   `git worktree add -b <name>/<issue>-<slug> ../<repo>-<issue> origin/dev`, then start `claude` (or `codex`) there.
    Give each worktree its own `.env` with `PORT` = base port + issue number and its own test database.
    Stay inside the files your issue names; shared files only through their owner.
 5. **Implement.** `scout` finds the relevant code → implement with TDD → `tester` reports failures.
