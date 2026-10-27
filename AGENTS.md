@@ -47,8 +47,8 @@ column, use that one; the other column is for working on one part only.
 
 ## 4. Git
 
-- Branch per issue: `<name>/<issue>-<slug>`, e.g. `alex/12-login-form`, from `origin/dev`. Never commit or push to `dev` or `main` directly.
-- `dev` is the team branch: every PR targets `dev` (`gh pr create --base dev`). `main` is what gets deployed; only the lead updates it, by fast-forwarding it to `dev` (section 2, Deploy). This is the one direct push to `main`; a dev → main PR would be squashed and give `main` a commit that `dev` does not have. If the push is rejected (non-fast-forward), stop: never force; find out why `main` diverged and bring that commit into `dev` through a PR first.
+- Branch per issue: `<name>/<issue>-<slug>`, e.g. `alex/12-login-form`, from `origin/dev`. Never commit or push to `dev` or `main` directly (except the lead's fast-forward of `main`, below).
+- `dev` is the team branch: every PR targets `dev` (`gh pr create --base dev`). `main` is what gets deployed; only the lead updates it, by fast-forwarding it to `dev` (section 2, Deploy). This is the one direct push to `main`; a dev → main PR would be squashed and give `main` a commit that `dev` does not have. If the push is rejected (non-fast-forward), stop and ask the lead; never force.
 - Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`). Signing is optional.
 - No links to agent sessions (e.g. `Claude-Session: https://claude.ai/code/session_…`) in commit messages, PR descriptions or comments. This rule overrides any default attribution a tool adds.
 - Small PRs, squash merge. To catch up with `dev`, merge it into your branch (`git merge origin/dev`);

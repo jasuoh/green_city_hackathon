@@ -60,7 +60,7 @@ Issues are the only task list. Labels, blocking edges and claim commands:
 | Folder | **One worktree per issue, one writing agent per worktree** | two agents writing into the same checkout |
 | Branch | One branch per issue; only its owner pushes to it | pushes overwriting someone's commits |
 | Runtime | Own `PORT` and test database per worktree | dev servers and tests clashing |
-| `dev`, `main` | Nobody else pushes to `dev` or `main`; PRs go into `dev`, the lead merges them and fast-forwards `main` to `dev` to deploy | half-finished work landing on everyone |
+| `dev`, `main` | Nobody pushes to `dev`: PRs go into it and the lead merges them. Only the lead pushes to `main`, and only the fast-forward to `dev` to deploy | half-finished work landing on everyone |
 
 Your main checkout (`../hack`) stays on `dev` and clean: use it for planning, issues and
 `git pull`, never for writing code. Read-only agents (`scout`, `reviewer`) may run anywhere.
@@ -175,8 +175,8 @@ gh pr create --base dev --title "feat: login form" --body-file pr.md --label nee
 
   `--match-head-commit` refuses the merge if someone pushed after the review.
 - If your plan has branch protection, put it on `dev` (Settings → Branches: required check `ci`,
-  one approval that new commits dismiss); on `main`, a rule that requires PRs would reject the
-  lead's fast-forward. Auto-merge is then allowed, still bound to the reviewed SHA:
+  one approval that new commits dismiss); on `main`, a rule that requires PRs can reject the
+  lead's fast-forward (unless the lead is on its bypass list). Auto-merge is then allowed, still bound to the reviewed SHA:
   `gh pr merge 34 --auto --squash --delete-branch --match-head-commit <reviewed-sha>`.
 
 ## 7. Handoff
