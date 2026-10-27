@@ -56,7 +56,7 @@ Write the owners into `IDEA.md` ("Shared contracts and owners").
 ## The build loop (repeat until the feature freeze)
 
 ```text
-claim issue → own worktree → scout → TDD → tester → final review → PR → lead merges → merge main → next
+claim issue → own worktree → scout → TDD → tester → final review → PR → lead merges → merge dev → next
 ```
 
 | Step | Habit |
@@ -67,7 +67,7 @@ claim issue → own worktree → scout → TDD → tester → final review → P
 | Review | Fresh reviewer: Claude `reviewer` agent in a new session, or `/codex:review` if you have Codex. UI → also `web-design-guidelines` + browser check. Write the reviewed SHA into the PR. |
 | PR | Small, with evidence (commands run, results). Label `needs-review`. |
 | Merge | Lead merges with `--match-head-commit <reviewed-sha>` once CI is green. |
-| After merge | `git fetch origin && git merge origin/main` in your other worktrees; remove the finished worktree. |
+| After merge | `git fetch origin && git merge origin/dev` in your other worktrees; remove the finished worktree. |
 
 **Parallel agents:** at most 3 per person. Typical good split: one agent builds, one reviews
 someone else's PR, one explores the next issue with `scout`. More agents burn usage limits
@@ -79,7 +79,7 @@ faster than they produce mergeable work.
   Lead reassigns issues without a handoff comment for more than 2 hours.
 - **Handoff comment** on the issue whenever you stop, take a break or switch issues
   (status, next step, half-finished work, branch and SHA).
-- **Main stays green.** If CI on `main` turns red, fixing it beats everything else; whoever
+- **`dev` and `main` stay green.** If CI on `dev` or `main` turns red, fixing it beats everything else; whoever
   merged last looks first (`gh-fix-ci`).
 - **Decisions** others must know → 3–5 lines in `docs/decisions/`. Questions in chat are fine,
   but the answer goes into the issue.
@@ -114,7 +114,7 @@ nights, talks and meals), not in clock hours. Write the feature freeze and the d
 
 ### End of every day (multi-day events)
 
-- `main` is green and deployed; the demo journey still works on it.
+- `dev` is green, `main` is fast-forwarded to it and deployed; the demo journey still works on it.
 - Everyone writes a handoff comment on their open issue (status, next step, branch and SHA).
 - Five-minute run-through of the demo journey; what broke becomes an issue for the morning.
 - No merges after midnight: tired reviews let bugs through, and nobody is awake to fix `main`.
@@ -124,7 +124,7 @@ nights, talks and meals), not in clock hours. Write the feature freeze and the d
 
 - **Demo path first.** A thin working journey beats three half-finished features.
 - **Small PRs.** Ten small merges cause fewer conflicts than two big ones.
-- **Lockfile conflict:** take `main`'s lockfile, reinstall, commit. Never merge it by hand.
+- **Lockfile conflict:** take `dev`'s lockfile, reinstall, commit. Never merge it by hand.
 - **Stuck for 30 minutes?** Say it at the next opportunity, not at the next stand-up.
 - **Scope creep:** new ideas go into "Deliberately later" in `IDEA.md`, not into the current PR.
 - **Secrets:** throwaway dev credentials only; nothing real in the repo directory.

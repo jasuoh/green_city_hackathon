@@ -9,7 +9,7 @@ commands and the reasons. The game plan (roles, time plan, team rhythm) is in
 
 | Role | Who | Responsibilities |
 |---|---|---|
-| **Lead** | one person | creates the labels, owns `main`, merges PRs, reassigns stale claims, keeps `IDEA.md` honest |
+| **Lead** | one person | creates the labels, owns `dev` and `main`, merges PRs, reassigns stale claims, keeps `IDEA.md` honest |
 | **Builder** | everyone (the lead too) | claims issues, works in a worktree, opens PRs with evidence, reviews other people's PRs |
 | **Owner** of a shared file | named in `IDEA.md` | the only person who edits it (lockfile, migrations, generated code, API contract) |
 
@@ -60,9 +60,9 @@ Issues are the only task list. Labels, blocking edges and claim commands:
 | Folder | **One worktree per issue, one writing agent per worktree** | two agents writing into the same checkout |
 | Branch | One branch per issue; only its owner pushes to it | pushes overwriting someone's commits |
 | Runtime | Own `PORT` and test database per worktree | dev servers and tests clashing |
-| `main` | Nobody pushes to `main`; the lead merges PRs | half-finished work landing on everyone |
+| `dev`, `main` | Nobody pushes to `dev`: PRs go into it and the lead merges them. Only the lead pushes to `main`, and only the fast-forward to `dev` to deploy | half-finished work landing on everyone |
 
-Your main checkout (`../hack`) stays on `main` and clean: use it for planning, issues and
+Your main checkout (`../hack`) stays on `dev` and clean: use it for planning, issues and
 `git pull`, never for writing code. Read-only agents (`scout`, `reviewer`) may run anywhere.
 Want a second building agent? Claim a second issue and give it its own worktree.
 
@@ -76,11 +76,11 @@ gh issue edit 12 --add-assignee @me --add-label claimed
 gh issue comment 12 --body "claimed: alex/12-login-form"
 ```
 
-**2. Own folder and branch from the latest `main`:**
+**2. Own folder and branch from the latest `dev`:**
 
 ```bash
 git fetch origin
-git worktree add -b alex/12-login-form ../hack-12 origin/main
+git worktree add -b alex/12-login-form ../hack-12 origin/dev
 cd ../hack-12
 ```
 
@@ -112,9 +112,9 @@ git branch -D alex/12-login-form   # -D because the squash merge has a new commi
 1. `scout` maps the relevant files and conventions (read-only).
 2. Implement with superpowers `test-driven-development`: failing test, code, green.
 3. `tester` runs the test and lint commands and reports only failures.
-4. Commit small, Conventional Commits. Catch up with `main` by merging it, not rebasing:
-   `git fetch origin && git merge origin/main`. A pushed branch never needs a force-push, and the
-   squash merge keeps `main` linear anyway.
+4. Commit small, Conventional Commits. Catch up with `dev` by merging it, not rebasing:
+   `git fetch origin && git merge origin/dev`. A pushed branch never needs a force-push, and the
+   squash merge keeps `dev` linear anyway.
 
 Stuck on a bug → `systematic-debugging`. Big refactor → stop and ask the lead; it probably
 touches shared files.
@@ -160,9 +160,9 @@ Claude Code in plan mode (or `codex -s read-only`).
 ## 6. Pull request and merge
 
 ```bash
-git fetch origin && git merge origin/main   # before the final review, not after
+git fetch origin && git merge origin/dev    # before the final review, not after
 git push -u origin alex/12-login-form
-gh pr create --title "feat: login form" --body-file pr.md --label needs-review   # pr.md follows .github/pull_request_template.md
+gh pr create --base dev --title "feat: login form" --body-file pr.md --label needs-review   # pr.md follows .github/pull_request_template.md
 ```
 
 - CI must be green. Red CI → `gh-fix-ci`. Review comments → `gh-address-comments`.
@@ -174,8 +174,9 @@ gh pr create --title "feat: login form" --body-file pr.md --label needs-review  
   ```
 
   `--match-head-commit` refuses the merge if someone pushed after the review.
-- If your plan has branch protection (Settings → Branches: required check `ci`, one approval
-  that new commits dismiss), auto-merge is allowed, still bound to the reviewed SHA:
+- If your plan has branch protection, put it on `dev` (Settings → Branches: required check `ci`,
+  one approval that new commits dismiss); on `main`, a rule that requires PRs can reject the
+  lead's fast-forward (unless the lead is on its bypass list). Auto-merge is then allowed, still bound to the reviewed SHA:
   `gh pr merge 34 --auto --squash --delete-branch --match-head-commit <reviewed-sha>`.
 
 ## 7. Handoff
@@ -221,7 +222,8 @@ serves it from the backend: one container, one URL, no CORS (details: "Deploy" i
 [`stacks.md`](../.agents/skills/project-init/references/stacks.md#deploy)).
 
 - The lead connects the repository to the platform right after the skeleton is merged and
-  turns on automatic deploys from `main`. From then on, every merge is live within minutes.
+  turns on automatic deploys from `main`. From then on, every fast-forward of `main` to `dev`
+  (AGENTS.md section 2, Deploy) is live within minutes; a merge into `dev` alone deploys nothing.
 - CI builds the image on every PR (job `image`), so a broken deploy shows up before the merge.
 - Settings and API keys go into the platform's environment variables, never into the repo.
 - Keep the offline fallback: the evening before the pitch, build and run the image on the
@@ -229,11 +231,11 @@ serves it from the backend: one container, one URL, no CORS (details: "Deploy" i
 
 ## Conflicts and shared files
 
-- **Lockfile conflict:** take `main`'s lockfile, rerun the install command, commit the result.
+- **Lockfile conflict:** take `dev`'s lockfile, rerun the install command, commit the result.
   Never merge a lockfile by hand.
 - **Migration conflict:** only the migrations owner creates migrations; others request them in
   the issue.
-- **Same file, two branches:** the later PR merges `origin/main` and resolves. If it keeps happening, the
+- **Same file, two branches:** the later PR merges `origin/dev` and resolves. If it keeps happening, the
   issues were cut wrong; split by file ownership.
 
 ## Limits
