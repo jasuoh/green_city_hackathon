@@ -51,6 +51,34 @@ Coverage today: speed on 34 % of the bike edges, roughness on 30 %, PM2.5 on 13 
 | Data quality report (OSM vs. LoD2, trees) | [`docs/data-report.md`](docs/data-report.md) |
 | Browser prototype (3D, shadows, ATRAI, Valhalla) | [`prototype/README.md`](prototype/README.md) |
 
+### Run the app
+
+**Just run it (Docker):** with [Docker Desktop](https://docs.docker.com/desktop/) (Windows needs
+WSL 2), nothing else to install:
+
+```bash
+docker compose up --build    # first start computes the data into ./data (~400 MB, ~10 min)
+```
+
+**Develop (native):** `python scripts/setup.py install` installs the missing tools (winget on
+Windows, Homebrew on macOS; prints the commands on Linux), creates `.env` and runs `make install`.
+Then, on Linux, macOS and Windows (in **Git Bash**):
+
+```bash
+make data               # shade + route data, ~400 MB download, ~10 min on the first run
+make dev
+```
+
+Then open the map at **<http://localhost:8000/prototype/>**: search start and destination,
+pick date and time, compare the fastest and the cool & safe route. Shade is computed live for
+any date ([ADR 0002](docs/decisions/0002-live-shade-and-api.md)). API docs:
+<http://localhost:8000/api/docs>. The React app at <http://localhost:3000> is still the empty
+Vite skeleton.
+
+On Windows, run `python scripts/setup.py` once after cloning so Claude Code sees the project skills.
+
+### Shade pipeline only
+
 Quick start (needs [uv](https://docs.astral.sh/uv/); the first run downloads about 400 MB):
 
 ```bash

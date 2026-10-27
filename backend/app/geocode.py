@@ -1,0 +1,63 @@
+"""Address search via Nominatim (OpenStreetMap), limited to the Heilbronn area.
+
+Usage policy (https://operations.osmfoundation.org/policies/nominatim/): at most one request per
+second, an identifying User-Agent, results cached, no search-as-you-type. The frontend searches
+only when the user submits the field.
+"""
+
+import threading
+import time
+from functools import lru_cache
+
+import httpx
+
+URL = "https://nominatim.openstreetmap.org/search"
+USER_AGENT = "CoolSafeRoutesHeilbronn/0.1 (Green City Hackathon Heilbronn 2026)"
+VIEWBOX = "9.08,49.23,9.33,49.06"  # Stadtkreis Heilbronn: left, top, right, bottom
+MIN_INTERVAL = 1.0  # s between requests
+
+client = httpx.Client(timeout=5.0, headers={"User-Agent": USER_AGENT})
+_lock = threading.Lock()
+_last = 0.0
+
+
+class GeocodeError(RuntimeError):
+    pass
+
+
+def _throttle():
+    global _last
+    with _lock:
+        wait = _last + MIN_INTERVAL - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last = time.monotonic()
+
+
+@lru_cache(maxsize=1024)
+def search(q):
+    """Up to five places for the normalised query q: [{label, lon, lat}]."""
+    _throttle()
+    params = {
+        "q": q,
+        "format": "jsonv2",
+        "limit": 5,
+        "countrycodes": "de",
+        "viewbox": VIEWBOX,
+        "bounded": 1,
+        "accept-language": "de",
+    }
+    try:
+        r = client.get(URL, params=params)
+        r.raise_for_status()
+        hits = r.json()
+    except (httpx.HTTPError, ValueError) as ex:
+        raise GeocodeError(f"address search failed: {ex}") from ex
+    return [
+        {"label": h["display_name"], "lon": float(h["lon"]), "lat": float(h["lat"])}
+        for h in hits
+    ]
+
+
+def normalise(q):
+    return " ".join(q.split()).lower()

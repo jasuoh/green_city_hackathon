@@ -7,9 +7,11 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
 <style>
   :root { --ink:#2b2b2b; --muted:#6b6b6b; --bg:#ffffff; --panel:#ffffffee; --line:#e3e1dc;
-          --fast:#e8762b; --comb:#0d366b; --danger:#d03b3b; --sun:#f2b705; --shadow:#2a4d8f; --ref:#7a7a7a; }
+          --fast:#e8762b; --comb:#0d366b; --danger:#d03b3b; --sun:#f2b705; --shadow:#2a4d8f; --ref:#7a7a7a;
+          --notice-bg:#fff6d6; --notice-line:#e9cf74; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --ink:#ecebe8; --muted:#a9a7a1; --bg:#1d1d1b; --panel:#262624ee; --line:#3a3a37; }
+    :root:not([data-theme="light"]) { --ink:#ecebe8; --muted:#a9a7a1; --bg:#1d1d1b; --panel:#262624ee; --line:#3a3a37;
+                                      --notice-bg:#3a3320; --notice-line:#7a6526; }
   }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
                font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -27,12 +29,24 @@
   .sw { display:inline-block; width:18px; height:4px; border-radius:2px; vertical-align:middle; margin-right:6px; }
   #stats, #directions { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
   .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+  .notice { margin:8px 0; padding:8px 10px; border-radius:8px; font-size:12.5px; line-height:1.4;
+            border:1px solid var(--notice-line); background:var(--notice-bg); }
+  .notice code { font-size:12px; }
   table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:13px; }
   th, td { text-align:right; padding:2px 4px; } th:first-child, td:first-child { text-align:left; }
   th { color:var(--muted); font-weight:500; }
   ol { margin:4px 0 0; padding-left:20px; font-size:13px; } li { margin:2px 0; }
   li .d { color:var(--muted); font-variant-numeric:tabular-nums; }
   details summary { cursor:pointer; font-weight:600; }
+  form.place { display:flex; gap:6px; margin:6px 0; align-items:center; }
+  form.place .dot { width:10px; height:10px; border-radius:50%; flex:none; }
+  form.place input { flex:1; min-width:0; font:inherit; color:var(--ink); background:transparent;
+                     border:1px solid var(--line); border-radius:6px; padding:3px 6px; }
+  input[type=date], input[type=time] { font:inherit; color:var(--ink); background:transparent;
+                     border:1px solid var(--line); border-radius:6px; padding:1px 4px; }
+  ul.hits { list-style:none; margin:0 0 6px 16px; padding:0; font-size:12px; }
+  ul.hits li button { border:0; padding:3px 4px; text-align:left; width:100%; border-radius:4px; }
+  ul.hits li button:hover, ul.hits li button:focus-visible { background:var(--line); }
   @media (max-width: 480px) { #panel { left:8px; right:8px; top:8px; width:auto; max-height:45vh; } }
 </style>
 </head>
@@ -40,18 +54,27 @@
 <div id="map"></div>
 <div id="panel">
   <h1>Cool &amp; Safe Bike · Heilbronn</h1>
-  <div class="sub">Schatten aus LoD2-3D-Gebäuden + Baumkataster · ATRAI-Gefahrenzonen · 15. Juli</div>
-  <label>Uhrzeit <select id="hour"></select></label>
+  <div class="sub">Schatten aus LoD2-3D-Gebäuden + Baumkataster, live berechnet für Datum und Uhrzeit · ATRAI-Gefahrenzonen</div>
+  <form class="place" id="f_start"><span class="dot" style="background:#2a9d55"></span>
+    <input id="q_start" placeholder="Start: Adresse oder Ort" autocomplete="off"><button>Suchen</button></form>
+  <ul class="hits" id="hits_start"></ul>
+  <form class="place" id="f_end"><span class="dot" style="background:#2b2b2b"></span>
+    <input id="q_end" placeholder="Ziel: Adresse oder Ort" autocomplete="off"><button>Suchen</button></form>
+  <ul class="hits" id="hits_end"></ul>
+  <label>Datum <input id="date" type="date"></label>
+  <label>Uhrzeit <input id="time" type="time" step="900" value="15:00"></label>
+  <label>Winter: Sonne suchen <input id="winter" type="checkbox"></label>
   <label>Hitze (Sonne meiden) <input id="w_heat" type="range" min="0" max="3" step="0.25" value="1"></label>
   <label>Gefahr (Überholen) <input id="w_danger" type="range" min="0" max="3" step="0.25" value="1.5"></label>
   <label>Feinstaub <input id="w_pm" type="range" min="0" max="3" step="0.25" value="0.5"></label>
   <label>Rauheit <input id="w_rough" type="range" min="0" max="3" step="0.25" value="0.5"></label>
-  <label>Schatten der Stunde <input id="show_shadow" type="checkbox" checked></label>
+  <label>Schatten (ab Zoom 15) <input id="show_shadow" type="checkbox" checked></label>
   <label>Gefahrenstellen (ATRAI) <input id="show_danger" type="checkbox" checked></label>
   <label>3D-Gebäude (LoD2) <input id="show_bld" type="checkbox" checked></label>
   <label>Valhalla-Vergleichsroute <input id="show_ref" type="checkbox"></label>
   <label>Ansicht <button id="view3d" type="button">2D</button></label>
-  <div class="hint" id="status">Lade Radnetz …</div>
+  <div class="notice" id="notice" role="status" hidden></div>
+  <div class="hint" id="status">Start und Ziel suchen oder auf die Karte klicken</div>
   <div id="stats"></div>
   <div id="directions" hidden></div>
 </div>
@@ -68,19 +91,22 @@ const map = new maplibregl.Map({
     version: 8,
     sources: { osm: { type: 'raster', tileSize: 256, maxzoom: 19,
       tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      attribution: '© OpenStreetMap · LoD2: LGL, dl-de/by-2.0 · Baumkataster: Stadt Heilbronn · ATRAI · Valhalla/FOSSGIS' } },
+      attribution: '© OpenStreetMap · LoD2: LGL, dl-de/by-2.0 · Baumkataster: Stadt Heilbronn · ATRAI · Valhalla/FOSSGIS · Suche: Nominatim' } },
     layers: [{ id: 'osm', type: 'raster', source: 'osm',
       paint: { 'raster-saturation': -1, 'raster-brightness-min': 0.15, 'raster-contrast': -0.15 } }]
   }
 });
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 
-let G, adj, hours, start = null, end = null, markers = [];
+// Routen, Schatten und Adresssuche kommen vom Backend (/api), das diese Seite auch ausliefert:
+// make dev, dann http://localhost:8000/prototype/
+const pts = { start: null, end: null }, markers = {};
+let lastComb = null, refSummary = null, lastRoute = null, timer = null, routeSeq = 0;
 
 // --- Kartenebenen ----------------------------------------------------------------------
 map.on('load', () => {
   for (const id of ['shadow', 'danger', 'ref', 'fast', 'comb', 'sunny']) map.addSource(id, { type: 'geojson', data: EMPTY });
-  map.addSource('bld', { type: 'geojson', data: '../data/web/buildings.geojson' });
+  map.addSource('bld', { type: 'geojson', data: EMPTY });
   map.addLayer({ id: 'shadow', type: 'fill', source: 'shadow', paint: { 'fill-color': css('--shadow'), 'fill-opacity': 0.42 } });
   map.addLayer({ id: 'danger', type: 'line', source: 'danger',
     paint: { 'line-color': css('--danger'), 'line-width': 4, 'line-opacity': 0.55 } });
@@ -96,134 +122,180 @@ map.on('load', () => {
   map.addLayer({ id: 'sunny', type: 'line', source: 'sunny',
     paint: { 'line-color': css('--sun'), 'line-width': 3, 'line-dasharray': [1, 2] } });
 
-  fetch('../data/web/mvp/bike_graph.json').then(r => r.json()).then(g => {
-    G = g; hours = g.hours;
-    hours.forEach(h => $('hour').add(new Option(`${String(h).padStart(2, '0')}:00`, h, h === 15, h === 15)));
-    adj = Array.from({ length: g.nodes.length }, () => []);
-    g.edges.forEach((e, i) => adj[e[0]].push(i));
-    buildGrid();
-    map.getSource('danger').setData(lines(G.edges.filter(e => (e[7] & 1) && e[4] >= 0.5)));
-    drawShadow();
-    $('status').textContent = 'Klick 1: Start · Klick 2: Ziel';
-  });
+  loadStaticData();
+  drawShadow();
 });
 
-function lines(edges) {
-  return { type: 'FeatureCollection', features: edges.map(e => ({ type: 'Feature', properties: {},
-    geometry: { type: 'LineString', coordinates: e[9] } })) };
+// --- Daten: ganze Stadt (make data) oder die eingecheckte Stichprobe (data/sample) --------
+const STATIC = {
+  full: { buildings: '../data/web/buildings.geojson', graph: '../data/web/mvp/bike_graph.json' },
+  sample: { buildings: '../data/sample/buildings_sample.geojson', graph: '../data/sample/bike_graph_sample.json' },
+};
+function notice(html) { $('notice').innerHTML = html; $('notice').hidden = false; }
+async function loadStaticData() {
+  let data = 'full';
+  try { data = (await (await fetch('/api/health')).json()).data; } catch (err) { data = 'offline'; }
+  if (data === 'sample') notice('<b>Beispieldaten:</b> nur ein Ausschnitt von etwa 600 × 600 m um Marktplatz und Kiliansplatz. ' +
+    'Für ganz Heilbronn im Repository <code>make data</code> ausführen und den Server neu starten.');
+  else if (data === 'missing') notice('<b>Keine Schattendaten gefunden.</b> Im Repository <code>make data</code> ausführen ' +
+    'und den Server neu starten.');
+  else if (data === 'offline') notice('<b>Backend nicht erreichbar.</b> Im Repository <code>make dev</code> starten ' +
+    'und <code>http://localhost:8000/prototype/</code> öffnen.');
+  const src = data === 'sample' ? STATIC.sample : STATIC.full;
+  map.getSource('bld').setData(src.buildings);
+  // ATRAI-Gefahrenstellen hängen nicht von der Uhrzeit ab: aus dem statischen Radnetz (optional)
+  fetch(src.graph).then(r => r.json()).then(g => {
+    if (data === 'sample' && g.bbox) map.fitBounds([[g.bbox[0], g.bbox[1]], [g.bbox[2], g.bbox[3]]], { padding: 40 });
+    map.getSource('danger').setData({ type: 'FeatureCollection', features: g.edges
+      .filter(e => (e[7] & 1) && e[4] >= 0.5)
+      .map(e => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: e[9] } })) });
+  }).catch(() => {});
 }
-function pathLine(path) {
-  return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pathCoords(path) } };
+
+// --- Datum und Uhrzeit -----------------------------------------------------------------
+const pad = n => String(n).padStart(2, '0');
+{ const d = new Date(); $('date').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+const when = () => `${$('date').value}T${$('time').value || '15:00'}`;
+
+// --- Schatten: Kacheln im Raster des Backends (backend/app/shade.py: TILE_LON, TILE_LAT) --
+const TILE_LON = 0.006, TILE_LAT = 0.004, MAX_TILES = 40;
+const tileCache = new Map();
+function drawShadow() {
+  if (!$('show_shadow').checked || map.getZoom() < 15) { map.getSource('shadow').setData(EMPTY); return; }
+  const t = when(), b = map.getBounds();
+  const xs = [Math.floor(b.getWest() / TILE_LON), Math.floor(b.getEast() / TILE_LON)];
+  const ys = [Math.floor(b.getSouth() / TILE_LAT), Math.floor(b.getNorth() / TILE_LAT)];
+  const keys = [];
+  for (let x = xs[0]; x <= xs[1]; x++) for (let y = ys[0]; y <= ys[1]; y++) keys.push(`${x}/${y}`);
+  if (keys.length > MAX_TILES) {
+    map.getSource('shadow').setData(EMPTY);
+    $('status').textContent = 'Für Schatten näher heranzoomen';
+    return;
+  }
+  const show = () => {
+    if (when() !== t) return;
+    const feats = keys.map(k => tileCache.get(`${k}@${t}`)).filter(f => f && f.geometry);
+    map.getSource('shadow').setData({ type: 'FeatureCollection', features: feats });
+  };
+  const missing = keys.filter(k => !tileCache.has(`${k}@${t}`));
+  show();
+  if (!missing.length) return;
+  $('status').textContent = `Berechne Schatten (${missing.length} Kacheln) …`;
+  let left = missing.length;
+  for (const k of missing) {
+    fetch(`/api/shadows/${k}?time=${t}`).then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(f => { tileCache.set(`${k}@${t}`, f); show(); })
+      .catch(() => {})
+      .finally(() => {
+        if (--left === 0 && when() === t) $('status').textContent = `Schatten ${t.replace('T', ' ')} · blaue Flächen = Schatten`;
+      });
+  }
 }
-function pathCoords(path) {
+map.on('moveend', drawShadow);
+
+// --- Routing (Backend) -----------------------------------------------------------------
+function weights() {
+  return { w_heat: $('w_heat').value, w_danger: $('w_danger').value, w_pm: $('w_pm').value, w_rough: $('w_rough').value };
+}
+const fmt = r => `<td>${(r.L / 1000).toFixed(2)} km</td><td>${(r.T / 60).toFixed(1)} min</td>` +
+                 `<td>${r.shade == null ? '–' : Math.round(r.shade * 100) + ' %'}</td>` +
+                 `<td>${r.danger == null ? '–' : r.danger.toFixed(2)}</td>`;
+const asSummary = r => ({ L: r.length_m, T: r.time_s, shade: r.shade, danger: r.danger, measured: r.measured_share });
+function routeCoords(fc) {
   const c = [];
-  for (const ei of path) for (const p of G.edges[ei][9]) {
+  for (const f of fc.features) for (const p of f.geometry.coordinates) {
     const l = c[c.length - 1]; if (!l || l[0] !== p[0] || l[1] !== p[1]) c.push(p);
   }
   return c;
 }
-
-// --- nächster Knoten -------------------------------------------------------------------
-const grid = new Map(), CELL = 0.002;
-function buildGrid() {
-  G.nodes.forEach((n, i) => { if (!adj[i].length) return;
-    const k = Math.floor(n[0] / CELL) + ',' + Math.floor(n[1] / CELL);
-    (grid.get(k) || grid.set(k, []).get(k)).push(i); });
-}
-function nearest(lon, lat) {
-  let best = -1, bd = Infinity;
-  const cx = Math.floor(lon / CELL), cy = Math.floor(lat / CELL);
-  for (let r = 0; r < 6 && best < 0; r++)
-    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++)
-      for (const i of grid.get((cx + dx) + ',' + (cy + dy)) || []) {
-        const n = G.nodes[i], d = (n[0] - lon) ** 2 * 0.43 + (n[1] - lat) ** 2;
-        if (d < bd) { bd = d; best = i; }
-      }
-  return best;
-}
-
-// --- Kosten + Dijkstra -----------------------------------------------------------------
-// Kante: [u, v, länge, zeit_s, gefahr, pm, rauheit, flags, [schatten je Stunde], koordinaten]
-function weights() {
-  return { heat: +$('w_heat').value, danger: +$('w_danger').value, pm: +$('w_pm').value, rough: +$('w_rough').value };
-}
-const costFn = (w, hi) => e => e[3] * (1 + w.heat * (1 - e[8][hi]) + w.danger * e[4] + w.pm * e[5] + w.rough * e[6]);
-function dijkstra(s, t, cost) {
-  const n = G.nodes.length, dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1);
-  const heap = [[0, s]]; dist[s] = 0;
-  const push = x => { heap.push(x); let i = heap.length - 1;
-    while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
-  const pop = () => { const top = heap[0], last = heap.pop();
-    if (heap.length) { heap[0] = last; let i = 0;
-      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
-        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
-        if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } }
-    return top; };
-  while (heap.length) {
-    const [d, u] = pop();
-    if (u === t) break;
-    if (d > dist[u]) continue;
-    for (const ei of adj[u]) { const e = G.edges[ei], nd = d + cost(e);
-      if (nd < dist[e[1]]) { dist[e[1]] = nd; prev[e[1]] = ei; push([nd, e[1]]); } }
-  }
-  if (s !== t && prev[t] < 0) return null;
-  const path = []; for (let v = t; v !== s; v = G.edges[prev[v]][0]) path.push(prev[v]);
-  return path.reverse();
-}
-function summary(path, hi) {
-  let L = 0, T = 0, S = 0, D = 0, Dm = 0;
-  for (const ei of path) { const e = G.edges[ei]; L += e[2]; T += e[3]; S += e[2] * e[8][hi]; D += e[2] * e[4];
-    if (e[7] & 1) Dm += e[2]; }
-  return { L, T, shade: S / L, danger: D / L, measured: Dm / L };
-}
-
-// --- Schatten --------------------------------------------------------------------------
-const shadowCache = {};
-function drawShadow() {
-  const h = String($('hour').value).padStart(2, '0');
-  if (!$('show_shadow').checked) { map.getSource('shadow').setData(EMPTY); return; }
-  const show = gj => { if (String($('hour').value).padStart(2, '0') === h && $('show_shadow').checked) {
-    map.getSource('shadow').setData(gj); $('status').textContent = `Schatten ${h}:00 · blaue Flächen = Schatten`; } };
-  if (shadowCache[h]) return show(shadowCache[h]);
-  $('status').textContent = `Lade Schatten ${h}:00 …`;
-  fetch(`../data/web/shadows/shadow_${h}.geojson`).then(r => r.json()).then(gj => { shadowCache[h] = gj; show(gj); })
-    .catch(() => { $('status').textContent = `Schatten ${h}:00 konnte nicht geladen werden`; });
-}
-
-// --- Routing ---------------------------------------------------------------------------
-const fmt = r => `<td>${(r.L / 1000).toFixed(2)} km</td><td>${(r.T / 60).toFixed(1)} min</td>` +
-                 `<td>${r.shade == null ? '–' : Math.round(r.shade * 100) + ' %'}</td>` +
-                 `<td>${r.danger == null ? '–' : r.danger.toFixed(2)}</td>`;
-let lastComb = null, refSummary = null, timer = null;
-function route() {
+function scheduleRoute() { clearTimeout(timer); timer = setTimeout(route, 300); }
+async function route() {
   for (const id of ['fast', 'comb', 'sunny']) map.getSource(id).setData(EMPTY);
-  if (start == null || end == null) return;
-  const hi = hours.indexOf(+$('hour').value);
-  const pf = dijkstra(start, end, e => e[3]);
-  const pc = dijkstra(start, end, costFn(weights(), hi));
-  if (!pf || !pc) { $('stats').innerHTML = '<div class="hint">Keine Verbindung gefunden.</div>'; return; }
-  map.getSource('fast').setData(pathLine(pf));
-  map.getSource('comb').setData(pathLine(pc));
-  map.getSource('sunny').setData(lines(pc.map(ei => G.edges[ei]).filter(e => e[8][hi] < 0.3)));
-  const a = summary(pf, hi), b = summary(pc, hi);
-  lastComb = { a, b };
+  if (!pts.start || !pts.end) return;
+  const seq = ++routeSeq;
+  const q = new URLSearchParams({ from: `${pts.start[0]},${pts.start[1]}`, to: `${pts.end[0]},${pts.end[1]}`,
+    time: when(), season: $('winter').checked ? 'winter' : 'summer', ...weights() });
+  $('stats').innerHTML = '<div class="hint">Berechne Schatten und Route …</div>';
+  let d;
+  try {
+    const r = await fetch(`/api/route?${q}`);
+    d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.status);
+  } catch (err) {
+    if (seq === routeSeq) $('stats').innerHTML = `<div class="hint">Keine Route: ${err.message}</div>`;
+    return;
+  }
+  if (seq !== routeSeq) return;
+  lastRoute = d;
+  map.getSource('fast').setData(d.fastest.geojson);
+  map.getSource('comb').setData(d.cool_safe.geojson);
+  const off = d.season === 'winter' ? f => f.properties.shade > 0.7 : f => f.properties.shade < 0.3;
+  map.getSource('sunny').setData({ type: 'FeatureCollection', features: d.cool_safe.geojson.features.filter(off) });
+  lastComb = { a: asSummary(d.fastest), b: asSummary(d.cool_safe) };
   renderStats();
-  clearTimeout(timer);
-  timer = setTimeout(() => { directions(pc); reference(); }, 500);
+  directions(routeCoords(d.cool_safe.geojson));
+  reference();
 }
 function renderStats() {
   if (!lastComb) return;
   const { a, b } = lastComb;
   const ref = refSummary ? `<tr><td><span class="sw" style="background:var(--ref)"></span>Valhalla</td>${fmt(refSummary)}</tr>` : '';
+  const sun = lastRoute.sun.elevation > 0 ? `Sonne ${Math.round(lastRoute.sun.elevation)}° über dem Horizont` : 'Sonne unter dem Horizont';
   $('stats').innerHTML = `<table>
     <tr><th></th><th>Länge</th><th>Zeit</th><th>Schatten</th><th>Gefahr</th></tr>
     <tr><td><span class="sw" style="background:var(--fast)"></span>Schnellste</td>${fmt(a)}</tr>
     <tr><td><span class="sw" style="background:var(--comb)"></span>Cool &amp; safe</td>${fmt(b)}</tr>${ref}</table>
-    <div class="hint"><span class="sw" style="background:var(--sun)"></span>sonnige Abschnitte der Cool-&amp;-safe-Route</div>
+    <div class="hint">${lastRoute.time.replace('T', ' ')} · ${sun}</div>
+    <div class="hint"><span class="sw" style="background:var(--sun)"></span>${lastRoute.season === 'winter' ? 'schattige' : 'sonnige'} Abschnitte der Cool-&amp;-safe-Route</div>
     <div class="hint">Gefahr 0–1 (Rang innerhalb gemessener Straßen), gemessen auf
     ${Math.round(b.measured * 100)} % der Route; ungemessene Abschnitte zählen neutral (0,5).</div>`;
 }
+
+// --- Start und Ziel: Suche (Nominatim über /api/geocode) oder Klick ----------------------
+function setPoint(which, lonlat, label) {
+  pts[which] = lonlat;
+  markers[which]?.remove();
+  markers[which] = new maplibregl.Marker({ color: which === 'start' ? '#2a9d55' : '#2b2b2b' }).setLngLat(lonlat).addTo(map);
+  $(`q_${which}`).value = label;
+  $(`hits_${which}`).innerHTML = '';
+  $('directions').hidden = true; refSummary = null; map.getSource('ref').setData(EMPTY);
+  if (pts.start && pts.end) {
+    const side = innerWidth > 480 ? $('panel').offsetWidth + 40 : 40;  // keep the route clear of the panel
+    map.fitBounds([pts.start, pts.end], { padding: { top: 60, bottom: 60, left: side, right: 60 }, maxZoom: 16, duration: 600 });
+    route();
+  } else {
+    map.easeTo({ center: lonlat, duration: 600 });
+    lastComb = null;
+    $('stats').innerHTML = `<div class="hint">Jetzt ${pts.start ? 'Ziel' : 'Start'} suchen oder anklicken</div>`;
+  }
+}
+async function search(which) {
+  const q = $(`q_${which}`).value.trim(), list = $(`hits_${which}`);
+  if (!q) return;
+  list.innerHTML = '<li class="hint">Suche …</li>';
+  try {
+    const r = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
+    const hits = await r.json();
+    if (!r.ok) throw new Error(hits.detail || r.status);
+    if (!hits.length) { list.innerHTML = '<li class="hint">Nichts in Heilbronn gefunden</li>'; return; }
+    list.innerHTML = '';
+    for (const h of hits) {
+      const li = document.createElement('li'), btn = document.createElement('button');
+      btn.type = 'button'; btn.textContent = h.label;
+      btn.addEventListener('click', () => setPoint(which, [h.lon, h.lat], h.label.split(',').slice(0, 2).join(',')));
+      li.append(btn); list.append(li);
+    }
+  } catch (err) {
+    list.innerHTML = `<li class="hint">Suche fehlgeschlagen (${err.message})</li>`;
+  }
+}
+for (const which of ['start', 'end'])
+  $(`f_${which}`).addEventListener('submit', ev => { ev.preventDefault(); search(which); });
+map.on('click', ev => {
+  const which = !pts.start || pts.end ? 'start' : 'end';
+  if (which === 'start' && pts.end) { pts.end = null; markers.end?.remove(); $('q_end').value = ''; }
+  setPoint(which, [ev.lngLat.lng, ev.lngLat.lat], 'Punkt auf der Karte');
+});
 
 // --- Valhalla: Abbiegehinweise zur eigenen Route + Vergleichsroute -----------------------
 function sample(coords, stepM = 25, max = 400) {
@@ -237,10 +309,10 @@ function sample(coords, stepM = 25, max = 400) {
   const k = Math.ceil(out.length / max);
   return k > 1 ? out.filter((_, i) => i % k === 0 || i === out.length - 1) : out;
 }
-async function directions(path) {
+async function directions(coords) {
   const box = $('directions');
   box.hidden = false; box.innerHTML = '<div class="hint">Abbiegehinweise von Valhalla …</div>';
-  const shape = sample(pathCoords(path)).map(([lon, lat]) => ({ lat, lon }));
+  const shape = sample(coords).map(([lon, lat]) => ({ lat, lon }));
   try {
     const r = await fetch(`${VALHALLA}/trace_route`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ shape, costing: 'bicycle', shape_match: 'map_snap',
@@ -257,8 +329,8 @@ async function directions(path) {
 }
 async function reference() {
   refSummary = null; map.getSource('ref').setData(EMPTY);
-  if (!$('show_ref').checked || start == null || end == null) return renderStats();
-  const [s, t] = [G.nodes[start], G.nodes[end]];
+  if (!$('show_ref').checked || !pts.start || !pts.end) return renderStats();
+  const [s, t] = [pts.start, pts.end];
   try {
     const r = await fetch(`${VALHALLA}/route`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ locations: [{ lon: s[0], lat: s[1] }, { lon: t[0], lat: t[1] }], costing: 'bicycle',
@@ -282,20 +354,8 @@ function decode(str, precision = 6) {  // Valhalla-Polyline (Präzision 6) -> [[
 }
 
 // --- Bedienung -------------------------------------------------------------------------
-map.on('click', ev => {
-  if (!G) return;
-  const n = nearest(ev.lngLat.lng, ev.lngLat.lat);
-  if (n < 0) return;
-  if (start == null || end != null) { start = n; end = null; markers.forEach(m => m.remove()); markers = [];
-    $('directions').hidden = true; refSummary = null; map.getSource('ref').setData(EMPTY); }
-  else end = n;
-  const p = G.nodes[n];
-  markers.push(new maplibregl.Marker({ color: end == null ? '#2a9d55' : '#2b2b2b' }).setLngLat(p).addTo(map));
-  if (end == null) { $('stats').innerHTML = '<div class="hint">Jetzt Ziel anklicken</div>'; lastComb = null; }
-  route();
-});
-['hour', 'w_heat', 'w_danger', 'w_pm', 'w_rough'].forEach(id => $(id).addEventListener('input', route));
-$('hour').addEventListener('change', drawShadow);
+['w_heat', 'w_danger', 'w_pm', 'w_rough'].forEach(id => $(id).addEventListener('input', scheduleRoute));
+['date', 'time', 'winter'].forEach(id => $(id).addEventListener('change', () => { scheduleRoute(); drawShadow(); }));
 $('show_shadow').addEventListener('change', drawShadow);
 $('show_danger').addEventListener('change', () =>
   map.setLayoutProperty('danger', 'visibility', $('show_danger').checked ? 'visible' : 'none'));

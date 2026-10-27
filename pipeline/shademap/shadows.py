@@ -100,3 +100,14 @@ def face_shadow_pieces(faces3d, ground_z, elev, azim):
     if bad.any():
         p[bad] = shapely.make_valid(p[bad])
     return p
+
+
+def edge_shade(shaded, line_id, edge_row, n_edges):
+    """Share of shaded points per line, then the maximum over centre/left/right per edge."""
+    n_lines = len(edge_row)
+    cnt = np.bincount(line_id, minlength=n_lines)
+    hit = np.bincount(line_id, weights=shaded.astype(float), minlength=n_lines)
+    frac = hit / np.maximum(cnt, 1)
+    out = np.zeros(n_edges)
+    np.maximum.at(out, edge_row, frac)
+    return out
