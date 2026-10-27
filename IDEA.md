@@ -5,6 +5,11 @@ The hackathon scope on one page. Fill it in together at the start, before `/proj
 
 Draft taken from [`docs/plan.md`](docs/plan.md) on 2026-10-27; the team confirms or changes it in hour 0.
 
+**Status 2026-10-27 evening:** on `dev`, demo steps 1, 3, 4 and 5 work by bike in the map page
+(`prototype/`), with shade computed live for any date. Open for the demo: phone, public URL,
+walking (step 2), a real time slider (step 4) and robust directions (step 6). Who does what on
+day 2: [`docs/plan.md`](docs/plan.md#working-on-day-2).
+
 ## Event
 
 - **Pitch in one sentence:** The coolest and safest way through Heilbronn: a walking and cycling router that follows shade from real 3D buildings and street trees, avoids danger spots measured by sensor bikes, and finds the sunniest way in winter.
@@ -50,12 +55,15 @@ Untested beliefs the demo depends on. Check the riskiest first.
 |---|---|---|
 | The ATRAI data may be shown publicly | ask the organisers for the licence | open |
 | The public Valhalla server is fast and reliable enough for the demo | backend cache; app works without directions | open |
-| Phones can load the shadow layers fast enough | vector tiles (plan item 10), test on a phone | open |
+| Phones can load the map fast enough | shadows already come per tile; buildings and danger per tile (#7); test on a phone | open |
+| Everyone (laptop and cloud session) gets the city data quickly | data access decision in [`docs/plan.md`](docs/plan.md#data-access-for-the-team-and-the-cloud-decision-for-day-2); one test cloud session | open |
+| Judges can open the demo on their own phone | deploy with the full data (#6) | open |
 | The shade model matches reality | walk the demo route at 15:00, compare with photos | open |
 
 ## Shared contracts and owners
 
-Agree on these before splitting work. One owner per shared file.
+Agree on these before splitting work. One owner per shared file. Fill in the names at the start
+of day 2; the proposed split by area is in [`docs/plan.md`](docs/plan.md#areas).
 
 | Contract / shared file | Owner | Where it is defined |
 |---|---|---|
@@ -63,5 +71,5 @@ Agree on these before splitting work. One owner per shared file.
 | Lockfile (one owner per lockfile, e.g. backend and frontend) |  | `backend/uv.lock`, `frontend/pnpm-lock.yaml`, `pipeline/uv.lock` |
 | Migrations / generated files |  | no database; generated data in `data/processed/`, `data/web/` (pipeline) |
 | Data fetch script and data schema (if external data) |  | `pipeline/` and [`data/README.md`](data/README.md) |
-| Deployment (platform, environment variables) |  | `Dockerfile`; platform to pick (Render, Fly.io, Railway or Cloud Run) |
-| Design system (if UI) |  | `design-system/<project>/MASTER.md` |
+| Deployment (platform, environment variables) |  | `Dockerfile`; platform to pick (Render, Fly.io, Railway or Cloud Run); #6 |
+| Design system (if UI) |  | `design-system/<project>/MASTER.md` (does not exist yet) |
