@@ -1,4 +1,75 @@
-# Hackathon Template for Claude Code (+ optional Codex)
+# Cool & Safe Routes Heilbronn
+
+Green City Hackathon Heilbronn, 27–29 Oct 2026 (theme: climate adaptation).
+
+**The idea: shade for pedestrians and cyclists.** On hot days, walking or cycling through the
+city in full sun is exhausting and, for older people and children, a health risk. Normal route
+planners only know the shortest or fastest way. Our app finds the **shadiest** way from A to B
+for the time of day you travel, and the **sunniest** way in winter.
+
+- **Pedestrians** get the route with the most shade; on wide streets the app picks the shady side.
+- **Cyclists** get a route that balances shade with safety: it avoids streets where sensor bikes
+  measured cars passing too close (ATRAI data), and can also avoid fine dust and bumpy surfaces.
+- **Where the shade comes from:** measured 3D buildings of the state survey (LGL LoD2) and the
+  city's tree register, turned into a shade value for every street and path, every hour from 08:00 to 20:00.
+
+## How the bike data is implemented
+
+1. **Bike network:** the OpenStreetMap bike network of Heilbronn (one-way streets respected,
+   35,000 edges). Shade is measured on the right-hand side of the street in the direction of
+   travel, where cyclists actually ride.
+2. **Sensor data:** the ATRAI platform (`api.atrai.bike`, no key needed) has measurements from
+   sensor bikes ridden in Heilbronn (Dec 2025 – Oct 2026). We fetch:
+   - overtaking distances of cars (cm),
+   - danger zones (risk index),
+   - fine dust PM2.5 (µg/m³),
+   - surface roughness,
+   - speed of the riders (km/h).
+3. **Map matching:** every measurement is snapped to the nearest bike edge (within 8–15 m) and
+   averaged per edge (`pipeline/shademap/atrai.py`).
+4. **Criteria 0–1:** each edge gets `crit_danger`, `crit_pm` and `crit_rough` (1 = bad):
+   - danger combines "closer than the legal 150 cm" with the rank of ATRAI's risk index;
+   - fine dust and roughness are ranked among the measured streets.
+
+   Streets without measurements get a neutral value and the flag `has_* = false`, so the app
+   can show where the data is thin.
+5. **Route cost:** travel time (from the measured speed, otherwise 15 km/h) ×
+   (1 + heat + 1.5·danger + 0.5·fine dust + 0.5·roughness), with heat = 1 − shade at that hour.
+   The weights are sliders in the app. In winter, heat flips to "look for sun".
+
+Coverage today: speed on 34 % of the bike edges, roughness on 30 %, PM2.5 on 13 %, danger on
+7 %, concentrated on the routes the sensor bikes rode. Details:
+[`pipeline/README.md`](pipeline/README.md#method-and-assumptions) and the field list in
+[`docs/decisions/0001-data-contract.md`](docs/decisions/0001-data-contract.md).
+
+| What | Where |
+|---|---|
+| Plan, work packages, proposed `IDEA.md` and API | [`docs/plan.md`](docs/plan.md) |
+| Shade pipeline: how to run it, method, assumptions | [`pipeline/README.md`](pipeline/README.md) |
+| Data sources, licences, attribution, samples | [`data/README.md`](data/README.md) |
+| Data contract (fields, units) | [`docs/decisions/0001-data-contract.md`](docs/decisions/0001-data-contract.md) |
+| Data quality report (OSM vs. LoD2, trees) | [`docs/data-report.md`](docs/data-report.md) |
+| Browser prototype (3D, shadows, ATRAI, Valhalla) | [`prototype/README.md`](prototype/README.md) |
+
+Quick start (needs [uv](https://docs.astral.sh/uv/); the first run downloads about 400 MB):
+
+```bash
+cd pipeline
+uv sync
+uv run pytest                          # unit tests, no data needed
+uv run python -m shademap.run_all      # whole city, ~6 min (first run ~10 min)
+uv run python -m shademap.export_web   # GeoJSON for the frontend
+uv run python -m shademap.export_mvp   # graph for the prototype
+cd .. && python3 -m http.server 8765   # prototype: http://localhost:8765/prototype/
+```
+
+![Bike demo: fastest vs. cool & safe route, Hauptbahnhof → Pfühlpark at 15:00](docs/img/bike_route_demo.png)
+
+The rest of this README describes the hackathon template the repository is built on.
+
+---
+
+## Hackathon Template for Claude Code (+ optional Codex)
 
 A GitHub template for hackathon teams where several people, each with Claude Code (Codex CLI
 optional), work on one repository at the same time without their agents overwriting each other. Everything is plain files: clone the repo

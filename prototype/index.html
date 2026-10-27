@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cool & Safe Bike Heilbronn</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<style>
+  :root { --ink:#2b2b2b; --muted:#6b6b6b; --bg:#ffffff; --panel:#ffffffee; --line:#e3e1dc;
+          --fast:#e8762b; --comb:#0d366b; --danger:#d03b3b; --sun:#f2b705; --shadow:#2a4d8f; --ref:#7a7a7a; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --ink:#ecebe8; --muted:#a9a7a1; --bg:#1d1d1b; --panel:#262624ee; --line:#3a3a37; }
+  }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #map { position:absolute; inset:0; }
+  #panel { position:absolute; z-index:2; top:12px; left:12px; width:310px; max-width:calc(100vw - 32px);
+           max-height:calc(100vh - 24px); overflow:auto; box-sizing:border-box;
+           background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px;
+           box-shadow:0 2px 12px #0002; }
+  h1 { font-size:15px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:10px; }
+  label { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:6px 0; }
+  input[type=range] { width:130px; }
+  select, button { font:inherit; }
+  button { border:1px solid var(--line); background:transparent; color:var(--ink); border-radius:6px; padding:2px 10px; cursor:pointer; }
+  .sw { display:inline-block; width:18px; height:4px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  #stats, #directions { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
+  .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:13px; }
+  th, td { text-align:right; padding:2px 4px; } th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:500; }
+  ol { margin:4px 0 0; padding-left:20px; font-size:13px; } li { margin:2px 0; }
+  li .d { color:var(--muted); font-variant-numeric:tabular-nums; }
+  details summary { cursor:pointer; font-weight:600; }
+  @media (max-width: 480px) { #panel { left:8px; right:8px; top:8px; width:auto; max-height:45vh; } }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <h1>Cool &amp; Safe Bike · Heilbronn</h1>
+  <div class="sub">Schatten aus LoD2-3D-Gebäuden + Baumkataster · ATRAI-Gefahrenzonen · 15. Juli</div>
+  <label>Uhrzeit <select id="hour"></select></label>
+  <label>Hitze (Sonne meiden) <input id="w_heat" type="range" min="0" max="3" step="0.25" value="1"></label>
+  <label>Gefahr (Überholen) <input id="w_danger" type="range" min="0" max="3" step="0.25" value="1.5"></label>
+  <label>Feinstaub <input id="w_pm" type="range" min="0" max="3" step="0.25" value="0.5"></label>
+  <label>Rauheit <input id="w_rough" type="range" min="0" max="3" step="0.25" value="0.5"></label>
+  <label>Schatten der Stunde <input id="show_shadow" type="checkbox" checked></label>
+  <label>Gefahrenstellen (ATRAI) <input id="show_danger" type="checkbox" checked></label>
+  <label>3D-Gebäude (LoD2) <input id="show_bld" type="checkbox" checked></label>
+  <label>Valhalla-Vergleichsroute <input id="show_ref" type="checkbox"></label>
+  <label>Ansicht <button id="view3d" type="button">2D</button></label>
+  <div class="hint" id="status">Lade Radnetz …</div>
+  <div id="stats"></div>
+  <div id="directions" hidden></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const VALHALLA = 'https://valhalla1.openstreetmap.de';
+const EMPTY = { type: 'FeatureCollection', features: [] };
+
+const map = new maplibregl.Map({
+  container: 'map', center: [9.2215, 49.1427], zoom: 15.3, pitch: 55, bearing: -20, maxPitch: 70,
+  style: {
+    version: 8,
+    sources: { osm: { type: 'raster', tileSize: 256, maxzoom: 19,
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      attribution: '© OpenStreetMap · LoD2: LGL, dl-de/by-2.0 · Baumkataster: Stadt Heilbronn · ATRAI · Valhalla/FOSSGIS' } },
+    layers: [{ id: 'osm', type: 'raster', source: 'osm',
+      paint: { 'raster-saturation': -1, 'raster-brightness-min': 0.15, 'raster-contrast': -0.15 } }]
+  }
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+
+let G, adj, hours, start = null, end = null, markers = [];
+
+// --- Kartenebenen ----------------------------------------------------------------------
+map.on('load', () => {
+  for (const id of ['shadow', 'danger', 'ref', 'fast', 'comb', 'sunny']) map.addSource(id, { type: 'geojson', data: EMPTY });
+  map.addSource('bld', { type: 'geojson', data: '../data/web/buildings.geojson' });
+  map.addLayer({ id: 'shadow', type: 'fill', source: 'shadow', paint: { 'fill-color': css('--shadow'), 'fill-opacity': 0.42 } });
+  map.addLayer({ id: 'danger', type: 'line', source: 'danger',
+    paint: { 'line-color': css('--danger'), 'line-width': 4, 'line-opacity': 0.55 } });
+  map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', minzoom: 13,
+    paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'height'], 0, '#e4e2dc', 30, '#b9b6ae'],
+             'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-opacity': 0.82 } });
+  map.addLayer({ id: 'ref', type: 'line', source: 'ref',
+    paint: { 'line-color': css('--ref'), 'line-width': 3, 'line-dasharray': [1.5, 1.5] } });
+  map.addLayer({ id: 'fast', type: 'line', source: 'fast', layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': css('--fast'), 'line-width': 4 } });
+  map.addLayer({ id: 'comb', type: 'line', source: 'comb', layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': css('--comb'), 'line-width': 5.5 } });
+  map.addLayer({ id: 'sunny', type: 'line', source: 'sunny',
+    paint: { 'line-color': css('--sun'), 'line-width': 3, 'line-dasharray': [1, 2] } });
+
+  fetch('../data/web/mvp/bike_graph.json').then(r => r.json()).then(g => {
+    G = g; hours = g.hours;
+    hours.forEach(h => $('hour').add(new Option(`${String(h).padStart(2, '0')}:00`, h, h === 15, h === 15)));
+    adj = Array.from({ length: g.nodes.length }, () => []);
+    g.edges.forEach((e, i) => adj[e[0]].push(i));
+    buildGrid();
+    map.getSource('danger').setData(lines(G.edges.filter(e => (e[7] & 1) && e[4] >= 0.5)));
+    drawShadow();
+    $('status').textContent = 'Klick 1: Start · Klick 2: Ziel';
+  });
+});
+
+function lines(edges) {
+  return { type: 'FeatureCollection', features: edges.map(e => ({ type: 'Feature', properties: {},
+    geometry: { type: 'LineString', coordinates: e[9] } })) };
+}
+function pathLine(path) {
+  return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: pathCoords(path) } };
+}
+function pathCoords(path) {
+  const c = [];
+  for (const ei of path) for (const p of G.edges[ei][9]) {
+    const l = c[c.length - 1]; if (!l || l[0] !== p[0] || l[1] !== p[1]) c.push(p);
+  }
+  return c;
+}
+
+// --- nächster Knoten -------------------------------------------------------------------
+const grid = new Map(), CELL = 0.002;
+function buildGrid() {
+  G.nodes.forEach((n, i) => { if (!adj[i].length) return;
+    const k = Math.floor(n[0] / CELL) + ',' + Math.floor(n[1] / CELL);
+    (grid.get(k) || grid.set(k, []).get(k)).push(i); });
+}
+function nearest(lon, lat) {
+  let best = -1, bd = Infinity;
+  const cx = Math.floor(lon / CELL), cy = Math.floor(lat / CELL);
+  for (let r = 0; r < 6 && best < 0; r++)
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++)
+      for (const i of grid.get((cx + dx) + ',' + (cy + dy)) || []) {
+        const n = G.nodes[i], d = (n[0] - lon) ** 2 * 0.43 + (n[1] - lat) ** 2;
+        if (d < bd) { bd = d; best = i; }
+      }
+  return best;
+}
+
+// --- Kosten + Dijkstra -----------------------------------------------------------------
+// Kante: [u, v, länge, zeit_s, gefahr, pm, rauheit, flags, [schatten je Stunde], koordinaten]
+function weights() {
+  return { heat: +$('w_heat').value, danger: +$('w_danger').value, pm: +$('w_pm').value, rough: +$('w_rough').value };
+}
+const costFn = (w, hi) => e => e[3] * (1 + w.heat * (1 - e[8][hi]) + w.danger * e[4] + w.pm * e[5] + w.rough * e[6]);
+function dijkstra(s, t, cost) {
+  const n = G.nodes.length, dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1);
+  const heap = [[0, s]]; dist[s] = 0;
+  const push = x => { heap.push(x); let i = heap.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop();
+    if (heap.length) { heap[0] = last; let i = 0;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } }
+    return top; };
+  while (heap.length) {
+    const [d, u] = pop();
+    if (u === t) break;
+    if (d > dist[u]) continue;
+    for (const ei of adj[u]) { const e = G.edges[ei], nd = d + cost(e);
+      if (nd < dist[e[1]]) { dist[e[1]] = nd; prev[e[1]] = ei; push([nd, e[1]]); } }
+  }
+  if (s !== t && prev[t] < 0) return null;
+  const path = []; for (let v = t; v !== s; v = G.edges[prev[v]][0]) path.push(prev[v]);
+  return path.reverse();
+}
+function summary(path, hi) {
+  let L = 0, T = 0, S = 0, D = 0, Dm = 0;
+  for (const ei of path) { const e = G.edges[ei]; L += e[2]; T += e[3]; S += e[2] * e[8][hi]; D += e[2] * e[4];
+    if (e[7] & 1) Dm += e[2]; }
+  return { L, T, shade: S / L, danger: D / L, measured: Dm / L };
+}
+
+// --- Schatten --------------------------------------------------------------------------
+const shadowCache = {};
+function drawShadow() {
+  const h = String($('hour').value).padStart(2, '0');
+  if (!$('show_shadow').checked) { map.getSource('shadow').setData(EMPTY); return; }
+  const show = gj => { if (String($('hour').value).padStart(2, '0') === h && $('show_shadow').checked) {
+    map.getSource('shadow').setData(gj); $('status').textContent = `Schatten ${h}:00 · blaue Flächen = Schatten`; } };
+  if (shadowCache[h]) return show(shadowCache[h]);
+  $('status').textContent = `Lade Schatten ${h}:00 …`;
+  fetch(`../data/web/shadows/shadow_${h}.geojson`).then(r => r.json()).then(gj => { shadowCache[h] = gj; show(gj); })
+    .catch(() => { $('status').textContent = `Schatten ${h}:00 konnte nicht geladen werden`; });
+}
+
+// --- Routing ---------------------------------------------------------------------------
+const fmt = r => `<td>${(r.L / 1000).toFixed(2)} km</td><td>${(r.T / 60).toFixed(1)} min</td>` +
+                 `<td>${r.shade == null ? '–' : Math.round(r.shade * 100) + ' %'}</td>` +
+                 `<td>${r.danger == null ? '–' : r.danger.toFixed(2)}</td>`;
+let lastComb = null, refSummary = null, timer = null;
+function route() {
+  for (const id of ['fast', 'comb', 'sunny']) map.getSource(id).setData(EMPTY);
+  if (start == null || end == null) return;
+  const hi = hours.indexOf(+$('hour').value);
+  const pf = dijkstra(start, end, e => e[3]);
+  const pc = dijkstra(start, end, costFn(weights(), hi));
+  if (!pf || !pc) { $('stats').innerHTML = '<div class="hint">Keine Verbindung gefunden.</div>'; return; }
+  map.getSource('fast').setData(pathLine(pf));
+  map.getSource('comb').setData(pathLine(pc));
+  map.getSource('sunny').setData(lines(pc.map(ei => G.edges[ei]).filter(e => e[8][hi] < 0.3)));
+  const a = summary(pf, hi), b = summary(pc, hi);
+  lastComb = { a, b };
+  renderStats();
+  clearTimeout(timer);
+  timer = setTimeout(() => { directions(pc); reference(); }, 500);
+}
+function renderStats() {
+  if (!lastComb) return;
+  const { a, b } = lastComb;
+  const ref = refSummary ? `<tr><td><span class="sw" style="background:var(--ref)"></span>Valhalla</td>${fmt(refSummary)}</tr>` : '';
+  $('stats').innerHTML = `<table>
+    <tr><th></th><th>Länge</th><th>Zeit</th><th>Schatten</th><th>Gefahr</th></tr>
+    <tr><td><span class="sw" style="background:var(--fast)"></span>Schnellste</td>${fmt(a)}</tr>
+    <tr><td><span class="sw" style="background:var(--comb)"></span>Cool &amp; safe</td>${fmt(b)}</tr>${ref}</table>
+    <div class="hint"><span class="sw" style="background:var(--sun)"></span>sonnige Abschnitte der Cool-&amp;-safe-Route</div>
+    <div class="hint">Gefahr 0–1 (Rang innerhalb gemessener Straßen), gemessen auf
+    ${Math.round(b.measured * 100)} % der Route; ungemessene Abschnitte zählen neutral (0,5).</div>`;
+}
+
+// --- Valhalla: Abbiegehinweise zur eigenen Route + Vergleichsroute -----------------------
+function sample(coords, stepM = 25, max = 400) {
+  const out = [coords[0]]; let acc = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const [x0, y0] = coords[i - 1], [x1, y1] = coords[i];
+    acc += Math.hypot((x1 - x0) * 72900, (y1 - y0) * 111200);
+    if (acc >= stepM) { out.push(coords[i]); acc = 0; }
+  }
+  out.push(coords[coords.length - 1]);
+  const k = Math.ceil(out.length / max);
+  return k > 1 ? out.filter((_, i) => i % k === 0 || i === out.length - 1) : out;
+}
+async function directions(path) {
+  const box = $('directions');
+  box.hidden = false; box.innerHTML = '<div class="hint">Abbiegehinweise von Valhalla …</div>';
+  const shape = sample(pathCoords(path)).map(([lon, lat]) => ({ lat, lon }));
+  try {
+    const r = await fetch(`${VALHALLA}/trace_route`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shape, costing: 'bicycle', shape_match: 'map_snap',
+                             directions_options: { language: 'de-DE', units: 'kilometers' } }) });
+    const d = await r.json();
+    if (!d.trip) throw new Error(d.error || 'keine Antwort');
+    const ms = d.trip.legs.flatMap(l => l.maneuvers);
+    box.innerHTML = `<details open><summary>Abbiegehinweise (${ms.length})</summary><ol>` +
+      ms.map(m => `<li>${m.instruction}${m.length ? ` <span class="d">${m.length < 1 ? Math.round(m.length * 1000) + ' m' : m.length.toFixed(1) + ' km'}</span>` : ''}</li>`).join('') +
+      `</ol></details><div class="hint">Navigation: Valhalla (FOSSGIS-Server), auf unsere Route eingeschnappt</div>`;
+  } catch (err) {
+    box.innerHTML = `<div class="hint">Valhalla nicht erreichbar (${err.message}). Die Route selbst ist davon unabhängig.</div>`;
+  }
+}
+async function reference() {
+  refSummary = null; map.getSource('ref').setData(EMPTY);
+  if (!$('show_ref').checked || start == null || end == null) return renderStats();
+  const [s, t] = [G.nodes[start], G.nodes[end]];
+  try {
+    const r = await fetch(`${VALHALLA}/route`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ locations: [{ lon: s[0], lat: s[1] }, { lon: t[0], lat: t[1] }], costing: 'bicycle',
+                             directions_options: { language: 'de-DE', units: 'kilometers' } }) });
+    const d = await r.json();
+    const coords = d.trip.legs.flatMap(l => decode(l.shape));
+    map.getSource('ref').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } });
+    refSummary = { L: d.trip.summary.length * 1000, T: d.trip.summary.time, shade: null, danger: null };
+  } catch (err) { /* Vergleichsroute ist optional */ }
+  renderStats();
+}
+function decode(str, precision = 6) {  // Valhalla-Polyline (Präzision 6) -> [[lon, lat], …]
+  let i = 0, lat = 0, lon = 0; const f = 10 ** precision, out = [];
+  while (i < str.length) {
+    for (const k of [0, 1]) { let r = 0, s = 0, b;
+      do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << s; s += 5; } while (b >= 32);
+      const d = r & 1 ? ~(r >> 1) : r >> 1; if (k === 0) lat += d; else lon += d; }
+    out.push([lon / f, lat / f]);
+  }
+  return out;
+}
+
+// --- Bedienung -------------------------------------------------------------------------
+map.on('click', ev => {
+  if (!G) return;
+  const n = nearest(ev.lngLat.lng, ev.lngLat.lat);
+  if (n < 0) return;
+  if (start == null || end != null) { start = n; end = null; markers.forEach(m => m.remove()); markers = [];
+    $('directions').hidden = true; refSummary = null; map.getSource('ref').setData(EMPTY); }
+  else end = n;
+  const p = G.nodes[n];
+  markers.push(new maplibregl.Marker({ color: end == null ? '#2a9d55' : '#2b2b2b' }).setLngLat(p).addTo(map));
+  if (end == null) { $('stats').innerHTML = '<div class="hint">Jetzt Ziel anklicken</div>'; lastComb = null; }
+  route();
+});
+['hour', 'w_heat', 'w_danger', 'w_pm', 'w_rough'].forEach(id => $(id).addEventListener('input', route));
+$('hour').addEventListener('change', drawShadow);
+$('show_shadow').addEventListener('change', drawShadow);
+$('show_danger').addEventListener('change', () =>
+  map.setLayoutProperty('danger', 'visibility', $('show_danger').checked ? 'visible' : 'none'));
+$('show_bld').addEventListener('change', () =>
+  map.setLayoutProperty('bld', 'visibility', $('show_bld').checked ? 'visible' : 'none'));
+$('show_ref').addEventListener('change', reference);
+$('view3d').addEventListener('click', () => {
+  const flat = map.getPitch() > 5;
+  map.easeTo({ pitch: flat ? 0 : 55, bearing: flat ? 0 : -20 });
+  $('view3d').textContent = flat ? '3D' : '2D';
+});
+</script>
+</body>
+</html>
