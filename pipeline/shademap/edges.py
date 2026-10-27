@@ -7,6 +7,7 @@ import shapely
 
 from . import config as C
 from .heights import num
+from .shadows import edge_shade as edge_shade  # used by run_all as E.edge_shade
 
 
 def load_graph(boundary_4326, network="walk"):
@@ -66,14 +67,3 @@ def sample_lines(edges: gpd.GeoDataFrame, mode="walk"):
     frac = (np.arange(n.sum()) - start) / np.repeat(n - 1, n)
     pts = shapely.line_interpolate_point(lines[line_id], frac, normalized=True)
     return pts, line_id, edge_row
-
-
-def edge_shade(shaded, line_id, edge_row, n_edges):
-    """Share of shaded points per line, then the maximum over centre/left/right per edge."""
-    n_lines = len(edge_row)
-    cnt = np.bincount(line_id, minlength=n_lines)
-    hit = np.bincount(line_id, weights=shaded.astype(float), minlength=n_lines)
-    frac = hit / np.maximum(cnt, 1)
-    out = np.zeros(n_edges)
-    np.maximum.at(out, edge_row, frac)
-    return out

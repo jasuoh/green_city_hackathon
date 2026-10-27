@@ -7,8 +7,9 @@ exists. It is the reference for the frontend and backend work packages in
 What it does:
 
 - MapLibre GL map with a grey OSM base map, 3D LoD2 buildings and a 2D/3D toggle.
-- Shadow layer per hour (08–20 h, 15 July) and ATRAI danger spots.
-- Click a start and a destination; the page computes two routes in the browser with Dijkstra:
+- Shadow layer for the chosen date and time (tiles from `/api/shadows`) and ATRAI danger spots.
+- Start and destination by address search (`/api/geocode`, Nominatim) or by clicking the map;
+  any date and time. The backend (`/api/route`) computes shade for the route area and two routes:
   *fastest* (travel time) and *cool & safe* (combined cost from
   [`docs/decisions/0001-data-contract.md`](../docs/decisions/0001-data-contract.md)), with
   sliders for heat, danger, PM2.5 and roughness. Sunny segments of the cool & safe route are dashed yellow.
@@ -17,21 +18,18 @@ What it does:
 
 ## Run it
 
-Right after cloning, from the repository root:
+It needs the generated data (not in Git, see [`pipeline/README.md`](../pipeline/README.md)) and
+the backend, which computes shade, routes and shadows for any date and time
+([ADR 0002](../docs/decisions/0002-live-shade-and-api.md)) and also serves this page:
 
 ```bash
-python3 -m http.server 8765
+make data    # once
+make dev
 ```
 
-Open <http://localhost:8765/prototype/>. Which data the page uses:
-
-| Situation | Data | What you see |
-|---|---|---|
-| `data/web/` exists (after `make data`) | whole city: `data/web/mvp/bike_graph.json` (6 MB), `buildings.geojson` (19 MB), `shadows/shadow_HH.geojson` (11–18 MB each) | no notice |
-| only the committed samples (fresh clone) | about 600 × 600 m around Marktplatz and Kiliansplatz: `data/sample/bike_graph_sample.json`, `buildings_sample.geojson`, `shadows/shadow_HH_sample.geojson` | yellow notice "Beispieldaten" with the hint to run `make data` |
-| neither (server started in the wrong folder) | – | notice "Keine Daten gefunden" with the right command |
-
-For the whole city, run `make data` once (about 400 MB download, ~10 min), then reload the page.
+Open <http://localhost:8000/prototype/>. Search a start and a destination (or click the map),
+pick the date and time. The page loads `data/web/buildings.geojson` (19 MB) and, for the danger
+layer, `data/web/mvp/bike_graph.json` (6 MB); shadows come as tiles from `/api/shadows` from zoom 15.
 
 ## Known limits
 

@@ -1,4 +1,4 @@
-"""Web export for the frontend (WGS84, GeoJSON):  python -m shademap.export_web
+"""Web export for the frontend (WGS84, GeoJSON):  python -m shademap.export_web [--no-shadows]
 
 data/web/shadows/shadow_HH.geojson   shadow per hour, simplified by 0.3 m
 data/web/edges_walk.geojson          walk edges with shade_HH
@@ -37,9 +37,9 @@ def _write(gdf, path, precision=6):
         raise SystemExit(f"{path} is too large for GitHub ({mb:.0f} MB)")
 
 
-def main(out=C.OUT, web=C.WEB):
+def main(out=C.OUT, web=C.WEB, shadows=True):
     out, web = Path(out), Path(web)
-    for h in C.HOURS:
+    for h in C.HOURS if shadows else []:
         s = gpd.read_file(out / "shadows.gpkg", layer=f"shadow_{h:02d}")
         s["geometry"] = shapely.make_valid(shapely.simplify(s.geometry.values, 0.3))
         _write(s, web / "shadows" / f"shadow_{h:02d}.geojson")
@@ -71,4 +71,7 @@ def main(out=C.OUT, web=C.WEB):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(C.OUT))
-    main(ap.parse_args().out)
+    # The backend computes shadows on request (ADR 0002); the per-hour files take ~10 min each.
+    ap.add_argument("--no-shadows", action="store_true", help="skip data/web/shadows/shadow_HH.geojson")
+    a = ap.parse_args()
+    main(a.out, shadows=not a.no_shadows)

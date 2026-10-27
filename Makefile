@@ -48,5 +48,6 @@ image:
 # data/processed + data/web with the shade pipeline (~10 min on the first run).
 data:
 	cd pipeline && uv run $(UV_ENV) python -m shademap.run_all
-	cd pipeline && uv run $(UV_ENV) python -m shademap.export_web
+	cd pipeline && uv run $(UV_ENV) python -m shademap.export_web --no-shadows
 	cd pipeline && uv run $(UV_ENV) python -m shademap.export_mvp
+	cd pipeline && uv run $(UV_ENV) python -m shademap.export_live
