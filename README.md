@@ -53,12 +53,18 @@ Coverage today: speed on 34 % of the bike edges, roughness on 30 %, PM2.5 on 13 
 
 ### Run the app
 
-Install the tools first ([`docs/setup.md`](docs/setup.md): uv, pnpm, Node, GNU make). Linux,
-macOS and Windows (in **Git Bash**) use the same commands:
+**Just run it (Docker):** with [Docker Desktop](https://docs.docker.com/desktop/) (Windows needs
+WSL 2), nothing else to install:
 
 ```bash
-cp .env.example .env    # once
-make install
+docker compose up --build    # first start computes the data into ./data (~400 MB, ~10 min)
+```
+
+**Develop (native):** `python scripts/setup.py install` installs the missing tools (winget on
+Windows, Homebrew on macOS; prints the commands on Linux), creates `.env` and runs `make install`.
+Then, on Linux, macOS and Windows (in **Git Bash**):
+
+```bash
 make data               # shade + route data, ~400 MB download, ~10 min on the first run
 make dev
 ```

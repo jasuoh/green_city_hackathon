@@ -16,6 +16,8 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY backend/ ./
 # The backend imports the shadow geometry from the pipeline package (app/shade.py).
 COPY pipeline/shademap /app/pipeline/shademap
+# Map page served by the backend at /prototype/ (data/web is mounted, see docker-compose.yml).
+COPY prototype /app/prototype
 RUN uv sync --locked --no-dev
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 

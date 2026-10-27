@@ -73,13 +73,25 @@ Codex users additionally:
 
 ## 5. Run the app
 
-From the repo root (Git Bash on Windows):
+**Only run it, no development:** install [Docker Desktop](https://docs.docker.com/desktop/)
+(on Windows it needs WSL 2: `wsl --install --no-distribution` in an admin PowerShell, then restart),
+and in the repo:
 
 ```bash
-cp .env.example .env    # once; sets PORT (frontend) and API_PORT (backend)
-make install            # once, and after every pull that changes dependencies
+docker compose up --build    # then open http://localhost:8000/prototype/
+```
+
+The first start computes the data into `./data` (~400 MB download, ~10 min); later starts reuse it.
+
+**Develop:** from the repo root (Git Bash on Windows):
+
+```bash
+python scripts/setup.py install   # missing tools (winget/brew), .env, make install
+make data               # once: shade and route data
 make dev                # frontend http://localhost:3000, backend http://localhost:8000
 ```
+
+Run `make install` again after every pull that changes dependencies.
 
 `make dev` starts both servers; stop them with `Ctrl+C`. The working map is the prototype at
 <http://localhost:8000/prototype/> (the React app on port 3000 is still a skeleton). Check the backend with

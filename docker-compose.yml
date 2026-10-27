@@ -1,0 +1,18 @@
+# Run the app without installing Python, Node, uv, pnpm or make:
+#   docker compose up --build        then open http://localhost:8000/prototype/
+# The first start computes the data into ./data (downloads ~400 MB, ~10 min); later starts reuse it.
+# For development (tests, hot reload, agents) use the native setup in docs/setup.md.
+services:
+  data:
+    build: ./pipeline
+    volumes:
+      - ./data:/app/data
+  app:
+    build: .
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      data:
+        condition: service_completed_successfully

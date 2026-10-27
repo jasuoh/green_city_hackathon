@@ -9,5 +9,6 @@ data/raw
 data/interim
 data/processed
 data/web
-pipeline
+pipeline/.venv
+pipeline/cache
 .playwright-cli

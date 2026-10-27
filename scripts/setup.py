@@ -4,11 +4,15 @@
     python scripts/setup.py          # fix skill links, then check tools
     python scripts/setup.py links    # only fix skill links
     python scripts/setup.py check    # only check tools
+    python scripts/setup.py install  # install missing tools, create .env, run `make install`
 
 On Windows without symlink support, git checks out the symlinks in
 .claude/skills/ as small text files that hold the target path. `links`
 replaces each one with a directory junction (no admin rights needed) and
 marks it skip-worktree so git does not report it as changed.
+
+`install` uses winget (Windows) or Homebrew (macOS) for missing tools; on Linux,
+and for tools installed by a remote script, it prints the command to run.
 """
 
 import os
@@ -31,6 +35,18 @@ TOOLS = [
     ("codex", ["--version"], False),
     ("docker", ["--version"], False),
 ]
+
+
+# How to get each tool: winget id (Windows), brew formula (macOS), command to run yourself.
+INSTALL = {
+    "git": ("Git.Git", "git", "sudo apt install git"),
+    "gh": ("GitHub.cli", "gh", "https://github.com/cli/cli/blob/trunk/docs/install_linux.md"),
+    "node": ("OpenJS.NodeJS.LTS", "node", "nvm install --lts (or https://nodejs.org)"),
+    "uv": ("astral-sh.uv", "uv", "curl -LsSf https://astral.sh/uv/install.sh | sh"),
+    "make": ("ezwinports.make", "make", "sudo apt install make"),
+    "claude": (None, None, "curl -fsSL https://claude.ai/install.sh | bash"),
+}
+CLAUDE_WINDOWS = "irm https://claude.ai/install.ps1 | iex   (in PowerShell)"
 
 
 def git(*args):
@@ -91,10 +107,55 @@ def check_tools():
     return not failed
 
 
+def install():
+    """Install missing required tools, then .env and `make install`."""
+    windows, mac = os.name == "nt", sys.platform == "darwin"
+    pkg = "winget" if windows else "brew" if mac else None
+    if pkg and not shutil.which(pkg):
+        print(f"{pkg} not found; install the tools by hand (docs/setup.md)")
+        pkg = None
+    installed, manual = [], []
+    for name, (winget_id, formula, command) in INSTALL.items():
+        if shutil.which(name):
+            continue
+        package = winget_id if pkg == "winget" else formula if pkg == "brew" else None
+        if package:
+            print(f"installing {name} ...")
+            args = ["winget", "install", "--id", package, "-e", "--silent"] if windows else ["brew", "install", package]
+            if windows:
+                args += ["--accept-source-agreements", "--accept-package-agreements"]
+            subprocess.run(args, check=True)
+            installed.append(name)
+        else:
+            manual.append(f"{name}: {CLAUDE_WINDOWS if name == 'claude' and windows else command}")
+    npm = shutil.which("npm")
+    if not shutil.which("pnpm") and npm:
+        print("installing pnpm ...")
+        subprocess.run([npm, "install", "-g", "pnpm@10"], check=True)
+        installed.append("pnpm")
+    if manual:
+        print("Install these yourself, then run this again:")
+        for line in manual:
+            print(f"  {line}")
+    if installed and windows:
+        print(f"Installed {', '.join(installed)}. Open a new terminal (new PATH) and run this again.")
+    if manual or (installed and windows) or not shutil.which("pnpm"):
+        sys.exit(1)
+    env = ROOT / ".env"
+    if not env.exists():
+        shutil.copy(ROOT / ".env.example", env)
+        print("created .env from .env.example")
+    subprocess.run([shutil.which("make"), "install"], cwd=ROOT, check=True)
+    print("Done. Next: `make data` (once, ~10 min), then `make dev` and open http://localhost:8000/prototype/")
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "all"
-    if cmd not in ("all", "links", "check"):
+    if cmd not in ("all", "links", "check", "install"):
         sys.exit(__doc__)
+    if cmd == "install":
+        fix_links()
+        return install()
     if cmd in ("all", "links"):
         fix_links()
     if cmd in ("all", "check") and not check_tools():
