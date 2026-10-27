@@ -74,8 +74,8 @@ with its issue: `mode=walk` on `/api/route` (#9), buildings and danger spots per
 ### Areas
 
 Each area works in its own folders, so parallel agents do not touch the same files. Everyone
-branches from `origin/dev` and opens PRs into `dev` (AGENTS.md section 4); the lead merges `dev`
-into `main` when the deploy (#6) needs it.
+branches from `origin/dev` and opens PRs into `dev` (AGENTS.md section 4); the lead
+fast-forwards `main` to `dev` when the deploy (#6) needs it.
 
 | Area | Folders | Issues |
 |---|---|---|
@@ -162,7 +162,7 @@ Size: S ≤ 1 h, M 1–3 h, L > 3 h (split before claiming).
 
 - Files: `Makefile` (`data-fetch`, `data-bundle`), a small pack/unpack script with tests, `data/README.md`.
 - Bundle: `data/processed/live/`, `data/web/buildings.geojson`, `data/web/mvp/bike_graph.json`,
-  `data/web/meta.json`, with a checksum. Ask the lead before uploading (outward-facing).
+  `data/web/meta.json`, with a checksum; the walk files join it once the walk export exists. Ask the lead before uploading (outward-facing).
 - Done when: a fresh checkout and a fresh cloud session have the whole city in under 2 minutes.
 
 ### WP 5. `/api/directions` Valhalla proxy (backend, S) → #11
@@ -172,7 +172,7 @@ Size: S ≤ 1 h, M 1–3 h, L > 3 h (split before claiming).
   prototype shows at the Hauptbahnhof.
 - Files: `backend/app/directions.py`; tests with a recorded response (no network in CI).
 
-### WP 6 and 8. React map shell and route planner (frontend, M each), only if #8 picks React
+### WP 6 and WP 8. React map shell and route planner (frontend, M each), only if #8 picks React
 
 - Port from `prototype/index.html`: MapLibre GL, grey OSM raster, 3D LoD2 buildings
   (`fill-extrusion` on `height`), shadow tiles, ATRAI danger layer, attribution.

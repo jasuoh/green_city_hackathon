@@ -9,7 +9,7 @@ commands and the reasons. The game plan (roles, time plan, team rhythm) is in
 
 | Role | Who | Responsibilities |
 |---|---|---|
-| **Lead** | one person | creates the labels, owns `main`, merges PRs, reassigns stale claims, keeps `IDEA.md` honest |
+| **Lead** | one person | creates the labels, owns `dev` and `main`, merges PRs, reassigns stale claims, keeps `IDEA.md` honest |
 | **Builder** | everyone (the lead too) | claims issues, works in a worktree, opens PRs with evidence, reviews other people's PRs |
 | **Owner** of a shared file | named in `IDEA.md` | the only person who edits it (lockfile, migrations, generated code, API contract) |
 
@@ -60,7 +60,7 @@ Issues are the only task list. Labels, blocking edges and claim commands:
 | Folder | **One worktree per issue, one writing agent per worktree** | two agents writing into the same checkout |
 | Branch | One branch per issue; only its owner pushes to it | pushes overwriting someone's commits |
 | Runtime | Own `PORT` and test database per worktree | dev servers and tests clashing |
-| `dev`, `main` | Nobody pushes to `dev` or `main`; PRs go into `dev`, the lead merges them and merges `dev` into `main` to deploy | half-finished work landing on everyone |
+| `dev`, `main` | Nobody pushes to `dev` or `main`; PRs go into `dev`, the lead merges them and fast-forwards `main` to `dev` to deploy | half-finished work landing on everyone |
 
 Your main checkout (`../hack`) stays on `dev` and clean: use it for planning, issues and
 `git pull`, never for writing code. Read-only agents (`scout`, `reviewer`) may run anywhere.
@@ -76,7 +76,7 @@ gh issue edit 12 --add-assignee @me --add-label claimed
 gh issue comment 12 --body "claimed: alex/12-login-form"
 ```
 
-**2. Own folder and branch from the latest `main`:**
+**2. Own folder and branch from the latest `dev`:**
 
 ```bash
 git fetch origin
@@ -229,7 +229,7 @@ serves it from the backend: one container, one URL, no CORS (details: "Deploy" i
 
 ## Conflicts and shared files
 
-- **Lockfile conflict:** take `main`'s lockfile, rerun the install command, commit the result.
+- **Lockfile conflict:** take `dev`'s lockfile, rerun the install command, commit the result.
   Never merge a lockfile by hand.
 - **Migration conflict:** only the migrations owner creates migrations; others request them in
   the issue.

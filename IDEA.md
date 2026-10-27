@@ -4,9 +4,8 @@ The hackathon scope on one page; update it when the scope changes. Keep answers 
 
 **Status 2026-10-27 evening:** on `dev`, the map page (`prototype/`) does demo steps 1, 3 and 5
 by bike, and step 4 with a date and time picker; shade is computed live for any date. Open for
-the demo: phone, public URL,
-walking (step 2), a real time slider (step 4) and robust directions (step 6). Who does what on
-day 2: [`docs/plan.md`](docs/plan.md#working-on-day-2).
+the demo: phone, public URL, walking (step 2), a real time slider (step 4) and robust
+directions (step 6). Who does what on day 2: [`docs/plan.md`](docs/plan.md#working-on-day-2).
 
 ## Event
 

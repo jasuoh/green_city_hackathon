@@ -54,6 +54,7 @@ The lead invites you to the repository first.
 ```bash
 gh repo clone <org>/<hack>
 cd <hack>
+git switch dev             # the team branch (AGENTS.md section 4)
 python scripts/setup.py    # links the skills (Windows) and checks your tools
 claude
 ```
