@@ -6,8 +6,10 @@ This file is the single source of rules; `CLAUDE.md` only imports it.
 ## 1. Project
 
 <!-- project-init:overview -->
-Not initialized yet. Run `/project-init` (Claude Code) or `$project-init` (Codex) to describe
-the project, pick the stack and fill in the commands below.
+Cool & Safe Routes Heilbronn: a walking and cycling router that follows shade (LGL LoD2 3D buildings,
+tree register) and avoids danger spots measured by sensor bikes (ATRAI). Code lives in `backend/`
+(FastAPI, uv, Python 3.13), `frontend/` (Vite + React + TypeScript, pnpm) and `pipeline/` (offline shade
+data pipeline, uv, Python 3.12); `prototype/` is a read-only reference UI. Plan: [`docs/plan.md`](docs/plan.md).
 <!-- /project-init:overview -->
 
 Scope, demo journey and open assumptions live in [`IDEA.md`](IDEA.md).
@@ -18,14 +20,16 @@ Use exactly these commands; do not invent alternatives. If the table has a "Whol
 column, use that one; the other column is for working on one part only.
 
 <!-- project-init:commands -->
-| Purpose | Command |
-|---|---|
-| Install | _not set_ |
-| Dev server | _not set_ |
-| Test | _not set_ |
-| Lint | _not set_ |
-| Format | _not set_ |
-| Build | _not set_ |
+| Purpose | Whole repository | One part only |
+|---|---|---|
+| Install | `make install` | `cd backend && uv sync` · `cd frontend && pnpm install` · `cd pipeline && uv sync` |
+| Dev server | `make dev` (frontend on `PORT`, backend on `API_PORT`) | `make dev-backend` · `make dev-frontend` |
+| Test | `make test` | `cd backend && uv run pytest` · `cd frontend && pnpm test` · `cd pipeline && uv run pytest` |
+| Lint | `make lint` | `cd backend && uv run ruff check .` · `cd frontend && pnpm lint` · `cd pipeline && uv run ruff check .` |
+| Format | `make format` | `cd backend && uv run ruff format .` · `cd frontend && pnpm format` · `cd pipeline && uv run ruff format .` |
+| Build | `make build` (frontend bundle) | `cd frontend && pnpm build` |
+| Fetch data | `make data` (downloads into `$DATA_DIR`, computes `data/processed` + `data/web`, ~10 min first run) | see [`pipeline/README.md`](pipeline/README.md) |
+| Deploy | push to `main` (the platform builds the `Dockerfile`); check locally with `make image` | n/a |
 <!-- /project-init:commands -->
 
 ## 3. Working style

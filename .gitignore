@@ -53,8 +53,16 @@ data/web/
 data/*.log
 
 # --- project-init: stack-specific entries below ---
-# pipeline (Python, uv)
+# Python (backend, pipeline; uv)
 *.py[cod]
 .venv/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+*.egg-info/
+# Node (frontend; pnpm)
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
