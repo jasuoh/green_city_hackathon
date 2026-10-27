@@ -1,0 +1,6 @@
+# LF in the working copy on every OS. Without this, Git for Windows (core.autocrlf=true) checks
+# text files out with CRLF and Prettier (`make lint`) fails on every file.
+* text=auto eol=lf
+
+# Vendored as-is (CRLF upstream); third-party files change only in their own PR.
+.agents/skills/playwright-cli/LICENSE -text

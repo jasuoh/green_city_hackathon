@@ -1,7 +1,7 @@
 # 0002 – Shade on request for any date and time; route, shadow and search API
 
 - **Date:** 2026-10-27
-- **Status:** proposed
+- **Status:** accepted (team agreement, 2026-10-27)
 - **Deciders:** data owner (pipeline), backend owner, frontend owner
 
 ## Context
