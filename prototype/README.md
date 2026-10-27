@@ -1,0 +1,38 @@
+# Prototype: cool & safe bike routing in the browser
+
+A single static page (`index.html`) that proved the data works before the real frontend
+exists. It is the reference for the frontend and backend work packages in
+[`docs/plan.md`](../docs/plan.md), not the product.
+
+What it does:
+
+- MapLibre GL map with a grey OSM base map, 3D LoD2 buildings and a 2D/3D toggle.
+- Shadow layer per hour (08–20 h, 15 July) and ATRAI danger spots.
+- Click a start and a destination; the page computes two routes in the browser with Dijkstra:
+  *fastest* (travel time) and *cool & safe* (combined cost from
+  [`docs/decisions/0001-data-contract.md`](../docs/decisions/0001-data-contract.md)), with
+  sliders for heat, danger, PM2.5 and roughness. Sunny segments of the cool & safe route are dashed yellow.
+- German turn-by-turn instructions from the public Valhalla server (`trace_route`) and an
+  optional Valhalla comparison route.
+
+## Run it
+
+It needs the generated data (not in Git, see [`pipeline/README.md`](../pipeline/README.md)):
+
+```bash
+cd pipeline
+uv run python -m shademap.export_web
+uv run python -m shademap.export_mvp
+cd ..
+python3 -m http.server 8765
+```
+
+Open <http://localhost:8765/prototype/>. The page loads `data/web/mvp/bike_graph.json` (6 MB),
+`data/web/buildings.geojson` (19 MB) and one `data/web/shadows/shadow_HH.geojson` per hour (11–18 MB).
+
+## Known limits
+
+- Everything is loaded into the browser; fine on a laptop, slow on a phone (vector tiles: plan item 10).
+- Valhalla instructions can contain a short U-turn near the Hauptbahnhof because the route shape is sampled every 25 m.
+- The public Valhalla server is for demos only; do not put it behind heavy traffic.
+- Buildings are drawn as flat-roofed boxes at their measured height; the shadow model itself uses the real roof faces.
