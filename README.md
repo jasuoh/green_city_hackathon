@@ -13,7 +13,7 @@ for the time of day you travel, and the **sunniest** way in winter.
 - **Where the shade comes from:** measured 3D buildings of the state survey (LGL LoD2) and the
   city's tree register, turned into a shade value for every street and path, every hour from 08:00 to 20:00.
 
-### How the bike data is implemented
+## How the bike data is implemented
 
 1. **Bike network:** the OpenStreetMap bike network of Heilbronn (one-way streets respected,
    35,000 edges). Shade is measured on the right-hand side of the street in the direction of

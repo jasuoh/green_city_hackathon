@@ -69,6 +69,7 @@ The levels rule underestimates heights because LoD2 heights go up to the ridge. 
 Attributes in the tree register: `BAUM_NR, ORT, STADTTEIL, STRASSE, TYP, DEU_TEXT, WIS_TEXT, ST_UMFANG (trunk girth, m), KRONE_DM (crown diameter, m)`.
 
 **How the tree sources are merged:**
+
 1. The tree register has priority.
    - 8,641 trees have `KRONE_DM` = 2 m, which the register's readme describes as a placeholder for trees not maintained by the city. Another 2,113 have 0 or no value.
    - For these trees the crown is estimated from the trunk: crown = 20 × DBH, with DBH = girth / π, limited to 2–15 m. The larger of the two values is used.
