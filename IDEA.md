@@ -32,13 +32,12 @@ What can a user do at the end of the demo? Write it as 3–6 steps a judge can w
 ## Success
 
 - **What must work live in the demo?** Steps 1–4 on a phone, from a fresh start, for the demo route Hauptbahnhof → Pfühlpark at 15:00.
-- **How do we know it worked?** The cool & safe route has clearly more shade than the fastest one (today: 44 % vs. 33 % by bike) and is at most 25 % longer.
+- **How do we know it worked?** The cool & safe route has clearly more shade than the fastest one (2026-10-27, live shade by bike: 53 % vs. 41 %, 1 % longer) and is at most 25 % longer.
 
 ## Deliberately later
 
 Things we will not build during the hackathon, even if they are tempting.
 
-- Any date other than 15 July (needs a grid of sun positions).
 - Tree heights from the LGL surface model (nDOM).
 - User accounts, saved routes, live data.
 - Our own Valhalla server (we use the public FOSSGIS demo server for directions).
@@ -60,7 +59,7 @@ Agree on these before splitting work. One owner per shared file.
 
 | Contract / shared file | Owner | Where it is defined |
 |---|---|---|
-| API / data model |  | data: [`docs/decisions/0001-data-contract.md`](docs/decisions/0001-data-contract.md); API: `docs/decisions/0002-api.md` (to write) |
+| API / data model |  | data: [`docs/decisions/0001-data-contract.md`](docs/decisions/0001-data-contract.md); API: [`docs/decisions/0002-live-shade-and-api.md`](docs/decisions/0002-live-shade-and-api.md) |
 | Lockfile (one owner per lockfile, e.g. backend and frontend) |  | `backend/uv.lock`, `frontend/pnpm-lock.yaml`, `pipeline/uv.lock` |
 | Migrations / generated files |  | no database; generated data in `data/processed/`, `data/web/` (pipeline) |
 | Data fetch script and data schema (if external data) |  | `pipeline/` and [`data/README.md`](data/README.md) |
