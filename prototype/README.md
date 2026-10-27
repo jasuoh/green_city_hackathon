@@ -17,18 +17,21 @@ What it does:
 
 ## Run it
 
-It needs the generated data (not in Git, see [`pipeline/README.md`](../pipeline/README.md)):
+Right after cloning, from the repository root:
 
 ```bash
-cd pipeline
-uv run python -m shademap.export_web
-uv run python -m shademap.export_mvp
-cd ..
 python3 -m http.server 8765
 ```
 
-Open <http://localhost:8765/prototype/>. The page loads `data/web/mvp/bike_graph.json` (6 MB),
-`data/web/buildings.geojson` (19 MB) and one `data/web/shadows/shadow_HH.geojson` per hour (11–18 MB).
+Open <http://localhost:8765/prototype/>. Which data the page uses:
+
+| Situation | Data | What you see |
+|---|---|---|
+| `data/web/` exists (after `make data`) | whole city: `data/web/mvp/bike_graph.json` (6 MB), `buildings.geojson` (19 MB), `shadows/shadow_HH.geojson` (11–18 MB each) | no notice |
+| only the committed samples (fresh clone) | about 600 × 600 m around Marktplatz and Kiliansplatz: `data/sample/bike_graph_sample.json`, `buildings_sample.geojson`, `shadows/shadow_HH_sample.geojson` | yellow notice "Beispieldaten" with the hint to run `make data` |
+| neither (server started in the wrong folder) | – | notice "Keine Daten gefunden" with the right command |
+
+For the whole city, run `make data` once (about 400 MB download, ~10 min), then reload the page.
 
 ## Known limits
 

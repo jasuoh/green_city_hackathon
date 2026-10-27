@@ -40,7 +40,7 @@ Without a `.env`, the default `data/raw/` is used.
 | OSM buildings only (comparison) | `uv run python -m shademap.run_all --buildings osm --out ../data/processed_osm` | ~4 min |
 | Frontend export (GeoJSON in `data/web/`) | `uv run python -m shademap.export_web` | ~3 min |
 | Prototype graph (`data/web/mvp/bike_graph.json`) | `uv run python -m shademap.export_mvp` | ~10 s |
-| Committed samples (`data/sample/`) | `uv run python -m shademap.export_sample` | ~5 s |
+| Committed samples incl. prototype sample graph (`data/sample/`) | `uv run python -m shademap.export_sample` | ~10 s |
 | Plausibility checks | `uv run python -m shademap.validate` | ~20 s |
 | Check maps at 10, 14, 18 h | `uv run python -m shademap.maps` | ~10 s |
 | Walking demo (Hbf → Marktplatz) | `uv run python -m shademap.route_demo` | ~10 s |

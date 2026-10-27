@@ -7,9 +7,11 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
 <style>
   :root { --ink:#2b2b2b; --muted:#6b6b6b; --bg:#ffffff; --panel:#ffffffee; --line:#e3e1dc;
-          --fast:#e8762b; --comb:#0d366b; --danger:#d03b3b; --sun:#f2b705; --shadow:#2a4d8f; --ref:#7a7a7a; }
+          --fast:#e8762b; --comb:#0d366b; --danger:#d03b3b; --sun:#f2b705; --shadow:#2a4d8f; --ref:#7a7a7a;
+          --notice-bg:#fff6d6; --notice-line:#e9cf74; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --ink:#ecebe8; --muted:#a9a7a1; --bg:#1d1d1b; --panel:#262624ee; --line:#3a3a37; }
+    :root:not([data-theme="light"]) { --ink:#ecebe8; --muted:#a9a7a1; --bg:#1d1d1b; --panel:#262624ee; --line:#3a3a37;
+                                      --notice-bg:#3a3320; --notice-line:#7a6526; }
   }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
                font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -27,6 +29,9 @@
   .sw { display:inline-block; width:18px; height:4px; border-radius:2px; vertical-align:middle; margin-right:6px; }
   #stats, #directions { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
   .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+  .notice { margin:8px 0; padding:8px 10px; border-radius:8px; font-size:12.5px; line-height:1.4;
+            border:1px solid var(--notice-line); background:var(--notice-bg); }
+  .notice code { font-size:12px; }
   table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:13px; }
   th, td { text-align:right; padding:2px 4px; } th:first-child, td:first-child { text-align:left; }
   th { color:var(--muted); font-weight:500; }
@@ -51,6 +56,7 @@
   <label>3D-Gebäude (LoD2) <input id="show_bld" type="checkbox" checked></label>
   <label>Valhalla-Vergleichsroute <input id="show_ref" type="checkbox"></label>
   <label>Ansicht <button id="view3d" type="button">2D</button></label>
+  <div class="notice" id="notice" role="status" hidden></div>
   <div class="hint" id="status">Lade Radnetz …</div>
   <div id="stats"></div>
   <div id="directions" hidden></div>
@@ -61,6 +67,14 @@ const $ = id => document.getElementById(id);
 const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const VALHALLA = 'https://valhalla1.openstreetmap.de';
 const EMPTY = { type: 'FeatureCollection', features: [] };
+// Full city from `make data` (data/web, not in Git); committed samples (data/sample) as fallback.
+const SOURCES = {
+  full: { graph: '../data/web/mvp/bike_graph.json', buildings: '../data/web/buildings.geojson',
+          shadow: h => `../data/web/shadows/shadow_${h}.geojson` },
+  sample: { graph: '../data/sample/bike_graph_sample.json', buildings: '../data/sample/buildings_sample.geojson',
+            shadow: h => `../data/sample/shadows/shadow_${h}_sample.geojson` },
+};
+let SRC = null;
 
 const map = new maplibregl.Map({
   container: 'map', center: [9.2215, 49.1427], zoom: 15.3, pitch: 55, bearing: -20, maxPitch: 70,
@@ -80,7 +94,7 @@ let G, adj, hours, start = null, end = null, markers = [];
 // --- Kartenebenen ----------------------------------------------------------------------
 map.on('load', () => {
   for (const id of ['shadow', 'danger', 'ref', 'fast', 'comb', 'sunny']) map.addSource(id, { type: 'geojson', data: EMPTY });
-  map.addSource('bld', { type: 'geojson', data: '../data/web/buildings.geojson' });
+  map.addSource('bld', { type: 'geojson', data: EMPTY });
   map.addLayer({ id: 'shadow', type: 'fill', source: 'shadow', paint: { 'fill-color': css('--shadow'), 'fill-opacity': 0.42 } });
   map.addLayer({ id: 'danger', type: 'line', source: 'danger',
     paint: { 'line-color': css('--danger'), 'line-width': 4, 'line-opacity': 0.55 } });
@@ -96,8 +110,11 @@ map.on('load', () => {
   map.addLayer({ id: 'sunny', type: 'line', source: 'sunny',
     paint: { 'line-color': css('--sun'), 'line-width': 3, 'line-dasharray': [1, 2] } });
 
-  fetch('../data/web/mvp/bike_graph.json').then(r => r.json()).then(g => {
+  loadGraph().then(g => {
+    if (!g) return;
     G = g; hours = g.hours;
+    map.getSource('bld').setData(SRC.buildings);
+    if (SRC === SOURCES.sample && g.bbox) map.fitBounds([[g.bbox[0], g.bbox[1]], [g.bbox[2], g.bbox[3]]], { padding: 40 });
     hours.forEach(h => $('hour').add(new Option(`${String(h).padStart(2, '0')}:00`, h, h === 15, h === 15)));
     adj = Array.from({ length: g.nodes.length }, () => []);
     g.edges.forEach((e, i) => adj[e[0]].push(i));
@@ -107,6 +124,28 @@ map.on('load', () => {
     $('status').textContent = 'Klick 1: Start · Klick 2: Ziel';
   });
 });
+
+async function fetchJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r.json();
+}
+function notice(html) { $('notice').innerHTML = html; $('notice').hidden = false; }
+async function loadGraph() {
+  try { const g = await fetchJson(SOURCES.full.graph); SRC = SOURCES.full; return g; } catch (err) { /* try the sample */ }
+  try {
+    const g = await fetchJson(SOURCES.sample.graph); SRC = SOURCES.sample;
+    notice('<b>Beispieldaten:</b> nur ein Ausschnitt von etwa 600 × 600 m um Marktplatz und Kiliansplatz. ' +
+           'Für ganz Heilbronn im Repository <code>make data</code> ausführen und die Seite neu laden.');
+    return g;
+  } catch (err) {
+    notice('<b>Keine Daten gefunden.</b> Starte den Server im Repository-Root ' +
+           '(<code>python3 -m http.server 8765</code>) und öffne <code>/prototype/</code>. ' +
+           'Für ganz Heilbronn vorher <code>make data</code> ausführen.');
+    $('status').textContent = '';
+    return null;
+  }
+}
 
 function lines(edges) {
   return { type: 'FeatureCollection', features: edges.map(e => ({ type: 'Feature', properties: {},
@@ -182,12 +221,13 @@ function summary(path, hi) {
 const shadowCache = {};
 function drawShadow() {
   const h = String($('hour').value).padStart(2, '0');
+  if (!SRC) return;
   if (!$('show_shadow').checked) { map.getSource('shadow').setData(EMPTY); return; }
   const show = gj => { if (String($('hour').value).padStart(2, '0') === h && $('show_shadow').checked) {
     map.getSource('shadow').setData(gj); $('status').textContent = `Schatten ${h}:00 · blaue Flächen = Schatten`; } };
   if (shadowCache[h]) return show(shadowCache[h]);
   $('status').textContent = `Lade Schatten ${h}:00 …`;
-  fetch(`../data/web/shadows/shadow_${h}.geojson`).then(r => r.json()).then(gj => { shadowCache[h] = gj; show(gj); })
+  fetchJson(SRC.shadow(h)).then(gj => { shadowCache[h] = gj; show(gj); })
     .catch(() => { $('status').textContent = `Schatten ${h}:00 konnte nicht geladen werden`; });
 }
 
@@ -285,7 +325,7 @@ function decode(str, precision = 6) {  // Valhalla-Polyline (Präzision 6) -> [[
 map.on('click', ev => {
   if (!G) return;
   const n = nearest(ev.lngLat.lng, ev.lngLat.lat);
-  if (n < 0) return;
+  if (n < 0) { $('status').textContent = 'Kein Weg in der Nähe – bitte innerhalb des Datengebiets klicken'; return; }
   if (start == null || end != null) { start = n; end = null; markers.forEach(m => m.remove()); markers = [];
     $('directions').hidden = true; refSummary = null; map.getSource('ref').setData(EMPTY); }
   else end = n;

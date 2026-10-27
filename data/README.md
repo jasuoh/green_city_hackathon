@@ -41,7 +41,8 @@ The field-level contract (names, units, value ranges) is in
 ## Samples
 
 `data/sample/` holds clips of about 600 m × 600 m around the Marktplatz and Kiliansplatz, in WGS84,
-written by `uv run python -m shademap.export_sample`:
+written by `uv run python -m shademap.export_sample`. The prototype falls back to them when
+`data/web/` is missing, so it works right after cloning:
 
 | File | Content |
 |---|---|
@@ -49,7 +50,8 @@ written by `uv run python -m shademap.export_sample`:
 | `edges_walk_sample.geojson` | walk edges with `shade_08…shade_20` |
 | `buildings_sample.geojson` | buildings with `height`, `height_source` |
 | `trees_sample.geojson` | trees with `crown_d`, `height`, `source` |
-| `shadow_15_sample.geojson` | shadow at 15:00 |
+| `shadows/shadow_HH_sample.geojson` | shadow per hour, 08–20 |
+| `bike_graph_sample.json` | prototype graph of the sample area (same format as `data/web/mvp/bike_graph.json`) |
 | `meta.json` | hours, sun positions, attribution |
 
 ## Open questions

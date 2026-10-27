@@ -1,7 +1,8 @@
 """Small committed samples for tests, frontend and backend work:  python -m shademap.export_sample
 
 Clips about 600 m × 600 m around Marktplatz/Kiliansplatz from data/processed and writes WGS84
-GeoJSON to data/sample/ (each file must stay under 1 MB).
+GeoJSON plus a small prototype graph to data/sample/ (each file must stay under 1 MB). The
+prototype falls back to these files when data/web is missing.
 """
 
 import json
@@ -11,6 +12,7 @@ import pandas as pd
 import pyogrio
 
 from . import config as C
+from .export_mvp import build_graph, write_graph
 from .export_web import ATTRIBUTION
 from .maps import center_box
 
@@ -37,13 +39,18 @@ def main(out=C.OUT, half=300):
         e = gpd.read_file(out / f, bbox=bounds)
         e = e[e.intersects(box)].round({"length": 1})
         _write(e, f"edges_{net}_sample.geojson")
+        if net == "bike":
+            graph = write_graph(build_graph(e), C.SAMPLE / "bike_graph_sample.json")
+            if graph.stat().st_size > MAX_BYTES:
+                raise SystemExit(f"{graph} is larger than 1 MB; shrink the sample box")
     b = gpd.read_file(out / "buildings_heights.gpkg", bbox=bounds)
     b = b[b.intersects(box)][["height", "height_source", "geometry"]].round(1)
     _write(b, "buildings_sample.geojson")
     t = gpd.read_file(out / "trees.gpkg", bbox=bounds)
     _write(t[t.within(box)][["source", "crown_d", "height", "geometry"]].round(1), "trees_sample.geojson")
-    s = gpd.read_file(out / "shadows.gpkg", layer="shadow_15", bbox=bounds).clip(box)
-    _write(s, "shadow_15_sample.geojson")
+    for h in C.HOURS:
+        s = gpd.read_file(out / "shadows.gpkg", layer=f"shadow_{h:02d}", bbox=bounds).clip(box)
+        _write(s, f"shadows/shadow_{h:02d}_sample.geojson")
     meta = {
         "reference_date": C.REF_DATE,
         "hours": C.HOURS,
