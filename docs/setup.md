@@ -81,7 +81,8 @@ make install            # once, and after every pull that changes dependencies
 make dev                # frontend http://localhost:3000, backend http://localhost:8000
 ```
 
-`make dev` starts both servers; stop them with `Ctrl+C`. Check the backend with
+`make dev` starts both servers; stop them with `Ctrl+C`. The working map is the prototype at
+<http://localhost:8000/prototype/> (the React app on port 3000 is still a skeleton). Check the backend with
 <http://localhost:8000/api/health> (`{"status":"ok"}`); its API docs are at
 <http://localhost:8000/api/docs>. The shade and route data is not in Git: `make data` downloads
 and computes it (about 400 MB, ~10 min on the first run). All commands: `AGENTS.md` section 2.

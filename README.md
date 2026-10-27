@@ -60,8 +60,14 @@ macOS and Windows (in **Git Bash**) use the same commands:
 cp .env.example .env    # once
 make install
 make data               # shade + route data, ~400 MB download, ~10 min on the first run
-make dev                # app: http://localhost:3000, API: http://localhost:8000/api/docs
+make dev
 ```
+
+Then open the map at **<http://localhost:8000/prototype/>**: search start and destination,
+pick date and time, compare the fastest and the cool & safe route. Shade is computed live for
+any date ([ADR 0002](docs/decisions/0002-live-shade-and-api.md)). API docs:
+<http://localhost:8000/api/docs>. The React app at <http://localhost:3000> is still the empty
+Vite skeleton.
 
 On Windows, run `python scripts/setup.py` once after cloning so Claude Code sees the project skills.
 

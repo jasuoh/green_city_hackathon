@@ -14,6 +14,8 @@ WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY backend/ ./
+# The backend imports the shadow geometry from the pipeline package (app/shade.py).
+COPY pipeline/shademap /app/pipeline/shademap
 RUN uv sync --locked --no-dev
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 

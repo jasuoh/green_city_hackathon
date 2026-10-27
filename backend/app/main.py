@@ -1,16 +1,92 @@
 import os
+from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
+from fastapi import HTTPException as ApiError
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from . import geocode, routing, shade
+
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
+REPO = Path(__file__).resolve().parents[2]
 
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+def _lonlat(value: str, name: str) -> tuple[float, float]:
+    try:
+        lon, lat = (float(v) for v in value.split(","))
+    except ValueError:
+        raise ApiError(422, f"{name} must be 'lon,lat'") from None
+    return lon, lat
+
+
+def _time(value: str) -> str:
+    """Local time (Europe/Berlin) as YYYY-MM-DDTHH:MM."""
+    try:
+        return datetime.fromisoformat(value).strftime("%Y-%m-%dT%H:%M")
+    except ValueError:
+        raise ApiError(422, "time must be local time like 2026-07-15T15:00") from None
+
+
+def _data() -> shade.LiveData:
+    try:
+        return shade.get_data()
+    except shade.DataMissing as ex:
+        raise ApiError(503, str(ex)) from None
+
+
+@app.get("/api/route")
+def route(
+    frm: str = Query(alias="from", description="start as lon,lat"),
+    to: str = Query(description="destination as lon,lat"),
+    time: str = Query(description="local time, e.g. 2026-07-15T15:00"),
+    season: Literal["summer", "winter"] = "summer",
+    w_heat: float = Query(1.0, ge=0, le=5),
+    w_danger: float = Query(1.5, ge=0, le=5),
+    w_pm: float = Query(0.5, ge=0, le=5),
+    w_rough: float = Query(0.5, ge=0, le=5),
+) -> dict:
+    """Fastest and cool & safe bike route; shade is computed for the route area at `time`."""
+    a, b, when = _lonlat(frm, "from"), _lonlat(to, "to"), _time(time)
+    try:
+        return routing.route(
+            _data(),
+            a,
+            b,
+            when,
+            season,
+            routing.Weights(w_heat, w_danger, w_pm, w_rough),
+        )
+    except routing.RoutingError as ex:
+        status = 404 if "no bike connection" in str(ex) else 422
+        raise ApiError(status, str(ex)) from None
+
+
+@app.get("/api/shadows/{x}/{y}")
+def shadows(x: int, y: int, time: str) -> dict:
+    """Shadow in grid tile (x, y) = (floor(lon / 0.006), floor(lat / 0.004)) at local `time`."""
+    when = _time(time)
+    _data()
+    return shade.shadow_tile(x, y, when)
+
+
+@app.get("/api/geocode")
+def search(q: str) -> list[dict]:
+    """Places in Heilbronn for an address or place name (Nominatim, © OpenStreetMap contributors)."""
+    query = geocode.normalise(q)
+    if not query:
+        raise ApiError(422, "q is empty")
+    try:
+        return geocode.search(query)
+    except geocode.GeocodeError as ex:
+        raise ApiError(502, str(ex)) from None
 
 
 class FrontendFiles(StaticFiles):
@@ -28,6 +104,14 @@ class FrontendFiles(StaticFiles):
                 raise
             return await super().get_response("index.html", scope)
 
+
+# Dev: the prototype and its static data on the same origin as the API (http://localhost:8000/prototype/).
+for url, folder in (
+    ("/data/web", REPO / "data" / "web"),
+    ("/prototype", REPO / "prototype"),
+):
+    if folder.is_dir():
+        app.mount(url, StaticFiles(directory=folder, html=True), name=url.strip("/"))
 
 # Production: serve the built frontend from the same origin. Mounted last so /api/* wins.
 default_static_dir = Path(__file__).resolve().parents[2] / "frontend" / "dist"

@@ -50,3 +50,4 @@ data:
 	cd pipeline && uv run $(UV_ENV) python -m shademap.run_all
 	cd pipeline && uv run $(UV_ENV) python -m shademap.export_web
 	cd pipeline && uv run $(UV_ENV) python -m shademap.export_mvp
+	cd pipeline && uv run $(UV_ENV) python -m shademap.export_live
