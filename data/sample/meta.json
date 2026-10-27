@@ -1,0 +1,93 @@
+{
+  "reference_date": "2026-07-15",
+  "hours": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "timezone": "Europe/Berlin",
+  "sun": [
+    {
+      "hour": 8,
+      "elevation": 21.09,
+      "azimuth": 81.04
+    },
+    {
+      "hour": 9,
+      "elevation": 30.85,
+      "azimuth": 92.13
+    },
+    {
+      "hour": 10,
+      "elevation": 40.53,
+      "azimuth": 104.53
+    },
+    {
+      "hour": 11,
+      "elevation": 49.6,
+      "azimuth": 119.61
+    },
+    {
+      "hour": 12,
+      "elevation": 57.18,
+      "azimuth": 139.4
+    },
+    {
+      "hour": 13,
+      "elevation": 61.74,
+      "azimuth": 165.57
+    },
+    {
+      "hour": 14,
+      "elevation": 61.67,
+      "azimuth": 195.26
+    },
+    {
+      "hour": 15,
+      "elevation": 56.98,
+      "azimuth": 221.24
+    },
+    {
+      "hour": 16,
+      "elevation": 49.33,
+      "azimuth": 240.85
+    },
+    {
+      "hour": 17,
+      "elevation": 40.22,
+      "azimuth": 255.81
+    },
+    {
+      "hour": 18,
+      "elevation": 30.52,
+      "azimuth": 268.15
+    },
+    {
+      "hour": 19,
+      "elevation": 20.76,
+      "azimuth": 279.21
+    },
+    {
+      "hour": 20,
+      "elevation": 11.3,
+      "azimuth": 289.88
+    }
+  ],
+  "sample_bbox_wgs84": [
+    9.215075,
+    49.139994,
+    9.223325,
+    49.145406
+  ],
+  "attribution": "© OpenStreetMap contributors (ODbL); 3D building model LoD2: LGL, www.lgl-bw.de, dl-de/by-2.0; Baumkataster: Stadt Heilbronn, dl-de/by-2.0; Radsensordaten: ATRAI (data.atrai.bike)"
+}
