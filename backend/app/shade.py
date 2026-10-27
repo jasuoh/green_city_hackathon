@@ -109,10 +109,25 @@ def load(path):
     )
 
 
+LIVE_DIR = REPO / "data" / "processed" / "live"  # `make data`
+# committed, about 600 × 600 m around the Marktplatz
+SAMPLE_DIR = REPO / "data" / "sample" / "live"
+
+
+def data_source():
+    """("full" | "sample" | "missing", folder): LIVE_DATA_DIR, else make data, else the sample."""
+    if os.environ.get("LIVE_DATA_DIR"):
+        return "full", Path(os.environ["LIVE_DATA_DIR"])
+    if LIVE_DIR.is_dir():
+        return "full", LIVE_DIR
+    if SAMPLE_DIR.is_dir():
+        return "sample", SAMPLE_DIR
+    return "missing", LIVE_DIR
+
+
 @lru_cache(maxsize=1)
 def get_data():
-    default = REPO / "data" / "processed" / "live"
-    return load(Path(os.environ.get("LIVE_DATA_DIR") or default))
+    return load(data_source()[1])
 
 
 @lru_cache(maxsize=2048)

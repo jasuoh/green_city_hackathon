@@ -18,18 +18,24 @@ What it does:
 
 ## Run it
 
-It needs the generated data (not in Git, see [`pipeline/README.md`](../pipeline/README.md)) and
-the backend, which computes shade, routes and shadows for any date and time
+It needs the backend, which computes shade, routes and shadows for any date and time
 ([ADR 0002](../docs/decisions/0002-live-shade-and-api.md)) and also serves this page:
 
 ```bash
-make data    # once
 make dev
 ```
 
 Open <http://localhost:8000/prototype/>. Search a start and a destination (or click the map),
-pick the date and time. The page loads `data/web/buildings.geojson` (19 MB) and, for the danger
-layer, `data/web/mvp/bike_graph.json` (6 MB); shadows come as tiles from `/api/shadows` from zoom 15.
+pick the date and time. Shadows come as tiles from `/api/shadows` from zoom 15. Which data is
+used depends on what exists (`/api/health` reports it as `data`):
+
+| Situation | Data | What you see |
+|---|---|---|
+| after `make data` (`data/processed/live`, `data/web`) | whole city; the page loads `data/web/buildings.geojson` (19 MB) and `data/web/mvp/bike_graph.json` (6 MB) for the danger layer | no notice |
+| fresh clone | the committed sample of about 600 × 600 m around Marktplatz and Kiliansplatz (`data/sample/live`, `buildings_sample.geojson`, `bike_graph_sample.json`) | yellow notice "Beispieldaten" with the hint to run `make data` |
+| backend not running (e.g. a plain file server) | – | notice "Backend nicht erreichbar" with the right command |
+
+For the whole city, run `make data` once (about 400 MB download, ~10 min) and restart the server.
 
 ## Known limits
 

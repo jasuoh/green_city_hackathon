@@ -41,8 +41,8 @@ The field-level contract (names, units, value ranges) is in
 ## Samples
 
 `data/sample/` holds clips of about 600 m × 600 m around the Marktplatz and Kiliansplatz, in WGS84,
-written by `uv run python -m shademap.export_sample`. The prototype falls back to them when
-`data/web/` is missing, so it works right after cloning:
+written by `uv run python -m shademap.export_sample`. The backend and the prototype fall back to
+them when `data/processed/live` is missing, so the app works right after cloning:
 
 | File | Content |
 |---|---|
@@ -53,6 +53,7 @@ written by `uv run python -m shademap.export_sample`. The prototype falls back t
 | `shadows/shadow_HH_sample.geojson` | shadow per hour, 08–20 |
 | `bike_graph_sample.json` | prototype graph of the sample area (same format as `data/web/mvp/bike_graph.json`) |
 | `meta.json` | hours, sun positions, attribution |
+| `live/*.parquet` | the live bundle of `shademap.export_live` for the sample area, plus shadow sources up to 100 m around it; the backend loads it when `data/processed/live` is missing |
 
 ## Open questions
 

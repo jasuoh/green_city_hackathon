@@ -7,9 +7,11 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
 <style>
   :root { --ink:#2b2b2b; --muted:#6b6b6b; --bg:#ffffff; --panel:#ffffffee; --line:#e3e1dc;
-          --fast:#e8762b; --comb:#0d366b; --danger:#d03b3b; --sun:#f2b705; --shadow:#2a4d8f; --ref:#7a7a7a; }
+          --fast:#e8762b; --comb:#0d366b; --danger:#d03b3b; --sun:#f2b705; --shadow:#2a4d8f; --ref:#7a7a7a;
+          --notice-bg:#fff6d6; --notice-line:#e9cf74; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --ink:#ecebe8; --muted:#a9a7a1; --bg:#1d1d1b; --panel:#262624ee; --line:#3a3a37; }
+    :root:not([data-theme="light"]) { --ink:#ecebe8; --muted:#a9a7a1; --bg:#1d1d1b; --panel:#262624ee; --line:#3a3a37;
+                                      --notice-bg:#3a3320; --notice-line:#7a6526; }
   }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
                font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -27,6 +29,9 @@
   .sw { display:inline-block; width:18px; height:4px; border-radius:2px; vertical-align:middle; margin-right:6px; }
   #stats, #directions { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
   .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+  .notice { margin:8px 0; padding:8px 10px; border-radius:8px; font-size:12.5px; line-height:1.4;
+            border:1px solid var(--notice-line); background:var(--notice-bg); }
+  .notice code { font-size:12px; }
   table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:13px; }
   th, td { text-align:right; padding:2px 4px; } th:first-child, td:first-child { text-align:left; }
   th { color:var(--muted); font-weight:500; }
@@ -68,6 +73,7 @@
   <label>3D-Gebäude (LoD2) <input id="show_bld" type="checkbox" checked></label>
   <label>Valhalla-Vergleichsroute <input id="show_ref" type="checkbox"></label>
   <label>Ansicht <button id="view3d" type="button">2D</button></label>
+  <div class="notice" id="notice" role="status" hidden></div>
   <div class="hint" id="status">Start und Ziel suchen oder auf die Karte klicken</div>
   <div id="stats"></div>
   <div id="directions" hidden></div>
@@ -100,7 +106,7 @@ let lastComb = null, refSummary = null, lastRoute = null, timer = null, routeSeq
 // --- Kartenebenen ----------------------------------------------------------------------
 map.on('load', () => {
   for (const id of ['shadow', 'danger', 'ref', 'fast', 'comb', 'sunny']) map.addSource(id, { type: 'geojson', data: EMPTY });
-  map.addSource('bld', { type: 'geojson', data: '../data/web/buildings.geojson' });
+  map.addSource('bld', { type: 'geojson', data: EMPTY });
   map.addLayer({ id: 'shadow', type: 'fill', source: 'shadow', paint: { 'fill-color': css('--shadow'), 'fill-opacity': 0.42 } });
   map.addLayer({ id: 'danger', type: 'line', source: 'danger',
     paint: { 'line-color': css('--danger'), 'line-width': 4, 'line-opacity': 0.55 } });
@@ -116,14 +122,35 @@ map.on('load', () => {
   map.addLayer({ id: 'sunny', type: 'line', source: 'sunny',
     paint: { 'line-color': css('--sun'), 'line-width': 3, 'line-dasharray': [1, 2] } });
 
+  loadStaticData();
+  drawShadow();
+});
+
+// --- Daten: ganze Stadt (make data) oder die eingecheckte Stichprobe (data/sample) --------
+const STATIC = {
+  full: { buildings: '../data/web/buildings.geojson', graph: '../data/web/mvp/bike_graph.json' },
+  sample: { buildings: '../data/sample/buildings_sample.geojson', graph: '../data/sample/bike_graph_sample.json' },
+};
+function notice(html) { $('notice').innerHTML = html; $('notice').hidden = false; }
+async function loadStaticData() {
+  let data = 'full';
+  try { data = (await (await fetch('/api/health')).json()).data; } catch (err) { data = 'offline'; }
+  if (data === 'sample') notice('<b>Beispieldaten:</b> nur ein Ausschnitt von etwa 600 × 600 m um Marktplatz und Kiliansplatz. ' +
+    'Für ganz Heilbronn im Repository <code>make data</code> ausführen und den Server neu starten.');
+  else if (data === 'missing') notice('<b>Keine Schattendaten gefunden.</b> Im Repository <code>make data</code> ausführen ' +
+    'und den Server neu starten.');
+  else if (data === 'offline') notice('<b>Backend nicht erreichbar.</b> Im Repository <code>make dev</code> starten ' +
+    'und <code>http://localhost:8000/prototype/</code> öffnen.');
+  const src = data === 'sample' ? STATIC.sample : STATIC.full;
+  map.getSource('bld').setData(src.buildings);
   // ATRAI-Gefahrenstellen hängen nicht von der Uhrzeit ab: aus dem statischen Radnetz (optional)
-  fetch('../data/web/mvp/bike_graph.json').then(r => r.json()).then(g => {
+  fetch(src.graph).then(r => r.json()).then(g => {
+    if (data === 'sample' && g.bbox) map.fitBounds([[g.bbox[0], g.bbox[1]], [g.bbox[2], g.bbox[3]]], { padding: 40 });
     map.getSource('danger').setData({ type: 'FeatureCollection', features: g.edges
       .filter(e => (e[7] & 1) && e[4] >= 0.5)
       .map(e => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: e[9] } })) });
   }).catch(() => {});
-  drawShadow();
-});
+}
 
 // --- Datum und Uhrzeit -----------------------------------------------------------------
 const pad = n => String(n).padStart(2, '0');

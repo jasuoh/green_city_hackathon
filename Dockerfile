@@ -18,6 +18,8 @@ COPY backend/ ./
 COPY pipeline/shademap /app/pipeline/shademap
 # Map page served by the backend at /prototype/ (data/web is mounted, see docker-compose.yml).
 COPY prototype /app/prototype
+# Committed sample (about 600 × 600 m): the API falls back to it without the full data.
+COPY data/sample /app/data/sample
 RUN uv sync --locked --no-dev
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 

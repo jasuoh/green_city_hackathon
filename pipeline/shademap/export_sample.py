@@ -1,15 +1,18 @@
 """Small committed samples for tests, frontend and backend work:  python -m shademap.export_sample
 
 Clips about 600 m × 600 m around Marktplatz/Kiliansplatz from data/processed and writes WGS84
-GeoJSON plus a small prototype graph to data/sample/ (each file must stay under 1 MB). The
-prototype falls back to these files when data/web is missing.
+GeoJSON plus a small prototype graph to data/sample/ (each file must stay under 1 MB), and the
+same box of the live bundle (shademap.export_live) to data/sample/live/. The backend and the
+prototype fall back to these files when the full data is missing.
 """
 
 import json
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
 import pyogrio
+import shapely
 
 from . import config as C
 from .export_mvp import build_graph, write_graph
@@ -17,6 +20,41 @@ from .export_web import ATTRIBUTION
 from .maps import center_box
 
 MAX_BYTES = 1_000_000
+# Shadow sources up to this far outside the box still shade it (30 m building, sun at 17°: ~100 m).
+SHADOW_MARGIN = 100.0
+
+
+def _inside(df, area):
+    return df[shapely.intersects(shapely.from_wkb(df.geometry.to_numpy()), area)]
+
+
+def clip_live(src, dst, box, margin=SHADOW_MARGIN):
+    """The live bundle of `src` reduced to the edges in `box` and the shadow sources near it."""
+    dst.mkdir(parents=True, exist_ok=True)
+    near = box.buffer(margin)
+    for name in ("faces", "blocks", "trees"):
+        _inside(pd.read_parquet(src / f"{name}.parquet"), near).to_parquet(dst / f"{name}.parquet", index=False)
+    edges = pd.read_parquet(src / "bike_edges.parquet")
+    keep = _inside(edges, box).index.to_numpy()
+    edge_new = np.full(len(edges), -1)
+    edge_new[keep] = np.arange(len(keep))
+    lines = pd.read_parquet(src / "bike_lines.parquet")
+    kept_lines = np.flatnonzero(edge_new[lines.edge.to_numpy()] >= 0)
+    line_new = np.full(len(lines), -1)
+    line_new[kept_lines] = np.arange(len(kept_lines))
+    points = pd.read_parquet(src / "bike_points.parquet")
+    points = points[line_new[points.line.to_numpy()] >= 0].copy()
+    points["line"] = line_new[points.line.to_numpy()].astype(np.int32)
+    edges.iloc[keep].to_parquet(dst / "bike_edges.parquet", index=False)
+    pd.DataFrame({"edge": edge_new[lines.edge.to_numpy()[kept_lines]].astype(np.int32)}).to_parquet(
+        dst / "bike_lines.parquet", index=False
+    )
+    points.to_parquet(dst / "bike_points.parquet", index=False)
+    for f in sorted(dst.glob("*.parquet")):
+        size = f.stat().st_size
+        print(f"  data/sample/live/{f.name}: {size / 1e3:.0f} kB")
+        if size > MAX_BYTES:
+            raise SystemExit(f"{f} is larger than 1 MB; shrink the sample box")
 
 
 def _write(gdf, name):
@@ -61,6 +99,7 @@ def main(out=C.OUT, half=300):
     }
     (C.SAMPLE / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
     print("  data/sample/meta.json")
+    clip_live(out / "live", C.SAMPLE / "live", box)
 
 
 if __name__ == "__main__":
