@@ -72,7 +72,8 @@ def load(path):
     missing = [n for n in LIVE_FILES if not (path / f"{n}.parquet").exists()]
     if missing:
         raise DataMissing(
-            f"Live data missing in {path} ({', '.join(missing)}): run `make data`"
+            f"Live data missing in {path} ({', '.join(missing)}): "
+            "run `make data` and restart the server"
         )
     f, b, t, e, p, li = (pd.read_parquet(path / f"{n}.parquet") for n in LIVE_FILES)
     sources = Sources(

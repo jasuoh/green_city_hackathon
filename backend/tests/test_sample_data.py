@@ -62,14 +62,11 @@ def test_incomplete_live_data_dir_is_missing(live_data):
     assert shade.data_source() == ("missing", live_data)
 
 
+@pytest.mark.usefixtures("no_full_data")
 def test_reports_missing_data(tmp_path, monkeypatch):
-    monkeypatch.delenv("LIVE_DATA_DIR", raising=False)
-    monkeypatch.setattr(shade, "LIVE_DIR", tmp_path / "missing")
     monkeypatch.setattr(shade, "SAMPLE_DIR", tmp_path / "missing_sample")
-    shade.reset()
     assert shade.data_source() == ("missing", tmp_path / "missing")
     assert client.get("/api/health").json()["data"] == "missing"
-    shade.reset()
 
 
 @pytest.mark.usefixtures("no_full_data")

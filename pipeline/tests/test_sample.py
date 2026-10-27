@@ -69,3 +69,13 @@ def test_clip_live_keeps_edges_crossing_the_border_and_ignores_the_index(tmp_pat
 def test_clip_live_without_live_data_says_how_to_get_it(tmp_path):
     with pytest.raises(SystemExit, match="export_live"):
         clip_live(tmp_path / "missing", tmp_path / "dst", box(0, 0, 100, 100))
+
+
+def test_clip_live_stops_on_a_half_written_live_bundle(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    write_live(src)
+    (src / "bike_lines.parquet").unlink()  # export_live writes bike_lines last
+    with pytest.raises(SystemExit, match="bike_lines"):
+        clip_live(src, tmp_path / "dst", box(0, 0, 100, 100))
+    assert not (tmp_path / "dst").exists()

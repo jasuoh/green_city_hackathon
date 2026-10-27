@@ -49,11 +49,7 @@ def test_bad_requests():
     assert r.status_code == 422 and "network" in r.json()["detail"]
 
 
-def test_missing_data_is_503(tmp_path, monkeypatch):
-    from app import shade
-
-    monkeypatch.setenv("LIVE_DATA_DIR", str(tmp_path / "nothing"))
-    shade.reset()
+def test_missing_data_is_503(live_data, monkeypatch):
+    monkeypatch.setenv("LIVE_DATA_DIR", str(live_data / "nothing"))
     r = get_route()
-    shade.reset()
     assert r.status_code == 503 and "make data" in r.json()["detail"]

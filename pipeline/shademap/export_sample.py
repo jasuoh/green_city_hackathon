@@ -28,9 +28,13 @@ def _hits(df, area):
     return shapely.intersects(shapely.from_wkb(df.geometry.to_numpy()), area)
 
 
+LIVE_FILES = ("faces", "blocks", "trees", "bike_edges", "bike_points", "bike_lines")  # export_live
+
+
 def _require_live(src):
-    if not (src / "bike_edges.parquet").exists():
-        raise SystemExit(f"{src} is missing: run `python -m shademap.export_live` first")
+    missing = [n for n in LIVE_FILES if not (src / f"{n}.parquet").exists()]
+    if missing:
+        raise SystemExit(f"{src} lacks {', '.join(missing)}: run `python -m shademap.export_live` first")
 
 
 def clip_live(src, dst, box, margin=SHADOW_MARGIN):
