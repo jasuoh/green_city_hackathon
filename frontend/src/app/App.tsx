@@ -86,8 +86,12 @@ function App() {
           </div>
         </header>
         <Planner />
-        <LayerToggles />
-        <AirToggle />
+        {/* folded, so planning and the result fit on one screen (until the legend, #36) */}
+        <details className="map-section">
+          <summary>{t(language, "mapSection")}</summary>
+          <LayerToggles />
+          <AirToggle />
+        </details>
       </aside>
     </AppContext>
   );

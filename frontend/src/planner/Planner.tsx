@@ -32,16 +32,18 @@ export function Planner() {
       <PlaceSearch which="start" places={places} />
       <PlaceSearch which="end" places={places} />
       <p className="hint">{t(lang, "mapHint")}</p>
-      <ModeSwitch />
-      <WinterToggle />
+      <div className="trip-row">
+        <ModeSwitch />
+        <WinterToggle />
+      </div>
       <TimeControl />
       <WeatherLine />
+      {/* always mounted, so screen readers announce changes; "ready" is only heard, the card shows it */}
       <p className="route-status" aria-live="polite">
         {route.state === "loading" && t(lang, "routeLoading")}
-        {route.state === "ready" && t(lang, "routeReady")}
         {route.state === "ready" && state.route && (
           <span className="visually-hidden">
-            {`: ${cardModel(state.route, lang).finding}`}
+            {`${t(lang, "routeReady")}: ${cardModel(state.route, lang).finding}`}
           </span>
         )}
         {route.state === "error" && t(lang, "routeFailed")}

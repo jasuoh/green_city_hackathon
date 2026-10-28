@@ -2,11 +2,11 @@ import { expect, test } from "vitest";
 import type { NamedPlace } from "../api/types";
 import { initialState } from "../app/state";
 import {
-  byCategory,
   clickTarget,
   labelledPlaces,
   placeText,
   shortLabel,
+  suggestPlaces,
   uniqueByLabel,
 } from "./places";
 
@@ -25,25 +25,6 @@ test("search hits are shortened to their first two parts", () => {
     ),
   ).toBe("Programmierschule 42, 8-10");
   expect(shortLabel("Heilbronn")).toBe("Heilbronn");
-});
-
-test("quick choices are grouped by category in their first order", () => {
-  const place = (id: string, category: string): NamedPlace => ({
-    id,
-    name: { de: id, en: id },
-    category,
-    lon: 9.2,
-    lat: 49.1,
-  });
-  const groups = byCategory([
-    place("hbf", "transport"),
-    place("marktplatz", "city"),
-    place("rathaus", "city"),
-  ]);
-  expect(groups.map(([c, ps]) => [c, ps.map((p) => p.id)])).toEqual([
-    ["transport", ["hbf"]],
-    ["city", ["marktplatz", "rathaus"]],
-  ]);
 });
 
 test("a map point has no name of its own and shows the text of the current language", () => {
@@ -78,4 +59,52 @@ test("place labels: the name in the chosen language, from zoom 14", () => {
   ]);
   expect(labelledPlaces([hbf], "de", 15)[0].text).toBe("Hauptbahnhof");
   expect(labelledPlaces([hbf], "de", 13.9)).toEqual([]);
+});
+
+const named = (
+  id: string,
+  de: string,
+  en: string,
+  category = "city",
+): NamedPlace => ({
+  id,
+  name: { de, en },
+  category,
+  lon: 9.2,
+  lat: 49.1,
+});
+const PLACES = [
+  named("hbf", "Hauptbahnhof", "Main station", "transport"),
+  named("marktplatz", "Marktplatz", "Market square"),
+  named("rathaus", "Rathaus", "Town hall"),
+  named("pfuehlpark", "Pfühlpark", "Pfühlpark", "park"),
+  named("wertwiesenpark", "Wertwiesenpark", "Wertwiesen Park", "park"),
+];
+
+test("suggestions: all important places (up to the limit) for an empty field", () => {
+  expect(suggestPlaces(PLACES, "", "de").map((p) => p.id)).toEqual([
+    "hbf",
+    "marktplatz",
+    "rathaus",
+    "pfuehlpark",
+    "wertwiesenpark",
+  ]);
+  expect(suggestPlaces(PLACES, " ", "de", 2)).toHaveLength(2);
+});
+
+test("suggestions match either language, ignore case, prefix matches first", () => {
+  expect(suggestPlaces(PLACES, "park", "de").map((p) => p.id)).toEqual([
+    "pfuehlpark",
+    "wertwiesenpark",
+  ]);
+  expect(suggestPlaces(PLACES, "wert", "en").map((p) => p.id)).toEqual([
+    "wertwiesenpark",
+  ]);
+  expect(suggestPlaces(PLACES, "town", "de").map((p) => p.id)).toEqual([
+    "rathaus",
+  ]);
+  expect(suggestPlaces(PLACES, "MARKT", "de").map((p) => p.id)).toEqual([
+    "marktplatz",
+  ]);
+  expect(suggestPlaces(PLACES, "Allee 12", "de")).toEqual([]);
 });
