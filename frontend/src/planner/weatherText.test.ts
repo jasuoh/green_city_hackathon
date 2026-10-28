@@ -1,0 +1,132 @@
+import { expect, test } from "vitest";
+import type { WeatherDay, WeatherHour } from "../api/types";
+import { type Weather, weatherAt, weatherText } from "./weatherText";
+
+const dry: Weather = {
+  time: "15:00",
+  cloud_cover: 20,
+  precipitation_mm: 0,
+  precipitation_probability: 10,
+  rain_from: null,
+  source: "Bright Sky (brightsky.dev)",
+};
+
+test("rain at the chosen time", () => {
+  const w = { ...dry, precipitation_mm: 0.4 };
+  expect(weatherText(w, "de")).toBe(
+    "Regen erwartet – Schatten spielt gerade kaum eine Rolle",
+  );
+  expect(weatherText(w, "en")).toBe(
+    "Rain expected – shade hardly matters right now",
+  );
+  // a high probability counts too, even with no amount yet
+  expect(weatherText({ ...dry, precipitation_probability: 50 }, "en")).toMatch(
+    /^Rain expected/,
+  );
+});
+
+test("rain later", () => {
+  const w = { ...dry, rain_from: "18:00" };
+  expect(weatherText(w, "de")).toBe("Regen ab 18:00");
+  expect(weatherText(w, "en")).toBe("Rain from 6:00 PM");
+  expect(weatherText({ ...dry, rain_from: "00:00" }, "en")).toBe(
+    "Rain from 12:00 AM",
+  );
+});
+
+test("overcast", () => {
+  const w = { ...dry, cloud_cover: 80 };
+  expect(weatherText(w, "de")).toBe("Bedeckt – wenig direkte Sonne");
+  expect(weatherText(w, "en")).toBe("Overcast – little direct sun");
+});
+
+test("sunny with the cloud share", () => {
+  expect(weatherText({ ...dry, cloud_cover: 23.4 }, "de")).toBe(
+    "Sonnig, 23 % Wolken",
+  );
+  expect(weatherText({ ...dry, cloud_cover: 23.4 }, "en")).toBe(
+    "Sunny, 23% cloud",
+  );
+});
+
+test("at night there is no sun to speak of", () => {
+  expect(weatherText(dry, "de", true)).toBe("Klar, 20 % Wolken");
+  expect(weatherText(dry, "en", true)).toBe("Clear, 20% cloud");
+  expect(weatherText({ ...dry, cloud_cover: 90 }, "en", true)).toBe("Overcast");
+});
+
+test("measured hours without a probability still work", () => {
+  expect(weatherText({ ...dry, precipitation_probability: null }, "en")).toBe(
+    "Sunny, 20% cloud",
+  );
+});
+
+test("nothing to say without clouds or rain data", () => {
+  expect(
+    weatherText(
+      {
+        ...dry,
+        cloud_cover: null,
+        precipitation_mm: null,
+        precipitation_probability: null,
+      },
+      "en",
+    ),
+  ).toBeNull();
+});
+
+function hour(time: string, extra: Partial<WeatherHour> = {}): WeatherHour {
+  return {
+    time,
+    timestamp: `2026-10-28T${time}:00+01:00`,
+    temperature_c: 12,
+    cloud_cover: 20,
+    precipitation_mm: 0,
+    precipitation_probability: 10,
+    sunshine_min: 30,
+    wind_speed_kmh: 8,
+    wind_direction: 200,
+    condition: "dry",
+    icon: "partly-cloudy-day",
+    observed: false,
+    ...extra,
+  };
+}
+
+const day = (hours: WeatherHour[]): WeatherDay => ({
+  date: "2026-10-28",
+  source: "Bright Sky (brightsky.dev)",
+  attribution: "Datenbasis: Deutscher Wetterdienst (via Bright Sky)",
+  hours,
+});
+
+test("weatherAt takes the hour the chosen time falls in", () => {
+  const d = day([
+    hour("14:00", { cloud_cover: 5 }),
+    hour("15:00", { cloud_cover: 60 }),
+  ]);
+  expect(weatherAt(d, "15:45")).toMatchObject({
+    time: "15:00",
+    cloud_cover: 60,
+  });
+  expect(weatherAt(d, "14:00")?.cloud_cover).toBe(5);
+  expect(weatherAt(d, "09:30")).toBeNull();
+});
+
+test("weatherAt looks up to three hours ahead for rain", () => {
+  const rainAt = (t: string) =>
+    hour(t, { precipitation_mm: 1.2, precipitation_probability: 80 });
+  const d = day([
+    hour("15:00"),
+    hour("16:00"),
+    rainAt("17:00"),
+    rainAt("18:00"),
+    rainAt("20:00"),
+  ]);
+  expect(weatherAt(d, "15:10")?.rain_from).toBe("17:00");
+  expect(weatherAt(d, "17:00")?.rain_from).toBeNull(); // it already rains
+  // 20:00 is more than three hours after 16:00, and 17:00 rains
+  expect(
+    weatherAt(day([hour("16:00"), rainAt("20:00")]), "16:00")?.rain_from,
+  ).toBeNull();
+});

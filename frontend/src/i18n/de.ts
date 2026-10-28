@@ -71,4 +71,11 @@ export const de = {
   stripShade: "Schatten",
   stripHalf: "Halbschatten",
   stripSun: "Sonne",
+  weatherLabel: "Wetter",
+  weatherRain: "Regen erwartet – Schatten spielt gerade kaum eine Rolle",
+  weatherRainFrom: "Regen ab {time}",
+  weatherOvercast: "Bedeckt – wenig direkte Sonne",
+  weatherOvercastNight: "Bedeckt",
+  weatherSunny: "Sonnig, {cloud} % Wolken",
+  weatherClearNight: "Klar, {cloud} % Wolken",
 };

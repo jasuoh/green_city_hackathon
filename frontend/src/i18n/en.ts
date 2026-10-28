@@ -73,4 +73,11 @@ export const en: Messages = {
   stripShade: "Shade",
   stripHalf: "Half shade",
   stripSun: "Sun",
+  weatherLabel: "Weather",
+  weatherRain: "Rain expected – shade hardly matters right now",
+  weatherRainFrom: "Rain from {time}",
+  weatherOvercast: "Overcast – little direct sun",
+  weatherOvercastNight: "Overcast",
+  weatherSunny: "Sunny, {cloud}% cloud",
+  weatherClearNight: "Clear, {cloud}% cloud",
 };
