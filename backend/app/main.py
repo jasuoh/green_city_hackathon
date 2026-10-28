@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
-from . import directions, geocode, routing, shade
+from . import directions, geocode, places, routing, shade
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
 REPO = Path(__file__).resolve().parents[2]
@@ -126,6 +126,15 @@ def search(q: str) -> list[dict]:
         return geocode.search(query)
     except geocode.GeocodeError as ex:
         raise ApiError(502, str(ex)) from None
+
+
+@app.get("/api/places")
+def important_places(
+    category: Literal[*places.CATEGORIES] | None = None,
+) -> list[dict]:
+    """Important places of Heilbronn (station, town hall, university, parks …) for quick
+    start and destination; names in German and English (© OpenStreetMap contributors)."""
+    return places.listing(category)
 
 
 # Stadtkreis Heilbronn, the view box of the address search
