@@ -1,4 +1,5 @@
 // Order and paint of the data layers (design-system/cool-safe-routes/MASTER.md, "Data colours").
+import { crownRadius } from "./crown";
 
 /** Bottom to top; the base map ("osm") is below all of them. */
 export const LAYER_ORDER = [
@@ -25,6 +26,8 @@ export function beforeIdFor(
 }
 
 export type DataColors = {
+  greenArea: string;
+  tree: string;
   shadow: string;
   danger: string;
   buildingLow: string;
@@ -55,12 +58,16 @@ export function readTokens<K extends string>(
 /** The data colours of `theme`. */
 export function readDataColors(theme: "light" | "dark"): DataColors {
   const v = readTokens(theme, [
+    "green-area",
+    "tree",
     "shadow",
     "danger",
     "building-low",
     "building-high",
   ]);
   return {
+    greenArea: v["green-area"],
+    tree: v.tree,
     shadow: v.shadow,
     danger: v.danger,
     buildingLow: v["building-low"],
@@ -110,4 +117,16 @@ export const routeSunnyPaint = (c: RouteColors) => ({
   "line-color": c.sun,
   "line-width": 3,
   "line-dasharray": [1, 2],
+});
+
+export const greenPaint = (c: DataColors) => ({
+  "fill-color": c.greenArea,
+  "fill-opacity": 0.45,
+});
+
+/** Tree crowns at their real size around `lat` (circles grow with the zoom). */
+export const treesPaint = (c: DataColors, lat: number) => ({
+  "circle-color": c.tree,
+  "circle-opacity": 0.7,
+  "circle-radius": crownRadius(lat),
 });

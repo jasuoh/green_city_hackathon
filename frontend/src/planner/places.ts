@@ -32,3 +32,18 @@ export function byCategory(places: NamedPlace[]): [string, NamedPlace[]][] {
     groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
   return [...groups];
 }
+
+/** Map labels of the important places from zoom 14, names in the chosen language. */
+export function labelledPlaces(
+  places: NamedPlace[],
+  lang: Language,
+  zoom: number,
+): { id: string; text: string; lon: number; lat: number }[] {
+  if (zoom < 14) return [];
+  return places.map((p) => ({
+    id: p.id,
+    text: p.name[lang],
+    lon: p.lon,
+    lat: p.lat,
+  }));
+}

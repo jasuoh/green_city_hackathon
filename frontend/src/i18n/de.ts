@@ -35,4 +35,7 @@ export const de = {
   routeLoading: "Berechne Schatten und Route …",
   routeReady: "Route berechnet",
   routeFailed: "Keine Route gefunden. Bitte einen anderen Punkt wählen.",
+  layersLabel: "Grün in der Stadt",
+  layerGreen: "Parks, Wiesen und Wald",
+  layerTrees: "Bäume (echte Kronengröße)",
 };

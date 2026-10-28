@@ -4,6 +4,7 @@ import { initialState } from "../app/state";
 import {
   byCategory,
   clickTarget,
+  labelledPlaces,
   placeText,
   shortLabel,
   uniqueByLabel,
@@ -62,4 +63,19 @@ test("search hits with the same name are shown once", () => {
       hit("Bahnhofstraße", 3),
     ]).map((h) => h.lon),
   ).toEqual([1, 3]);
+});
+
+test("place labels: the name in the chosen language, from zoom 14", () => {
+  const hbf: NamedPlace = {
+    id: "hbf",
+    name: { de: "Hauptbahnhof", en: "Main station" },
+    category: "transport",
+    lon: 9.20726,
+    lat: 49.14246,
+  };
+  expect(labelledPlaces([hbf], "en", 14)).toEqual([
+    { id: "hbf", text: "Main station", lon: 9.20726, lat: 49.14246 },
+  ]);
+  expect(labelledPlaces([hbf], "de", 15)[0].text).toBe("Hauptbahnhof");
+  expect(labelledPlaces([hbf], "de", 13.9)).toEqual([]);
 });

@@ -1,0 +1,12 @@
+/* Names of the important places on the map: ink on a halo of the surface colour, both themes. */
+.place-label {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px var(--surface),
+    0 0 4px var(--surface),
+    0 0 6px var(--surface);
+  pointer-events: none;
+}

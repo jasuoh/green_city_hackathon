@@ -2,11 +2,15 @@ import { useEffect, useMemo, useReducer } from "react";
 import { t } from "../i18n";
 import { Buildings } from "../map/layers/Buildings";
 import { Danger } from "../map/layers/Danger";
+import { Green } from "../map/layers/Green";
 import { Shadows } from "../map/layers/Shadows";
+import { Trees } from "../map/layers/Trees";
 import { MapView } from "../map/MapView";
+import { PlaceLabels } from "../map/PlaceLabels";
 import { Routes } from "../map/layers/Routes";
 import { START_VIEW } from "../map/style";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { LayerToggles } from "./LayerToggles";
 import { AppContext, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
@@ -51,7 +55,9 @@ function App() {
   return (
     <AppContext value={app}>
       <MapView theme={theme}>
+        <Green visible={layers.green} theme={theme} />
         <Shadows visible={layers.shadows} theme={theme} time={when} />
+        <Trees visible={layers.trees} theme={theme} />
         <Danger visible={layers.danger} theme={theme} />
         <Buildings visible={layers.buildings} theme={theme} />
         <Routes
@@ -60,6 +66,7 @@ function App() {
           fitKey={`${state.start?.lon},${state.start?.lat}|${state.end?.lon},${state.end?.lat}`}
         />
         <MapClick theme={theme} />
+        <PlaceLabels language={language} />
       </MapView>
       <aside className="panel" aria-label={t(language, "panelLabel")}>
         <header className="panel-header">
@@ -76,6 +83,7 @@ function App() {
           </div>
         </header>
         <Planner />
+        <LayerToggles />
       </aside>
     </AppContext>
   );

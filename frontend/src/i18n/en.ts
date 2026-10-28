@@ -37,4 +37,7 @@ export const en: Messages = {
   routeLoading: "Computing shade and route …",
   routeReady: "Route ready",
   routeFailed: "No route found. Please choose another point.",
+  layersLabel: "Green in the city",
+  layerGreen: "Parks, meadows and woods",
+  layerTrees: "Trees (real crown size)",
 };
