@@ -326,7 +326,6 @@ test("visible tiles are capped and nearest first", () => {
 
 ---
 
-
 ### F1-7: Air quality layer (PM2.5) (extra)
 
 **Extra:** start only when F1-1 to F1-6 work.
