@@ -68,11 +68,12 @@ def route(
     """Fastest and cool & safe route by bike or on foot; shade is computed for the route area at `time`.
 
     Walking has no danger data: `danger` and `measured_share` are null and only `w_heat` counts.
+    Answers are cached per request, so revisiting a time on the slider is instant.
     """
     a, b, when = _lonlat(frm, "from"), _lonlat(to, "to"), _time(time)
+    _data()
     try:
-        return routing.route(
-            _data(),
+        return routing.cached_route(
             a,
             b,
             when,

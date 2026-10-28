@@ -36,7 +36,8 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
        over centre line and both street sides; no ATRAI data, so danger and measured_share are
        null and only w_heat counts.
        422 bad input or start/destination > 300 m from the network, 404 no connection,
-       503 live data missing (walk: walk_*.parquet missing, bike still works)
+       503 live data missing (walk: walk_*.parquet missing, bike still works);
+       answers cached in memory per request (last 512, errors not cached), for the time slider
    GET /api/shadows/{x}/{y}?time=…   tile x = floor(lon / 0.006), y = floor(lat / 0.004)
        → GeoJSON Feature (shadow, geometry null if none; whole tile at night), cached in memory
    GET /api/buildings/{x}/{y}         same grid; buildings whose centre lies in the tile, not clipped
