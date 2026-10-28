@@ -5,6 +5,7 @@ import type {
   Language,
   LonLat,
   Mode,
+  NamedPlace,
   Place,
   RouteResponse,
   Season,
@@ -82,6 +83,11 @@ export function searchPlaces(
   signal?: AbortSignal,
 ): Promise<Place[]> {
   return request(`/api/geocode?${new URLSearchParams({ q })}`, { signal });
+}
+
+/** The important places of Heilbronn (station, town hall, campus, parks …). */
+export function fetchPlaces(signal?: AbortSignal): Promise<NamedPlace[]> {
+  return request("/api/places", { signal });
 }
 
 /** Turn-by-turn instructions snapped to the route. */

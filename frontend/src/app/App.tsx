@@ -9,6 +9,8 @@ import { LanguageSwitch } from "./LanguageSwitch";
 import { AppContext, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
+import { MapClick } from "../planner/MapClick";
+import { Planner } from "../planner/Planner";
 import { ThemeSwitch } from "./ThemeSwitch";
 import "./shell.css";
 
@@ -51,6 +53,7 @@ function App() {
         <Shadows visible={layers.shadows} theme={theme} time={when} />
         <Danger visible={layers.danger} theme={theme} />
         <Buildings visible={layers.buildings} theme={theme} />
+        <MapClick theme={theme} />
       </MapView>
       <aside className="panel" aria-label={t(language, "panelLabel")}>
         <header className="panel-header">
@@ -66,6 +69,7 @@ function App() {
             <ThemeSwitch />
           </div>
         </header>
+        <Planner />
       </aside>
     </AppContext>
   );
