@@ -4,6 +4,7 @@ import { Buildings } from "../map/layers/Buildings";
 import { Danger } from "../map/layers/Danger";
 import { Shadows } from "../map/layers/Shadows";
 import { MapView } from "../map/MapView";
+import { Routes } from "../map/layers/Routes";
 import { START_VIEW } from "../map/style";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { AppContext, initialState, reducer } from "./state";
@@ -53,6 +54,11 @@ function App() {
         <Shadows visible={layers.shadows} theme={theme} time={when} />
         <Danger visible={layers.danger} theme={theme} />
         <Buildings visible={layers.buildings} theme={theme} />
+        <Routes
+          route={state.route}
+          theme={theme}
+          fitKey={`${state.start?.lon},${state.start?.lat}|${state.end?.lon},${state.end?.lat}`}
+        />
         <MapClick theme={theme} />
       </MapView>
       <aside className="panel" aria-label={t(language, "panelLabel")}>

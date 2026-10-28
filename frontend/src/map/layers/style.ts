@@ -93,3 +93,21 @@ export const buildingsPaint = (c: DataColors) => ({
   "fill-extrusion-base": ["get", "min_height"],
   "fill-extrusion-opacity": 0.82,
 });
+
+export type RouteColors = Record<"route-fast" | "route-cool" | "sun", string>;
+
+export const routeFastPaint = (c: RouteColors) => ({
+  "line-color": c["route-fast"],
+  "line-width": 4,
+});
+
+export const routeCoolPaint = (c: RouteColors) => ({
+  "line-color": c["route-cool"],
+  "line-width": 5.5,
+});
+
+export const routeSunnyPaint = (c: RouteColors) => ({
+  "line-color": c.sun,
+  "line-width": 3,
+  "line-dasharray": [1, 2],
+});
