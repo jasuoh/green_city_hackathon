@@ -20,3 +20,10 @@ Format:
 - **Cause:** the backend only says `requires-python = ">=3.13"` and had no `.python-version`, so uv on the CI runner picks the newest Python. `pvlib` (added for live shade) pulls in `h5py`, which has no wheel for 3.15 yet.
 - **Fix:** `backend/.python-version` pins 3.13 (#12).
 - **Prevent:** every uv project pins its Python (`.python-version` or an upper bound in `requires-python`, as in `pipeline/`).
+
+## 2026-10-28 – frontend build fails on macOS: two files differ only in case
+
+- **Symptom:** `pnpm build` on macOS: `TS1149: File name '…/planner/routeCard.ts' differs from already included file name '…/planner/RouteCard.ts' only in casing`; CI (Linux) passes. The Vite dev server also kept serving the wrong module.
+- **Cause:** a component `RouteCard.tsx` and its logic `routeCard.ts` in the same folder; macOS file systems ignore case, so `./RouteCard` and `./routeCard` are the same file there. Happened before with `Routes.tsx` / `routes.ts` (#32).
+- **Fix:** `planner/routeCard.ts` renamed to `cardModel.ts`.
+- **Prevent:** a component's helper file gets its own name, not the component's name in lower case.

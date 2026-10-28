@@ -23,6 +23,7 @@
   --green-area: #9ccf8f; /* used at opacity 0.45 */
   --water: #8cc4d8; /* rivers, canals, lakes; used at opacity 0.8 */
   --tree: #3f8f4a; /* used at opacity 0.7 */
+  --tree-trunk: #8a7d6c; /* 3D trees */
   --building-low: #e4e2dc; /* 0 m */
   --building-high: #b9b6ae; /* 30 m and higher */
 
@@ -70,6 +71,7 @@
   --green-area: #5f8f55;
   --water: #2f6476;
   --tree: #6db177;
+  --tree-trunk: #8c8072;
   --building-low: #3a3936;
   --building-high: #5c5a55;
 

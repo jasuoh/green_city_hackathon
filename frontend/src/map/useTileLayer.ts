@@ -14,6 +14,7 @@ type Options = {
   max: number; // at most this many tiles, nearest to the centre first
   time?: string; // shadows only
   prefetch?: readonly string[]; // times whose tiles load into the cache after `time`'s are shown
+  transform?: (fc: FeatureCollection) => FeatureCollection; // applied before the source gets it; keep it stable
 };
 
 /**
@@ -23,7 +24,7 @@ type Options = {
  */
 export function useTileLayer(
   layer: TileLayer,
-  { sourceId, minZoom, max, time, prefetch }: Options,
+  { sourceId, minZoom, max, time, prefetch, transform }: Options,
 ): void {
   const map = useMap();
   const load = useMemo(
@@ -56,7 +57,7 @@ export function useTileLayer(
       const { signal } = (controller = new AbortController());
       load(tiles, time, signal)
         .then((fc) => {
-          source.setData(fc);
+          source.setData(transform ? transform(fc) : fc);
           for (const t of prefetch ?? [])
             load(tiles, t, signal).catch(() => {}); // only warms the cache
         })
@@ -72,5 +73,5 @@ export function useTileLayer(
       map.off("moveend", update);
       controller?.abort();
     };
-  }, [map, load, layer, sourceId, minZoom, max, time, prefetch]);
+  }, [map, load, layer, sourceId, minZoom, max, time, prefetch, transform]);
 }

@@ -10,7 +10,7 @@
   {"id": "bildungscampus", "name": {"de": "Bildungscampus", "en": "Education campus"}, "category": "education",
    "lon": 9.21677, "lat": 49.15018, "aliases": ["bildungscampus"]},
   {"id": "programmierschule-42", "name": {"de": "Programmierschule 42", "en": "42 Heilbronn coding school"}, "category": "education",
-   "lon": 9.21547, "lat": 49.15151, "aliases": ["42", "42 heilbronn", "programmierschule 42", "coding school 42"]},
+   "lon": 9.21547, "lat": 49.15151, "aliases": ["42 heilbronn", "heilbronn 42", "programmierschule 42", "coding school 42"]},
   {"id": "pfuehlpark", "name": {"de": "Pfühlpark", "en": "Pfühlpark"}, "category": "park",
    "lon": 9.24219, "lat": 49.14128, "aliases": ["pfühlpark", "pfuehlpark"]},
   {"id": "neckarbogen", "name": {"de": "Neckarbogen (Bundesgartenschau-Gelände)", "en": "Neckarbogen (former garden show)"}, "category": "park",

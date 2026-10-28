@@ -1,0 +1,92 @@
+/* The legend (MASTER.md, "Legend"): one row per data colour, swatch, meaning, layer switch. */
+.legend {
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  border: 0;
+}
+.legend legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.legend ul {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+/* Rows without a switch (the routes) line up with the switched ones: checkbox width + gap */
+.legend-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--touch);
+  padding-left: calc(20px + var(--space-3));
+  font-size: var(--text-sm);
+}
+.legend .check input {
+  margin: 0; /* browsers add a few px, which would shift the switched rows */
+}
+.legend .hint {
+  margin: 0 0 var(--space-2);
+}
+
+.swatch {
+  flex: none;
+  width: 24px;
+  height: 14px;
+  border-radius: 2px;
+}
+/* Lines for what the map draws as lines, areas for areas */
+.swatch.route-fast,
+.swatch.route-cool,
+.swatch.sun,
+.swatch.danger {
+  height: 4px;
+}
+.swatch.route-fast {
+  background: var(--route-fast);
+}
+.swatch.route-cool {
+  height: 6px;
+  background: var(--route-cool);
+}
+.swatch.sun {
+  background: repeating-linear-gradient(
+    to right,
+    var(--sun) 0 4px,
+    transparent 4px 8px
+  );
+}
+.swatch.danger {
+  background: var(--danger);
+  opacity: 0.55;
+}
+.swatch.shadow {
+  background: var(--shadow);
+  opacity: 0.42;
+}
+.swatch.green {
+  background: var(--green-area);
+  opacity: 0.45;
+}
+.swatch.tree {
+  width: 14px;
+  border-radius: 50%;
+  margin: 0 5px;
+  background: var(--tree);
+  opacity: 0.7;
+}
+.swatch.buildings {
+  background: linear-gradient(
+    to right,
+    var(--building-low),
+    var(--building-high)
+  );
+  outline: 1px solid var(--line);
+}
+.swatch.air {
+  height: 4px;
+  opacity: 0.8;
+}

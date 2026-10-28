@@ -2,7 +2,9 @@ import { type ReactNode, useEffect, useState } from "react";
 import { fetchPlaces } from "../api/client";
 import type { NamedPlace } from "../api/types";
 import { useApp } from "../app/state";
+import { messageFor } from "../errors";
 import { t } from "../i18n";
+import { Directions } from "./Directions";
 import { ModeSwitch } from "./ModeSwitch";
 import { PlaceSearch } from "./PlaceSearch";
 import { TimeControl } from "./TimeControl";
@@ -49,10 +51,15 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
             {`${t(lang, "routeReady")}: ${cardModel(state.route, lang).finding}`}
           </span>
         )}
-        {route.state === "error" && t(lang, "routeFailed")}
+        {route.state === "error" && messageFor(route.error, lang)}
       </p>
-      {route.state === "ready" && <RouteCard />}
-      {route.state === "ready" && routeActions}
+      {route.state === "ready" && (
+        <>
+          <RouteCard />
+          {routeActions}
+          <Directions />
+        </>
+      )}
     </section>
   );
 }

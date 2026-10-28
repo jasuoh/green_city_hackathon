@@ -15,7 +15,13 @@ import pvlib
 import shapely
 
 from . import config as C
-from .shadows import building_shadow_pieces, edge_shade, face_shadow_pieces, tree_shadow_pieces
+from .shadows import (
+    building_shadow_pieces,
+    edge_shade,
+    face_shadow_pieces,
+    tree_shadow_pieces,
+    trunk_shadow_pieces,
+)
 
 MAX_REACH = 1500.0  # m; longest shadow considered (low sun), keeps the source query bounded
 
@@ -51,8 +57,9 @@ class Sources:
             tops.append(xyz[:, 2] - self.ground_z[i])
         self.max_h = max([float(np.max(t)) for t in tops if len(t)] + [0.0])
 
-    def pieces(self, area, elev, azim):
-        """Shadow pieces of every object whose shadow can reach `area`."""
+    def pieces(self, area, elev, azim, trunks=False):
+        """Shadow pieces of every object whose shadow can reach `area`; `trunks` adds the trees'
+        trunks (drawn on the map only, see trunk_shadow_pieces)."""
         reach = min(self.max_h / np.tan(np.radians(elev)), MAX_REACH)
         f, b, t = (tree.query(area.buffer(reach)) for tree in self._trees)
         out = []
@@ -62,6 +69,8 @@ class Sources:
             out.append(building_shadow_pieces(self.blocks[b], self.height[b], self.min_h[b], elev, azim)[0])
         if len(t):
             out.append(tree_shadow_pieces(self.trees[t], self.crown_d[t], self.tree_h[t], elev, azim))
+            if trunks:
+                out.append(trunk_shadow_pieces(self.trees[t], self.crown_d[t], self.tree_h[t], elev, azim))
         return np.concatenate(out) if out else np.array([], dtype=object)
 
 
@@ -95,11 +104,11 @@ class Network:
         return sel, edge_shade(shaded, line_new, edge_new, len(sel))
 
 
-def shadow_union(sources, area, elev, azim):
-    """Shadow polygon(s) inside `area`; the whole area at night."""
+def shadow_union(sources, area, elev, azim, trunks=False):
+    """Shadow polygon(s) inside `area`; the whole area at night. `trunks`: see Sources.pieces."""
     if elev < C.MIN_SUN_ELEV:
         return area
-    pieces = sources.pieces(area, elev, azim)
+    pieces = sources.pieces(area, elev, azim, trunks)
     if not len(pieces):
         return shapely.Polygon()
     hit = shapely.STRtree(pieces).query(area, predicate="intersects")

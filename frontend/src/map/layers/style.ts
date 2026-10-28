@@ -6,6 +6,7 @@ export const LAYER_ORDER = [
   "green",
   "shadows",
   "trees",
+  "tree-models",
   "danger",
   "air",
   "buildings",
@@ -32,6 +33,7 @@ export type DataColors = {
   greenArea: string;
   water: string;
   tree: string;
+  treeTrunk: string;
   shadow: string;
   danger: string;
   buildingLow: string;
@@ -65,6 +67,7 @@ export function readDataColors(theme: "light" | "dark"): DataColors {
     "green-area",
     "water",
     "tree",
+    "tree-trunk",
     "shadow",
     "danger",
     "building-low",
@@ -74,6 +77,7 @@ export function readDataColors(theme: "light" | "dark"): DataColors {
     greenArea: v["green-area"],
     water: v.water,
     tree: v.tree,
+    treeTrunk: v["tree-trunk"],
     shadow: v.shadow,
     danger: v.danger,
     buildingLow: v["building-low"],
