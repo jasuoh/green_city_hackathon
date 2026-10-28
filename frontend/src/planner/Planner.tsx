@@ -5,6 +5,7 @@ import { useApp } from "../app/state";
 import { t } from "../i18n";
 import { ModeSwitch } from "./ModeSwitch";
 import { PlaceSearch } from "./PlaceSearch";
+import { TimeControl } from "./TimeControl";
 import { RouteCard } from "./RouteCard";
 import { cardModel } from "./routeCard";
 import { useRoute } from "./useRoute";
@@ -32,6 +33,7 @@ export function Planner() {
       <p className="hint">{t(lang, "mapHint")}</p>
       <ModeSwitch />
       <WinterToggle />
+      <TimeControl />
       <p className="route-status" aria-live="polite">
         {route.state === "loading" && t(lang, "routeLoading")}
         {route.state === "ready" && t(lang, "routeReady")}

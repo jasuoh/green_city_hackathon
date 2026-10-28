@@ -18,7 +18,8 @@ export type AppState = {
   end: Place | null;
   mode: Mode;
   date: string; // YYYY-MM-DD
-  time: string; // HH:MM
+  time: string; // HH:MM, what the slider shows (shadows follow it while dragging)
+  routeTime: string; // HH:MM the route is asked for; follows `time` after the slider is released
   season: Season;
   theme: ThemeSetting;
   language: Language;
@@ -31,7 +32,7 @@ export type AppState = {
 export type Action =
   | { type: "setStart" | "setEnd"; place: Place | null }
   | { type: "setMode"; mode: Mode }
-  | { type: "setTime"; time: string }
+  | { type: "setTime" | "previewTime" | "commitTime"; time: string }
   | { type: "setDate"; date: string }
   | { type: "toggleWinter" }
   | { type: "setTheme"; theme: ThemeSetting }
@@ -50,6 +51,7 @@ export function initialState(today: string): AppState {
     mode: "bike",
     date: today,
     time: "15:00",
+    routeTime: "15:00",
     season: "summer",
     theme: "auto",
     language: browserLanguage(),
@@ -76,7 +78,17 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, mode: action.mode };
     // The route's elevation belongs to its time: a new time or date makes it unknown again
     case "setTime":
+      return {
+        ...state,
+        time: action.time,
+        routeTime: action.time,
+        sunElevation: null,
+      };
+    case "previewTime":
       return { ...state, time: action.time, sunElevation: null };
+    // The slider was released: only the route follows, so a late commit cannot move the slider
+    case "commitTime":
+      return { ...state, routeTime: action.time };
     case "setDate":
       return { ...state, date: action.date, sunElevation: null };
     case "toggleWinter":
