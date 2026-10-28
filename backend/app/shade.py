@@ -77,6 +77,8 @@ class LiveData:
     sources: Sources
     bike: Graph
     walk: Graph | None  # None if export_live ran before the walk export existed
+    # green areas in EPSG:4326 and their kind; None if export_live ran before green.parquet existed
+    green: tuple[np.ndarray, np.ndarray] | None
 
     def graph(self, mode):
         g = self.bike if mode == "bike" else self.walk
@@ -95,6 +97,7 @@ def _geoms(df, col="geometry"):
 
 LIVE_FILES = ("faces", "blocks", "trees", "bike_edges", "bike_points", "bike_lines")
 WALK_FILES = ("walk_edges", "walk_points", "walk_lines")  # optional
+GREEN_FILE = "green"  # optional
 
 
 def _graph(name, e, p, li):
@@ -148,6 +151,10 @@ def load(path):
         walk = _graph(
             "walk", *(pd.read_parquet(path / f"{n}.parquet") for n in WALK_FILES)
         )
+    green = None
+    if (path / f"{GREEN_FILE}.parquet").exists():
+        g = pd.read_parquet(path / f"{GREEN_FILE}.parquet")
+        green = (geom_to_lonlat(_geoms(g)), g.kind.to_numpy(str))
     sources = Sources(
         faces=_geoms(f),
         ground_z=f.ground_z.to_numpy(float),
@@ -158,7 +165,9 @@ def load(path):
         crown_d=t.crown_d.to_numpy(float),
         tree_h=t.height.to_numpy(float),
     )
-    return LiveData(sources=sources, bike=_graph("bike", e, p, li), walk=walk)
+    return LiveData(
+        sources=sources, bike=_graph("bike", e, p, li), walk=walk, green=green
+    )
 
 
 LIVE_DIR = REPO / "data" / "processed" / "live"  # `make data`
@@ -226,6 +235,8 @@ def reset():
         trees_tile,
         _air_layer,
         air_tile,
+        _green_layer,
+        green_tile,
     ):
         cached.cache_clear()
     routing._cached_route.cache_clear()
@@ -375,6 +386,41 @@ def air_tile(x, y):
         _feature({"pm_rank": r, "pm25": v}, shapely.to_geojson(p))
         for p, r, v in zip(parts, rank[hits], pm25[hits])
         if shapely.length(p) > 0
+    )
+
+
+@_once
+def _green_layer():
+    """Green areas (OSM) in EPSG:4326 with their kind; empty for live data without green.parquet."""
+    green = get_data().green
+    if green is None:
+        geoms, kinds = np.array([], dtype=object), np.array([], dtype=str)
+    else:
+        geoms, kinds = green
+        geoms = shapely.make_valid(shapely.set_precision(geoms, 1e-6))
+    return shapely.STRtree(geoms), geoms, kinds
+
+
+def _polygons(geom):
+    """The polygon parts of a clipped area (clipping along an edge can add lines or points)."""
+    parts = shapely.get_parts(geom)
+    polys = parts[shapely.get_type_id(parts) == 3]
+    if len(polys) == 0:
+        return None
+    return polys[0] if len(polys) == 1 else shapely.multipolygons(polys)
+
+
+@lru_cache(maxsize=4096)
+def green_tile(x, y):
+    """GeoJSON FeatureCollection (text): green areas clipped to tile (x, y), with their kind."""
+    tree, geoms, kinds = _green_layer()
+    tile = _tile_box(x, y)
+    hits = tree.query(tile, predicate="intersects")
+    parts = (_polygons(p) for p in shapely.intersection(geoms[hits], tile))
+    return _collection(
+        _feature({"kind": str(k)}, shapely.to_geojson(p))
+        for p, k in zip(parts, kinds[hits])
+        if p is not None
     )
 
 

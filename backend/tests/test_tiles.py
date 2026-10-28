@@ -1,6 +1,7 @@
 import threading
 import time
 
+import numpy as np
 import pandas as pd
 import pytest
 import shapely
@@ -65,6 +66,23 @@ def tree_data(live_data):
     ).to_parquet(live_data / "trees.parquet")
     shade.reset()
     return [TO_LONLAT.transform(p.x, p.y) for p in trees]
+
+
+@pytest.fixture
+def green_data(live_data):
+    """The test bundle with a park across the east border of node 1's tile and a far-away wood."""
+    x, y = tile_of(*lonlat(1))
+    lon, lat = (x + 1) * shade.TILE_LON, (y + 0.5) * shade.TILE_LAT  # on the border
+    park = shapely.box(lon - 0.001, lat - 0.0005, lon + 0.001, lat + 0.0005)
+    wood = shapely.box(lon + 0.05, lat, lon + 0.051, lat + 0.001)
+    pd.DataFrame(
+        {
+            "geometry": _wkb(shade.geom_to_utm(np.array([park, wood]))),
+            "kind": ["park", "wood"],
+        }
+    ).to_parquet(live_data / "green.parquet")
+    shade.reset()
+    return x, y
 
 
 def box_of(x, y):
@@ -201,6 +219,51 @@ def test_sample_has_lod2_buildings_and_danger_spots():
     assert total > 0
 
 
+def test_green_tile_has_kind(green_data):
+    x, y = green_data
+    r = client.get(f"/api/green/{x}/{y}")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/geo+json"
+    (feat,) = r.json()["features"]
+    assert feat["properties"] == {"kind": "park"}
+    assert feat["geometry"]["type"] in ("Polygon", "MultiPolygon")
+
+
+def test_green_is_clipped_per_tile(green_data):
+    x, y = green_data
+    parts = []
+    for tx in (x, x + 1):
+        (feat,) = client.get(f"/api/green/{tx}/{y}").json()["features"]
+        part = shapely.geometry.shape(feat["geometry"])
+        assert part.area > 0 and box_of(tx, y).buffer(1e-9).covers(part)
+        parts.append(part)
+    # together the two parts are the whole park: no gap at the tile border
+    assert shapely.union_all(parts).area == pytest.approx(0.002 * 0.001, rel=1e-3)
+
+
+def test_missing_green_file_gives_empty_tiles(live_data):
+    # live data from before green areas
+    assert not (live_data / "green.parquet").exists()
+    x, y = tile_of(*lonlat(1))
+    r = client.get(f"/api/green/{x}/{y}")
+    assert r.status_code == 200 and r.json() == EMPTY
+    assert client.get(f"/api/buildings/{x}/{y}").status_code == 200
+
+
+@pytest.mark.usefixtures("no_full_data")
+def test_sample_has_green_areas():
+    x, y = tile_of(9.2185, 49.1424)  # Marktplatz
+    feats = [
+        f
+        for dx in (-1, 0, 1)
+        for dy in (-1, 0, 1)
+        for f in client.get(f"/api/green/{x + dx}/{y + dy}").json()["features"]
+    ]
+    assert feats
+    kinds = {f["properties"]["kind"] for f in feats}
+    assert kinds <= {"park", "meadow", "wood", "garden"}
+
+
 @pytest.mark.usefixtures("no_full_data")
 def test_sample_has_trees():
     x, y = tile_of(9.2185, 49.1424)  # Marktplatz
@@ -213,7 +276,9 @@ def test_sample_has_trees():
 
 
 @pytest.mark.usefixtures("live_data")
-@pytest.mark.parametrize("layer", ["buildings", "danger", "trees", "air", "shadows"])
+@pytest.mark.parametrize(
+    "layer", ["buildings", "danger", "trees", "air", "green", "shadows"]
+)
 def test_tile_outside_the_world_is_422(layer):
     query = "?time=2026-07-15T15:00" if layer == "shadows" else ""
     assert client.get(f"/api/{layer}/{10**400}/0{query}").status_code == 422
@@ -248,5 +313,6 @@ def test_missing_data_is_503(tmp_path, monkeypatch):
         assert client.get("/api/danger/1536/12285").status_code == 503
         assert client.get("/api/trees/1536/12285").status_code == 503
         assert client.get("/api/air/1536/12285").status_code == 503
+        assert client.get("/api/green/1536/12285").status_code == 503
     finally:
         shade.reset()
