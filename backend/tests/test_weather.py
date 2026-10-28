@@ -201,3 +201,12 @@ def test_cache_hit_refreshes_the_day(brightsky, monkeypatch):
 def test_real_client_identifies_itself_and_times_out():
     assert weather.client.headers["User-Agent"] == geocode.USER_AGENT
     assert weather.client.timeout.read == weather.TIMEOUT
+
+
+def test_hour_from_an_unknown_source_counts_as_forecast(brightsky):
+    row = dict(RECORDED["weather"][3], source_id=999999)
+    brightsky.answer = lambda req: httpx.Response(
+        200, json={"weather": [row], "sources": RECORDED["sources"]}
+    )
+    (h,) = get().json()["hours"]
+    assert h["observed"] is False

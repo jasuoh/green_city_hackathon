@@ -59,6 +59,7 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
        condition, icon, observed}]}; every value except time, timestamp, icon and observed may be null
        (measured hours have no probability); Bright Sky (DWD), one point (Marktplatz), cached per day
        for 30 min; dates 2010-01-01 to today + 10 days, else 404; 422 bad date, 502 Bright Sky down
+       hours lists only the hours Bright Sky has: the last forecast day may end early (e.g. 18 h)
    POST /api/directions {coords: [[lon, lat], …] (2–5000 points in Heilbronn), mode: bike|walk,
                          language: de|en (default de)}
        → {maneuvers: [{instruction (in that language), length_m}], source}
