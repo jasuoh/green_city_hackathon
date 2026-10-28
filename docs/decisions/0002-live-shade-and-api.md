@@ -49,7 +49,10 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
    GET /api/air/{x}/{y}               same grid; bike streets with ATRAI PM2.5 readings, clipped
        → GeoJSON FeatureCollection {pm_rank (0..1 among measured streets, 1 = most dust), pm25 (µg/m³)};
        unmeasured streets left out; live data without has_pm/pm25 gives empty tiles
-       buildings, danger, trees, air: empty if none, 503 live data missing, cached per tile
+   GET /api/green/{x}/{y}             same grid; OSM green areas (parks, meadows, woods, gardens), clipped
+       → GeoJSON FeatureCollection of (Multi)Polygons {kind: park|meadow|wood|garden};
+       live data without green.parquet gives empty tiles
+       buildings, danger, trees, air, green: empty if none, 503 live data missing, cached per tile
    GET /api/geocode?q=…               → [{label, lon, lat}], at most 5, Heilbronn only
    GET /api/places?category=…        → [{id, name: {de, en}, category, lon, lat}], curated important places
        (category: transport|city|education|park|culture|event, optional; 422 otherwise)

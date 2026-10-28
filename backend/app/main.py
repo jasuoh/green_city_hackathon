@@ -125,6 +125,13 @@ def air(x: TileX, y: TileY) -> Response:
     return Response(shade.air_tile(x, y), media_type="application/geo+json")
 
 
+@app.get("/api/green/{x}/{y}")
+def green(x: TileX, y: TileY) -> Response:
+    """Green areas (OSM: parks, meadows, woods, gardens) in grid tile (x, y) of /api/shadows."""
+    _data()
+    return Response(shade.green_tile(x, y), media_type="application/geo+json")
+
+
 @app.get("/api/geocode")
 def search(q: str) -> list[dict]:
     """Places in Heilbronn for an address or place name (Nominatim, © OpenStreetMap contributors)."""
