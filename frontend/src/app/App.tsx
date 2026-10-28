@@ -10,9 +10,8 @@ import { MapView } from "../map/MapView";
 import { PlaceLabels } from "../map/PlaceLabels";
 import { Routes } from "../map/layers/Routes";
 import { START_VIEW } from "../map/style";
-import { AirToggle } from "./AirToggle";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { LayerToggles } from "./LayerToggles";
+import { Legend } from "./Legend";
 import { AppContext, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
@@ -86,8 +85,7 @@ function App() {
           </div>
         </header>
         <Planner />
-        <LayerToggles />
-        <AirToggle />
+        <Legend />
       </aside>
     </AppContext>
   );

@@ -310,3 +310,31 @@
 .strip-legend .sun {
   background: var(--sun);
 }
+
+/* Directions (F2-5): a numbered list under the route card, distances in tabular figures */
+.directions summary {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.directions ol {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-5);
+  font-size: var(--text-sm);
+}
+.directions li + li {
+  margin-top: var(--space-1);
+}
+.directions .num {
+  color: var(--muted);
+}
+
+/* Errors in ink, next to what they concern; red is kept for danger on the map */
+.message {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
