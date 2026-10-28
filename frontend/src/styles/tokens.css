@@ -1,0 +1,73 @@
+/* Design tokens of Cool & Safe Routes (design-system/cool-safe-routes/MASTER.md).
+   Light on :root, dark on [data-theme="dark"]; the app sets data-theme (app/theme.ts).
+   Components use only these variables, never raw colours. */
+
+:root {
+  /* Interface: calm, the map carries the colour */
+  --ground: #f4f3f0; /* behind everything, page and empty map */
+  --surface: #ffffff; /* panel, cards */
+  --ink: #1d1d1b; /* text, primary button */
+  --on-ink: #ffffff; /* text on the primary button */
+  --muted: #5f5e59; /* secondary text, hints */
+  --line: #e3e1dc; /* hairlines, input borders (not text) */
+  --accent: #0d366b; /* focus ring, selection, links: the cool route's blue */
+
+  /* Data colours (map layers, legend, shade strip) */
+  --route-cool: #0d366b;
+  --route-fast: #e8762b;
+  --sun: #f2b705;
+  --shadow: #2a4d8f; /* used at opacity 0.42 */
+  --danger: #d03b3b;
+  --green-area: #9ccf8f; /* used at opacity 0.45 */
+  --tree: #3f8f4a; /* used at opacity 0.7 */
+  --building-low: #e4e2dc; /* 0 m */
+  --building-high: #b9b6ae; /* 30 m and higher */
+
+  /* Type: one family, five sizes, tabular figures for numbers */
+  --font: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 12px; /* legend, attribution */
+  --text-sm: 14px; /* labels, table cells */
+  --text-md: 16px; /* body, inputs */
+  --text-lg: 20px; /* card headline */
+  --text-xl: 28px; /* key number (minutes, shade %) */
+  --leading: 1.5;
+
+  /* Space (4 px base), radius, motion */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius: 8px; /* panel, cards */
+  --radius-sm: 6px; /* inputs, buttons, chips */
+  --touch: 44px; /* minimum size of anything clickable */
+  --panel-width: 380px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --duration: 180ms;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --ground: #121211;
+  --surface: #1c1c1a;
+  --ink: #eceae5;
+  --on-ink: #1c1c1a;
+  --muted: #a8a69f;
+  --line: #34332f;
+  --accent: #8fb3ec;
+
+  /* Same meanings, tuned for the dimmed base map */
+  --route-cool: #6fa0f0;
+  --route-fast: #f08c45;
+  --sun: #f5c533;
+  --shadow: #5b7fc4;
+  --danger: #e25b5b;
+  --green-area: #5f8f55;
+  --tree: #6db177;
+  --building-low: #3a3936;
+  --building-high: #5c5a55;
+
+  color-scheme: dark;
+}
