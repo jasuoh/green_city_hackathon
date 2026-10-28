@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { RouteResponse, RouteVariant } from "../api/types";
 import { en } from "../i18n/en";
-import { cardModel, splitKeyNumber } from "./routeCard";
+import { cardModel, splitKeyNumber } from "./routeCardModel";
 
 const variant = (
   length_m: number,

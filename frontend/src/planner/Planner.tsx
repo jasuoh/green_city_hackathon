@@ -7,7 +7,7 @@ import { ModeSwitch } from "./ModeSwitch";
 import { PlaceSearch } from "./PlaceSearch";
 import { TimeControl } from "./TimeControl";
 import { RouteCard } from "./RouteCard";
-import { cardModel } from "./routeCard";
+import { cardModel } from "./routeCardModel";
 import { useRoute } from "./useRoute";
 import { WeatherLine } from "./WeatherLine";
 import { WinterToggle } from "./WinterToggle";
