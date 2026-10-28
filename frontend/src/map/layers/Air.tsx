@@ -26,6 +26,7 @@ export function Air({ visible, language }: Props) {
       className: "air-popup",
       closeButton: false,
       closeOnClick: false,
+      offset: 12, // keep the street under the cursor visible
     });
     const onMove = (e: MapLayerMouseEvent) => {
       const pm25 = Number(e.features?.[0]?.properties?.pm25);

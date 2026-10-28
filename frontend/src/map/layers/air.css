@@ -7,6 +7,7 @@
   color: var(--ink);
   font-size: var(--text-sm);
   box-shadow: none;
+  pointer-events: none; /* never catch the mouse: map hover and clicks stay with the map */
 }
 
 .air-popup .maplibregl-popup-tip {

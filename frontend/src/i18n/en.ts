@@ -39,6 +39,6 @@ export const en: Messages = {
   routeFailed: "No route found. Please choose another point.",
   airLayer: "Show fine dust (PM2.5)",
   airLegend:
-    "Relative to other measured streets, from clean (green) to most dust (purple). Only streets ridden by the sensor bikes.",
-  airValue: "Fine dust PM2.5: {value} µg/m³ (measured by sensor bikes)",
+    "Relative to other measured streets, from clean (teal) to most dust (purple). Only streets ridden by the sensor bikes.",
+  airValue: "Fine dust PM2.5: {value} µg/m³ (measured by sensor bikes)",
 };

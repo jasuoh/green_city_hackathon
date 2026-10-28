@@ -12,7 +12,7 @@ export function AirToggle() {
           type="checkbox"
           checked={state.layers.air}
           onChange={() => dispatch({ type: "toggleLayer", layer: "air" })}
-          aria-describedby="air-legend"
+          aria-describedby={state.layers.air ? "air-legend" : undefined}
         />
         {t(lang, "airLayer")}
       </label>
