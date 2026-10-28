@@ -4,7 +4,14 @@ import { useMap } from "../map/useMap";
 import type { NavView } from "./useNavigation";
 
 const PANEL_SPACE = 380 + 2 * 16 + 40; // panel width, its margins, and air (as MapClick)
-const SHEET_SPACE = 240; // the bottom sheet on phones
+const SHEET_SPACE = 240; // the bottom sheet on phones, until NavPanel has measured it
+const NO_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** The bottom sheet's height as NavPanel measured it (--nav-sheet). */
+function sheetSpace(): number {
+  const css = getComputedStyle(document.documentElement);
+  return parseFloat(css.getPropertyValue("--nav-sheet")) || SHEET_SPACE;
+}
 
 type Props = {
   view: NavView | null;
@@ -15,6 +22,7 @@ type Props = {
 export function NavMap({ view, onDrag }: Props) {
   const map = useMap();
   const marker = useRef<Marker | null>(null);
+  const wasActive = useRef(false);
   const active = view !== null;
   const pos = view?.pos;
   const heading = view?.heading;
@@ -30,11 +38,18 @@ export function NavMap({ view, onDrag }: Props) {
     marker.current.setLngLat(pos);
   }, [map, pos]);
 
+  // Navigation ended: the padding easeTo kept would add to every later fitBounds, and north up
   useEffect(() => {
-    if (active) return;
+    if (active) {
+      wasActive.current = true;
+      return;
+    }
     marker.current?.remove();
     marker.current = null;
-  }, [active]);
+    if (!map || !wasActive.current) return;
+    wasActive.current = false;
+    map.easeTo({ padding: NO_PADDING, bearing: 0, duration: 600 });
+  }, [map, active]);
   useEffect(
     () => () => {
       marker.current?.remove();
@@ -54,7 +69,7 @@ export function NavMap({ view, onDrag }: Props) {
       // keep the dot in the free part of the map, beside the panel or above the sheet
       padding: wide
         ? { left: PANEL_SPACE, top: 0, right: 0, bottom: 0 }
-        : { left: 0, top: 0, right: 0, bottom: SHEET_SPACE },
+        : { left: 0, top: 0, right: 0, bottom: sheetSpace() },
     });
   }, [map, pos, heading, follow]);
 

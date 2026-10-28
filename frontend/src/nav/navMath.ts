@@ -109,13 +109,9 @@ export function locate(t: Track, p: LonLat, lastS: number): Located {
 
 /** Direction of travel at `s` metres, in degrees clockwise from north (a map bearing). */
 export function headingAt(t: Track, s: number): number {
-  const i = Math.min(
-    Math.max(
-      1,
-      t.cum.findIndex((c) => c > s),
-    ),
-    t.coords.length - 1,
-  );
+  const k = t.cum.findIndex((c) => c > s);
+  // at or past the end: the last segment
+  const i = k === -1 ? t.coords.length - 1 : Math.max(1, k);
   const [a, b] = [xy(t.coords[i - 1]), xy(t.coords[i])];
   return (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI;
 }

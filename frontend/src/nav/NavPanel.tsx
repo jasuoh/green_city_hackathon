@@ -58,8 +58,12 @@ export function NavPanel({ nav, route, language: lang }: Props) {
       className="panel nav-panel"
       aria-label={t(lang, "navLabel")}
     >
+      {/* mounted for the whole walk, so screen readers announce the arrival */}
+      <p className="visually-hidden" role="status">
+        {v.arrived ? t(lang, "navArrived") : ""}
+      </p>
       {v.arrived ? (
-        <p className="nav-big" role="status">
+        <p className="nav-big" aria-hidden="true">
           {t(lang, "navArrived")}
         </p>
       ) : (

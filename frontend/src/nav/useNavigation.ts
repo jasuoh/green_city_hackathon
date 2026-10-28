@@ -78,7 +78,7 @@ export function useNavigation(
       stop();
       if (!route) return;
       const track = buildTrack(route.cool_safe);
-      if (track.coords.length < 2 || track.total <= 0) {
+      if (track.coords.length < 2 || track.total < ARRIVED) {
         setTooShort(route);
         return;
       }

@@ -108,6 +108,9 @@ test("heading is the direction of travel in degrees clockwise from north", () =>
   const t = buildTrack(L);
   expect(headingAt(t, 50)).toBeCloseTo(90, 6); // east
   expect(headingAt(t, 150)).toBeCloseTo(0, 6); // north
+  // at and past the destination: still the last segment's direction, not the first one's
+  expect(headingAt(t, 200)).toBeCloseTo(0, 6);
+  expect(headingAt(t, 999)).toBeCloseTo(0, 6);
 });
 
 test("shade kind at a distance, with the strip's limits", () => {

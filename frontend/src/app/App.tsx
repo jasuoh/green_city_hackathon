@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { t } from "../i18n";
 import { Air } from "../map/layers/Air";
 import { Buildings } from "../map/layers/Buildings";
@@ -62,6 +62,13 @@ function App() {
   const navigating = nav.view !== null;
   const { setFollow } = nav;
   const stopFollowing = useCallback(() => setFollow(false), [setFollow]);
+  // the nav panel had the focus; when it goes, the button that started the walk gets it back
+  const simulateButton = useRef<HTMLButtonElement>(null);
+  const wasNavigating = useRef(false);
+  useEffect(() => {
+    if (wasNavigating.current && !navigating) simulateButton.current?.focus();
+    wasNavigating.current = navigating;
+  }, [navigating]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -109,6 +116,7 @@ function App() {
         <Planner
           routeActions={
             <SimulateButton
+              ref={simulateButton}
               onSimulate={() => nav.start(simulation, true)}
               problem={nav.problem}
             />
