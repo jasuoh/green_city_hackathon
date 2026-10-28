@@ -6,8 +6,7 @@ export const LAYER_ORDER = [
   "green",
   "shadows",
   "trees",
-  "tree-trunks",
-  "tree-crowns",
+  "tree-models",
   "danger",
   "air",
   "buildings",
@@ -135,20 +134,6 @@ export const treesPaint = (c: DataColors, lat: number) => ({
   "circle-color": c.tree,
   "circle-opacity": 0.7,
   "circle-radius": crownRadius(lat),
-});
-
-/** 3D trees (treeModels.ts): each part extruded from its `base` to its `top` in m. */
-export const treeTrunksPaint = (c: DataColors) => ({
-  "fill-extrusion-color": c.treeTrunk,
-  "fill-extrusion-base": ["get", "base"],
-  "fill-extrusion-height": ["get", "top"],
-});
-
-export const treeCrownsPaint = (c: DataColors) => ({
-  "fill-extrusion-color": c.tree,
-  "fill-extrusion-base": ["get", "base"],
-  "fill-extrusion-height": ["get", "top"],
-  "fill-extrusion-opacity": 0.9,
 });
 
 /**

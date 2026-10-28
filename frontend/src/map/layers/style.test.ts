@@ -8,9 +8,7 @@ import {
   greenPaint,
   type DataColors,
   shadowsPaint,
-  treeCrownsPaint,
   treesPaint,
-  treeTrunksPaint,
 } from "./style";
 
 const colors: DataColors = {
@@ -83,24 +81,11 @@ test("green and tree paint from the design system", () => {
 });
 
 test("3D trees stand above the flat crowns, below danger and the buildings", () => {
-  expect(beforeIdFor("trees", ["osm", "tree-trunks", "tree-crowns"])).toBe(
-    "tree-trunks",
-  );
-  expect(beforeIdFor("tree-crowns", ["osm", "danger", "buildings"])).toBe(
+  expect(beforeIdFor("trees", ["osm", "tree-models"])).toBe("tree-models");
+  expect(beforeIdFor("tree-models", ["osm", "danger", "buildings"])).toBe(
     "danger",
   );
-  expect(beforeIdFor("tree-crowns", ["osm", "buildings"])).toBe("buildings");
-});
-
-test("3D tree paint: trunk and crown from the tokens, extruded base to top", () => {
-  const trunk = treeTrunksPaint(colors);
-  const crown = treeCrownsPaint(colors);
-  expect(trunk["fill-extrusion-color"]).toBe("#8a7d6c");
-  expect(crown["fill-extrusion-color"]).toBe("#3f8f4a");
-  for (const p of [trunk, crown]) {
-    expect(p["fill-extrusion-base"]).toEqual(["get", "base"]);
-    expect(p["fill-extrusion-height"]).toEqual(["get", "top"]);
-  }
+  expect(beforeIdFor("tree-models", ["osm", "buildings"])).toBe("buildings");
 });
 
 test("the air layer goes above danger and below the buildings", () => {

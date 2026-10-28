@@ -9,24 +9,17 @@ type Spec = {
   source: string;
   paint: Record<string, unknown>;
   layout?: Record<string, unknown>; // fixed for the life of the layer, e.g. line-cap
-  filter?: unknown[]; // fixed, like layout
-  minzoom?: number;
-  maxzoom?: number;
+  maxzoom?: number; // fixed, like layout
 };
 
 /** Adds the layer at its place in LAYER_ORDER, keeps its paint current and shows or hides it. */
 export function useMapLayer(
-  { id, type, source, paint, layout, filter, minzoom, maxzoom }: Spec,
+  { id, type, source, paint, layout, maxzoom }: Spec,
   visible: boolean,
 ) {
   const map = useMap();
 
-  const fixedKey = JSON.stringify({
-    layout: layout ?? {},
-    filter,
-    minzoom,
-    maxzoom,
-  });
+  const fixedKey = JSON.stringify({ layout: layout ?? {}, maxzoom });
   useEffect(() => {
     if (!map) return;
     const existing = map.getStyle().layers.map((l) => l.id);
