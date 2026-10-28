@@ -1,6 +1,6 @@
 import type { Language, RouteVariant } from "../api/types";
 import { t } from "../i18n";
-import { shadeSegments, stripSummary } from "./shadeSegments";
+import { shadeSegments, stripRects, stripSummary } from "./shadeSegments";
 
 // as MASTER.md: half shade is --ground with a --line border
 const FILL = {
@@ -18,8 +18,8 @@ export function ShadeStrip({
   language: Language;
 }) {
   const segments = shadeSegments(variant.geojson);
-  const total = segments.length ? segments[segments.length - 1].toM : 0;
-  if (total <= 0) return null;
+  const rects = stripRects(segments);
+  if (!rects.length) return null;
   const summary = stripSummary(segments, variant.shade, language);
   return (
     <figure className="shade-strip">
@@ -30,15 +30,16 @@ export function ShadeStrip({
         role="img"
         aria-label={summary}
       >
-        {segments.map((s) => (
+        {rects.map((r) => (
           <rect
-            key={s.fromM}
-            x={(s.fromM / total) * 100}
-            width={((s.toM - s.fromM) / total) * 100}
-            y={0}
-            height={4}
-            fill={FILL[s.kind]}
-            stroke={s.kind === "half" ? "var(--line)" : undefined}
+            key={r.key}
+            x={r.x}
+            width={r.width}
+            // half shade is inset so its border stays inside the strip
+            y={r.kind === "half" ? 0.5 : 0}
+            height={r.kind === "half" ? 3 : 4}
+            fill={FILL[r.kind]}
+            stroke={r.kind === "half" ? "var(--line)" : undefined}
             vectorEffect="non-scaling-stroke"
           />
         ))}

@@ -1,7 +1,7 @@
 import type { Feature, LineString } from "geojson";
 import { expect, test } from "vitest";
 import type { RouteVariant } from "../api/types";
-import { shadeSegments, stripSummary } from "./shadeSegments";
+import { shadeSegments, stripRects, stripSummary } from "./shadeSegments";
 
 const DEG_PER_M = 1 / 111195; // along a meridian
 let lat = 49.14;
@@ -81,4 +81,18 @@ test("summary names the shade share and the number of sunny parts", () => {
   expect(stripSummary(s.slice(0, 1), 1, "en")).toBe(
     "100% shade, no sunny parts",
   );
+});
+
+test("strip rects: percent of the route, half shade drawn last", () => {
+  const rects = stripRects([
+    { kind: "shade", fromM: 0, toM: 50 },
+    { kind: "half", fromM: 50, toM: 150 },
+    { kind: "sun", fromM: 150, toM: 200 },
+  ]);
+  expect(rects).toEqual([
+    { kind: "shade", key: 0, x: 0, width: 25 },
+    { kind: "sun", key: 150, x: 75, width: 25 },
+    { kind: "half", key: 50, x: 25, width: 50 },
+  ]);
+  expect(stripRects([])).toEqual([]);
 });

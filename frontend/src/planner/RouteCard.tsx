@@ -1,6 +1,6 @@
 import { useApp } from "../app/state";
 import { t } from "../i18n";
-import { cardModel } from "./routeCard";
+import { cardModel, splitKeyNumber } from "./routeCard";
 import { ShadeStrip } from "./ShadeStrip";
 
 /** Both routes side by side, the finding in large type, and the shade strip of the cool route. */
@@ -11,7 +11,8 @@ export function RouteCard() {
   const model = cardModel(route, language);
   return (
     <section className="route-card" aria-label={t(language, "cardLabel")}>
-      <p className="finding" aria-live="polite">
+      {/* announced through the planner's status line, which stays mounted */}
+      <p className="finding">
         <KeyNumber text={model.finding} />
       </p>
       <table>
@@ -34,7 +35,18 @@ export function RouteCard() {
               <td>{r.distance}</td>
               <td>{r.duration}</td>
               <td>{r.shade}</td>
-              <td>{r.danger}</td>
+              <td>
+                {r.danger === "–" ? (
+                  <>
+                    <span aria-hidden="true">–</span>
+                    <span className="visually-hidden">
+                      {t(language, "dangerNoData")}
+                    </span>
+                  </>
+                ) : (
+                  r.danger
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -44,15 +56,15 @@ export function RouteCard() {
   );
 }
 
-/** The first number ("+2 min", or the "5" of "5 points") in large type. */
+/** The finding's key number in large type. */
 function KeyNumber({ text }: { text: string }) {
-  const m = text.match(/^(.*?)(\+?\d+(?: min)?)(.*)$/);
-  if (!m) return text;
+  const parts = splitKeyNumber(text);
+  if (!parts) return text;
   return (
     <>
-      {m[1]}
-      <span className="num">{m[2]}</span>
-      {m[3]}
+      {parts[0]}
+      <span className="num">{parts[1]}</span>
+      {parts[2]}
     </>
   );
 }

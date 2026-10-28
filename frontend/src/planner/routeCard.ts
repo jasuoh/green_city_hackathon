@@ -53,7 +53,10 @@ function finding(route: RouteResponse, lang: Language): string {
         : "findingLonger";
   return t(lang, key)
     .replace("{min}", String(Math.abs(minutes)))
-    .replace("{pp}", String(gain))
+    .replace(
+      "{pp}",
+      `${gain} ${t(lang, gain === 1 ? "findingPoint" : "findingPoints")}`,
+    )
     .replace("{what}", t(lang, winter ? "findingWhatSun" : "findingWhatShade"));
 }
 
@@ -65,4 +68,10 @@ export function cardModel(route: RouteResponse, lang: Language): CardModel {
     ],
     finding: finding(route, lang),
   };
+}
+
+/** The finding split around its key number ("+2 min", or the "5" of "5 points"); null if it has none. */
+export function splitKeyNumber(text: string): [string, string, string] | null {
+  const m = text.match(/^(.*?)(\+?\d+(?: min)?)(.*)$/);
+  return m ? [m[1], m[2], m[3]] : null;
 }

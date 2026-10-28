@@ -46,6 +46,24 @@ export function shadeSegments(fc: RouteVariant["geojson"]): Segment[] {
   return out;
 }
 
+/** The strip's rects in percent of the route; half shade last, so its border is not covered. */
+export function stripRects(
+  segments: Segment[],
+): { kind: ShadeKind; key: number; x: number; width: number }[] {
+  const total = segments.length ? segments[segments.length - 1].toM : 0;
+  if (total <= 0) return [];
+  const rects = segments.map((s) => ({
+    kind: s.kind,
+    key: s.fromM,
+    x: (s.fromM / total) * 100,
+    width: ((s.toM - s.fromM) / total) * 100,
+  }));
+  return [
+    ...rects.filter((r) => r.kind !== "half"),
+    ...rects.filter((r) => r.kind === "half"),
+  ];
+}
+
 /** Text for screen readers and the strip's caption: "56 % Schatten, 3 sonnige Abschnitte". */
 export function stripSummary(
   segments: Segment[],

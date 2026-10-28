@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { RouteResponse, RouteVariant } from "../api/types";
 import { en } from "../i18n/en";
-import { cardModel } from "./routeCard";
+import { cardModel, splitKeyNumber } from "./routeCard";
 
 const variant = (
   length_m: number,
@@ -173,4 +173,55 @@ test("night wins over winter", () => {
     "en",
   );
   expect(m.finding).toBe("At night everything is in shade");
+});
+
+test("one point is singular", () => {
+  const one = route({
+    fastest: variant(900, 630, 0.32),
+    cool_safe: variant(920, 700, 0.33),
+  });
+  expect(cardModel(one, "en").finding).toBe("+1 min for 1 point more shade");
+  expect(cardModel(one, "de").finding).toBe(
+    "+1 min für 1 Prozentpunkt mehr Schatten",
+  );
+});
+
+test("the key number: minutes with their unit, else the bare number", () => {
+  expect(splitKeyNumber("+2 min for 24 points more shade")).toEqual([
+    "",
+    "+2 min",
+    " for 24 points more shade",
+  ]);
+  expect(
+    splitKeyNumber("1 min schneller und 6 Prozentpunkte mehr Schatten"),
+  ).toEqual(["", "1 min", " schneller und 6 Prozentpunkte mehr Schatten"]);
+  expect(splitKeyNumber("Just as fast and 5 points more shade")).toEqual([
+    "Just as fast and ",
+    "5",
+    " points more shade",
+  ]);
+  expect(splitKeyNumber("At night everything is in shade")).toBeNull();
+});
+
+test("every finding with a number has its key number found", () => {
+  for (const lang of ["de", "en"] as const) {
+    for (const r of [
+      route(),
+      route({
+        fastest: variant(3070, 774, 0.4),
+        cool_safe: variant(2983, 714, 0.46),
+      }),
+      route({
+        fastest: variant(900, 630, 0.3),
+        cool_safe: variant(920, 660, 0.5),
+      }),
+      route({
+        season: "winter",
+        fastest: variant(2800, 2016, 0.6),
+        cool_safe: variant(2900, 2076, 0.35),
+      }),
+    ]) {
+      expect(splitKeyNumber(cardModel(r, lang).finding)).not.toBeNull();
+    }
+  }
 });
