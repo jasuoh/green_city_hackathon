@@ -122,8 +122,12 @@ function App() {
             />
           }
         />
-        <LayerToggles />
-        <AirToggle />
+        {/* folded, so planning and the result fit on one screen (until the legend, #36) */}
+        <details className="map-section">
+          <summary>{t(language, "mapSection")}</summary>
+          <LayerToggles />
+          <AirToggle />
+        </details>
       </aside>
       {navigating && state.route && (
         <NavPanel nav={nav} route={state.route} language={language} />

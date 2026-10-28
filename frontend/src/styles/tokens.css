@@ -21,6 +21,7 @@
   --shadow: #2a4d8f; /* used at opacity 0.42 */
   --danger: #d03b3b;
   --green-area: #9ccf8f; /* used at opacity 0.45 */
+  --water: #8cc4d8; /* rivers, canals, lakes; used at opacity 0.8 */
   --tree: #3f8f4a; /* used at opacity 0.7 */
   --building-low: #e4e2dc; /* 0 m */
   --building-high: #b9b6ae; /* 30 m and higher */
@@ -67,6 +68,7 @@
   --shadow: #5b7fc4;
   --danger: #e25b5b;
   --green-area: #5f8f55;
+  --water: #2f6476;
   --tree: #6db177;
   --building-low: #3a3936;
   --building-high: #5c5a55;

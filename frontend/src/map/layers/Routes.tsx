@@ -6,6 +6,7 @@ import { useMap } from "../useMap";
 import { highlighted, routeBounds } from "./routeParts";
 import {
   readTokens,
+  routeCasingPaint,
   routeCoolPaint,
   routeFastPaint,
   routeSunnyPaint,
@@ -27,7 +28,7 @@ type Props = {
 export function Routes({ route, theme, fitKey }: Props) {
   const map = useMap();
   const colors = useMemo(
-    () => readTokens(theme, ["route-fast", "route-cool", "sun"]),
+    () => readTokens(theme, ["route-fast", "route-cool", "sun", "surface"]),
     [theme],
   );
 
@@ -39,10 +40,30 @@ export function Routes({ route, theme, fitKey }: Props) {
   );
   useMapLayer(
     {
+      id: "route-fast-casing",
+      type: "line",
+      source: "route-fast",
+      paint: routeCasingPaint(colors.surface, 4),
+      layout: ROUND,
+    },
+    true,
+  );
+  useMapLayer(
+    {
       id: "route-fast",
       type: "line",
       source: "route-fast",
       paint: routeFastPaint(colors),
+      layout: ROUND,
+    },
+    true,
+  );
+  useMapLayer(
+    {
+      id: "route-cool-casing",
+      type: "line",
+      source: "route-cool",
+      paint: routeCasingPaint(colors.surface, 5.5),
       layout: ROUND,
     },
     true,

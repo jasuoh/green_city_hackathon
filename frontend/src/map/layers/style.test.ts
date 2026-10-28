@@ -6,6 +6,7 @@ import {
   buildingsPaint,
   dangerPaint,
   greenPaint,
+  routeCasingPaint,
   type DataColors,
   shadowsPaint,
   treesPaint,
@@ -13,6 +14,7 @@ import {
 
 const colors: DataColors = {
   greenArea: "#9ccf8f",
+  water: "#8cc4d8",
   tree: "#3f8f4a",
   shadow: "#2a4d8f",
   danger: "#d03b3b",
@@ -68,10 +70,23 @@ test("green areas lie below the shadows, trees above them", () => {
   );
 });
 
-test("green and tree paint from the design system", () => {
+test("route casings sit right below their route", () => {
+  expect(
+    beforeIdFor("route-cool-casing", ["osm", "route-fast", "route-cool"]),
+  ).toBe("route-cool");
+  expect(
+    beforeIdFor("route-fast-casing", ["osm", "buildings", "route-fast"]),
+  ).toBe("route-fast");
+  expect(routeCasingPaint("#ffffff", 5.5)).toEqual({
+    "line-color": "#ffffff",
+    "line-width": 8.5,
+  });
+});
+
+test("green, water and tree paint from the design system", () => {
   expect(greenPaint(colors)).toEqual({
-    "fill-color": "#9ccf8f",
-    "fill-opacity": 0.45,
+    "fill-color": ["match", ["get", "kind"], "water", "#8cc4d8", "#9ccf8f"],
+    "fill-opacity": ["match", ["get", "kind"], "water", 0.8, 0.45],
   });
   const t = treesPaint(colors, 49.14);
   expect(t["circle-color"]).toBe("#3f8f4a");

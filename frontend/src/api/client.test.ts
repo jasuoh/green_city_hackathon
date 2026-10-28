@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   ApiError,
   fetchDirections,
+  fetchGreen,
   fetchPlaces,
   fetchRoute,
   fetchTile,
@@ -183,4 +184,11 @@ test("fetchPlaces lists the important places", async () => {
   const places = await fetchPlaces();
   expect(fetch.url()).toBe("/api/places");
   expect(places[0].name.en).toBe("Main station");
+});
+
+test("fetchGreen loads the whole city's green areas and water at once", async () => {
+  const fc = { type: "FeatureCollection", features: [] };
+  const fetch = stubFetch(200, fc);
+  expect(await fetchGreen()).toEqual(fc);
+  expect(fetch.url()).toBe("/api/green");
 });

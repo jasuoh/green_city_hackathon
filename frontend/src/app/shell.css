@@ -56,11 +56,72 @@
   font-size: var(--text-sm);
 }
 
-.switches {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+/* Header: the brand left, language and theme as two compact buttons right */
+.panel-header {
+  display: flex;
   gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.switches {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.icon-button {
+  display: inline-flex;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.icon-button:hover {
+  background: var(--ground);
+}
+.icon-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.theme-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.theme-icon .fill,
+.theme-icon path:only-child {
+  fill: currentColor;
+}
+
+/* Map and layers: folded below the planner */
+.map-section {
   margin-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.map-section summary {
+  display: flex;
+  min-height: var(--touch);
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.map-section summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .field {
@@ -84,4 +145,11 @@
 }
 .field select:focus-visible {
   border-color: var(--accent);
+}
+
+/* Phone width: less padding, so the route table keeps its five columns */
+@media (max-width: 480px) {
+  .panel {
+    padding: var(--space-4);
+  }
 }

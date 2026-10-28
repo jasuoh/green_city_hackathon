@@ -16,6 +16,11 @@ M_LON, M_LAT = 1 / 72_900, 1 / 111_200
         ({"landuse": "grass"}, "meadow"),
         ({"natural": "wood"}, "wood"),
         ({"landuse": "allotments"}, "garden"),
+        ({"natural": "water", "water": "river"}, "water"),
+        ({"waterway": "riverbank"}, "water"),
+        ({"landuse": "reservoir"}, "water"),
+        ({"landuse": "basin"}, "water"),
+        ({"waterway": "river"}, None),  # a centre line, not an area
         ({"landuse": "residential"}, None),
     ],
 )
@@ -25,6 +30,7 @@ def test_kind_of(tags, kind):
 
 def test_first_kind_wins():
     assert green.kind_of({"leisure": "park", "landuse": "grass"}) == "park"
+    assert green.kind_of({"natural": "water", "leisure": "park"}) == "water"
 
 
 def write_osm(path, ways, relations=()):
@@ -65,6 +71,7 @@ def result(tmp_path):
             5: ([(400, 0), (450, 50), (450, 0), (400, 50)], {"natural": "wood"}),  # bow-tie
             6: (square(500, 0, 40), {"landuse": "allotments"}),
             7: (square(600, 0, 40), {"landuse": "residential"}),
+            8: (square(700, 0, 40), {"waterway": "riverbank"}),
         },
         [(10, [(2, "outer"), (3, "inner")], {"leisure": "park"})],
     )
@@ -83,8 +90,8 @@ def test_multipolygon_keeps_holes(result):
 def test_small_and_invalid_areas(result):
     assert result.crs == "EPSG:25832"
     assert list(result.columns) == ["kind", "geometry"]
-    assert set(result.kind) >= {"park", "garden"}
-    assert set(result.kind) <= {"park", "meadow", "wood", "garden"}
+    assert set(result.kind) >= {"park", "garden", "water"}
+    assert set(result.kind) <= {"park", "meadow", "wood", "garden", "water"}
     assert "meadow" not in set(result.kind)  # the 9 m² meadow is dropped
     assert (result.geometry.area >= green.MIN_AREA).all()
     assert result.geometry.is_valid.all()

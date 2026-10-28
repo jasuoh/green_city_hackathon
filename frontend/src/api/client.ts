@@ -106,6 +106,11 @@ export function fetchDirections(
   });
 }
 
+/** All green areas and water of the city in one collection (about 130 KB gzipped). */
+export function fetchGreen(signal?: AbortSignal): Promise<FeatureCollection> {
+  return request("/api/green", { signal });
+}
+
 /** Hourly weather of one day (YYYY-MM-DD); 404 when there is no data for that day. */
 export function fetchWeather(
   date: string,

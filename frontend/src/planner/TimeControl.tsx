@@ -38,26 +38,28 @@ export function TimeControl() {
 
   return (
     <div className="time-control">
-      <label className="field">
-        {t(lang, "dateLabel")}
-        <input
-          type="date"
-          value={state.date}
-          required
-          onChange={(e) => {
-            if (e.target.value)
-              dispatch({ type: "setDate", date: e.target.value });
-          }}
-        />
-      </label>
-      <div className="field">
-        <label htmlFor={`${id}-slider`} className="time-row">
-          {t(lang, "timeLabel")}
+      <div className="time-row">
+        <label htmlFor={`${id}-slider`}>
+          {t(lang, "timeLabel")}{" "}
           {/* the slider's aria-valuetext already says the time */}
           <output className="num" aria-hidden="true">
             {clockText(state.time, lang)}
           </output>
         </label>
+        <label className="date">
+          <span className="visually-hidden">{t(lang, "dateLabel")}</span>
+          <input
+            type="date"
+            value={state.date}
+            required
+            onChange={(e) => {
+              if (e.target.value)
+                dispatch({ type: "setDate", date: e.target.value });
+            }}
+          />
+        </label>
+      </div>
+      <div className="field">
         <input
           ref={slider}
           id={`${id}-slider`}
@@ -75,11 +77,7 @@ export function TimeControl() {
             })
           }
         />
-        <div className="time-ends num" aria-hidden="true">
-          <span>{clockText(SLOTS[0], lang)}</span>
-          <span>{clockText(SLOTS.at(-1) as string, lang)}</span>
-        </div>
-        <p id={`${id}-hint`} className="hint">
+        <p id={`${id}-hint`} className="visually-hidden">
           {t(lang, "timeHint")}
         </p>
       </div>
