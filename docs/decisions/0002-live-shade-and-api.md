@@ -36,7 +36,8 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
        over centre line and both street sides; no ATRAI data, so danger and measured_share are
        null and only w_heat counts.
        422 bad input or start/destination > 300 m from the network, 404 no connection,
-       503 live data missing (walk: walk_*.parquet missing, bike still works)
+       503 live data missing (walk: walk_*.parquet missing, bike still works);
+       answers cached in memory per request (last 512, errors not cached), for the time slider
    GET /api/shadows/{x}/{y}?time=…   tile x = floor(lon / 0.006), y = floor(lat / 0.004)
        → GeoJSON Feature (shadow, geometry null if none; whole tile at night), cached in memory
    GET /api/buildings/{x}/{y}         same grid; buildings whose centre lies in the tile, not clipped
@@ -45,14 +46,18 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
        → GeoJSON FeatureCollection {crit_danger}
    GET /api/trees/{x}/{y}             same grid; trees (tree register + OSM) standing in the tile
        → GeoJSON FeatureCollection of Points {crown_d, height} in m
-       buildings, danger, trees: empty if none, 503 live data missing, cached per tile
+   GET /api/air/{x}/{y}               same grid; bike streets with ATRAI PM2.5 readings, clipped
+       → GeoJSON FeatureCollection {pm_rank (0..1 among measured streets, 1 = most dust), pm25 (µg/m³)};
+       unmeasured streets left out; live data without has_pm/pm25 gives empty tiles
+       buildings, danger, trees, air: empty if none, 503 live data missing, cached per tile
    GET /api/geocode?q=…               → [{label, lon, lat}], at most 5, Heilbronn only
    GET /api/places?category=…        → [{id, name: {de, en}, category, lon, lat}], curated important places
        (category: transport|city|education|park|culture|event, optional; 422 otherwise)
-   POST /api/directions {coords: [[lon, lat], …] (2–5000 points in Heilbronn), mode: bike|walk}
-       → {maneuvers: [{instruction (German), length_m}], source}
+   POST /api/directions {coords: [[lon, lat], …] (2–5000 points in Heilbronn), mode: bike|walk,
+                         language: de|en (default de)}
+       → {maneuvers: [{instruction (in that language), length_m}], source}
        422 bad input, 502 Valhalla down, slow (5 s timeout per network step) or no match;
-       cached per shape and mode
+       cached per shape, mode and language
    ```
 
    The route may only use edges in the box around start and destination (margin

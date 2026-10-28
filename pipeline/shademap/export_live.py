@@ -8,6 +8,7 @@ data/processed/live/
   trees.parquet        geometry (point), crown_d, height
   green.parquet        geometry (polygon), kind: park, meadow, wood or garden (shademap.green)
   bike_edges.parquet   u, v, length, time_s, crit_danger, crit_pm, crit_rough, has_danger,
+                       has_pm, pm25 (median µg/m³, NaN if not measured),
                        geometry (line), lonlat (the same line in EPSG:4326)
   bike_points.parquet  x, y, line: sample points of edges.sample_lines (right-hand side for bike)
   bike_lines.parquet   edge: row in bike_edges of each sample line
@@ -33,6 +34,12 @@ from .bike import DEFAULT_SPEED
 def _write(df, path):
     df.to_parquet(path, index=False)
     print(f"  {path.relative_to(C.REPO)}: {len(df)} rows, {path.stat().st_size / 1e6:.1f} MB")
+
+
+def pm_columns(has_pm, pm25):
+    """has_pm as bool (atrai.py: at least 3 readings) and pm25, NaN where not measured."""
+    has = np.asarray(has_pm).astype(str) == "True"
+    return has, np.where(has, np.asarray(pm25, float), np.nan)
 
 
 def main(out=C.OUT):
@@ -64,6 +71,7 @@ def main(out=C.OUT):
     area4326 = gpd.GeoSeries([area], crs=C.CRS).to_crs(4326).iloc[0]
     ed = ox.graph_to_gdfs(E.load_graph(area4326, "bike"), nodes=False).reset_index()
     cols = ["u", "v", "key", "highway", "atrai_speed", "crit_danger", "crit_pm", "crit_rough", "has_danger"]
+    cols += ["has_pm", "atrai_pm25"]
     attrs = gpd.read_file(out / "edges_bike.gpkg", columns=cols, ignore_geometry=True)
     # highway from run_all's output: osmnx joins merged tags in no fixed order, and the first tag
     # decides where an edge is sampled (edges.sample_lines)
@@ -76,6 +84,7 @@ def main(out=C.OUT):
     v = e.atrai_speed.to_numpy(float)
     speed = np.where((v >= 5) & (v <= 35), v, DEFAULT_SPEED)
     length = e["length"].to_numpy(float)
+    has_pm, pm25 = pm_columns(e.has_pm, e.atrai_pm25)
     _write(
         pd.DataFrame(
             {
@@ -87,6 +96,8 @@ def main(out=C.OUT):
                 "crit_pm": e.crit_pm,
                 "crit_rough": e.crit_rough,
                 "has_danger": e.has_danger.astype(str).eq("True"),
+                "has_pm": has_pm,
+                "pm25": pm25,
                 "geometry": shapely.to_wkb(e.geometry.values),
                 "lonlat": shapely.to_wkb(e.to_crs(4326).geometry.values),
             }
