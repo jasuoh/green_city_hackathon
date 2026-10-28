@@ -6,6 +6,7 @@ export const LAYER_ORDER = [
   "shadows",
   "trees",
   "danger",
+  "air",
   "buildings",
   "route-fast",
   "route-cool",
@@ -110,4 +111,30 @@ export const routeSunnyPaint = (c: RouteColors) => ({
   "line-color": c.sun,
   "line-width": 3,
   "line-dasharray": [1, 2],
+});
+
+/**
+ * Fine dust (PM2.5) by rank among the measured streets: clean, middle, most dust. Fixed in both
+ * themes and clear of the danger and route colours (docs/superpowers/plans, F1-7).
+ */
+export const AIR_COLORS = {
+  clean: "#4c9a8a",
+  middle: "#e3c35a",
+  dusty: "#8e3b8e",
+} as const;
+
+export const airPaint = () => ({
+  "line-color": [
+    "interpolate",
+    ["linear"],
+    ["get", "pm_rank"],
+    0,
+    AIR_COLORS.clean,
+    0.5,
+    AIR_COLORS.middle,
+    1,
+    AIR_COLORS.dusty,
+  ],
+  "line-width": 4,
+  "line-opacity": 0.8,
 });

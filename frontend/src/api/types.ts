@@ -53,4 +53,5 @@ export type Maneuver = { instruction: string; length_m: number };
 export type DirectionsResponse = { maneuvers: Maneuver[]; source: string };
 
 /** Map layers served per grid tile (x = floor(lon / 0.006), y = floor(lat / 0.004)). */
-export type TileLayer = "shadows" | "buildings" | "danger" | "trees" | "green";
+export type TileLayer =
+  "shadows" | "buildings" | "danger" | "trees" | "green" | "air";
