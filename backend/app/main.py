@@ -68,11 +68,12 @@ def route(
     """Fastest and cool & safe route by bike or on foot; shade is computed for the route area at `time`.
 
     Walking has no danger data: `danger` and `measured_share` are null and only `w_heat` counts.
+    Answers are cached per request, so revisiting a time on the slider is instant.
     """
     a, b, when = _lonlat(frm, "from"), _lonlat(to, "to"), _time(time)
+    _data()
     try:
-        return routing.route(
-            _data(),
+        return routing.cached_route(
             a,
             b,
             when,
@@ -114,6 +115,14 @@ def trees(x: TileX, y: TileY) -> Response:
     """Trees (tree register + OSM) in grid tile (x, y) of /api/shadows: crown_d, height in m."""
     _data()
     return Response(shade.trees_tile(x, y), media_type="application/geo+json")
+
+
+@app.get("/api/air/{x}/{y}")
+def air(x: TileX, y: TileY) -> Response:
+    """Fine dust (PM2.5) measured by the ATRAI sensor bikes in grid tile (x, y) of /api/shadows:
+    rank among measured streets and median µg/m³."""
+    _data()
+    return Response(shade.air_tile(x, y), media_type="application/geo+json")
 
 
 @app.get("/api/geocode")
@@ -165,13 +174,14 @@ class DirectionsRequest(BaseModel):
         min_length=2, max_length=5000, description="route as [[lon, lat], …]"
     )
     mode: Literal["bike", "walk"] = "bike"
+    language: Literal["de", "en"] = "de"
 
 
 @app.post("/api/directions")
 def turn_by_turn(req: DirectionsRequest) -> dict:
-    """German turn-by-turn instructions for a route (Valhalla, © OpenStreetMap contributors).
+    """German or English turn-by-turn instructions for a route (Valhalla, © OSM contributors).
 
-    Cached per route shape and mode; 502 if Valhalla is slow or down.
+    Cached per route shape, mode and language; 502 if Valhalla is slow or down.
     """
     # Checked here, not in the model: a 422 from pydantic echoes the input, and NaN in it
     # cannot be encoded as JSON. Comparisons with NaN are False, so NaN is rejected too.
@@ -179,7 +189,7 @@ def turn_by_turn(req: DirectionsRequest) -> dict:
         raise ApiError(422, "coords must be [lon, lat] points in Heilbronn")
     try:
         return {
-            "maneuvers": directions.instructions(req.coords, req.mode),
+            "maneuvers": directions.instructions(req.coords, req.mode, req.language),
             "source": directions.SOURCE,
         }
     except directions.DirectionsError as ex:

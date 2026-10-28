@@ -3,6 +3,7 @@ from itertools import pairwise
 import pytest
 from fastapi.testclient import TestClient
 
+from app import routing
 from app.main import app
 from tests.conftest import WALK_SPEED, lonlat
 
@@ -13,6 +14,18 @@ def get_route(when="2026-07-15T15:00", **params):
     a, b = lonlat(1), lonlat(2)
     query = {"from": f"{a[0]},{a[1]}", "to": f"{b[0]},{b[1]}", "time": when, **params}
     return client.get("/api/route", params=query)
+
+
+def count_calls(monkeypatch, module, name):
+    """List that grows by one per call of module.name (which still runs)."""
+    calls, real = [], getattr(module, name)
+
+    def counted(*args, **kwargs):
+        calls.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(module, name, counted)
+    return calls
 
 
 @pytest.mark.usefixtures("live_data")
@@ -111,3 +124,41 @@ def test_walk_without_walk_data_is_503_and_bike_still_works(live_data):
 @pytest.mark.usefixtures("live_data")
 def test_unknown_mode_is_422():
     assert get_route(mode="car").status_code == 422
+
+
+@pytest.mark.usefixtures("live_data")
+def test_same_route_is_computed_once(monkeypatch):
+    calls = count_calls(monkeypatch, routing, "route")
+    assert get_route().json() == get_route().json()
+    assert calls == [1]
+
+
+@pytest.mark.usefixtures("live_data")
+def test_cache_key_includes_every_parameter(monkeypatch):
+    calls = count_calls(monkeypatch, routing, "route")
+    get_route()
+    get_route(w_heat=2)
+    get_route(w_danger=2)
+    get_route(w_pm=2)
+    get_route(w_rough=2)
+    get_route(season="winter")
+    get_route(mode="walk")
+    get_route("2026-07-15T15:15")
+    assert len(calls) == 8
+
+
+@pytest.mark.usefixtures("live_data")
+def test_cache_ignores_differences_below_rounding(monkeypatch):
+    calls = count_calls(monkeypatch, routing, "route")
+    get_route()
+    get_route("2026-07-15T15:00:00")  # same minute, written differently
+    assert len(calls) == 1
+
+
+@pytest.mark.usefixtures("live_data")
+def test_errors_are_not_cached(monkeypatch):
+    calls = count_calls(monkeypatch, routing, "route")
+    params = {"from": "0,0", "to": "9.2,49.1", "time": "2026-07-15T15:00"}
+    assert client.get("/api/route", params=params).status_code == 422
+    assert client.get("/api/route", params=params).status_code == 422
+    assert len(calls) == 2

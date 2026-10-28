@@ -9,15 +9,17 @@ Walking has no ATRAI data, so only heat counts (crit_* = 0).
 import heapq
 import json
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 import shapely
 
-from .shade import Graph, LiveData, geom_to_lonlat, sun_position, to_utm
+from .shade import Graph, LiveData, geom_to_lonlat, get_data, sun_position, to_utm
 
 MAX_SNAP = 300.0  # m from the nearest network node
 MIN_MARGIN = 400.0  # m around start and destination; the route may not leave this box
 MARGIN_SHARE = 0.3  # of the straight-line distance, for longer trips
+ROUTE_CACHE_SIZE = 512  # answers kept, so the time slider can revisit a time instantly
 
 
 class RoutingError(ValueError):
@@ -141,3 +143,25 @@ def route(
         "fastest": summary(g, fastest, shade_of),
         "cool_safe": summary(g, cool, shade_of),
     }
+
+
+@lru_cache(maxsize=ROUTE_CACHE_SIZE)
+def _cached_route(frm, to, when, season, mode, weights):
+    return route(get_data(), frm, to, when, season, Weights(*weights), mode)
+
+
+def cached_route(frm, to, when, season="summer", w: Weights | None = None, mode="bike"):
+    """route() on the loaded data, remembered per request; errors are not cached.
+
+    Coordinates are rounded to 6 decimals (about 0.1 m) for the cache key and the computation.
+    shade.reset() clears the cache, since new data changes every route.
+    """
+    w = w or Weights()
+    return _cached_route(
+        (round(frm[0], 6), round(frm[1], 6)),
+        (round(to[0], 6), round(to[1], 6)),
+        when,
+        season,
+        mode,
+        (w.heat, w.danger, w.pm, w.rough),
+    )
