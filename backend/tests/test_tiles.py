@@ -30,6 +30,19 @@ def danger_data(live_data):
 
 
 @pytest.fixture
+def air_data(live_data):
+    """The test bundle with fine dust measured on A -> B only (export_live columns)."""
+    path = live_data / "bike_edges.parquet"
+    e = pd.read_parquet(path)
+    e["has_pm"] = [True, False, False, False]
+    e["pm25"] = [12.34, float("nan"), float("nan"), float("nan")]
+    e["crit_pm"] = [0.734, 0.5, 0.5, 0.5]  # unmeasured streets get the neutral median
+    e.to_parquet(path)
+    shade.reset()
+    return live_data
+
+
+@pytest.fixture
 def lod2_data(live_data):
     """The test bundle with three LoD2 faces on 2 m high ground, far from the block."""
     x, y = X0 + 1000, Y0 + 1000
@@ -97,6 +110,37 @@ def test_danger_spots_are_clipped_to_the_tile():
     assert feat["properties"] == {"crit_danger": 0.8}
     line = shapely.geometry.shape(feat["geometry"])
     assert line.length > 0 and box_of(x, y).buffer(1e-9).covers(line)
+
+
+@pytest.mark.usefixtures("air_data")
+def test_air_shows_measured_streets_clipped_to_the_tile():
+    a, b = lonlat(1), lonlat(2)
+    x, y = tile_of((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    r = client.get(f"/api/air/{x}/{y}")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/geo+json"
+    (feat,) = r.json()["features"]
+    assert feat["properties"] == {"pm_rank": 0.73, "pm25": 12.3}
+    line = shapely.geometry.shape(feat["geometry"])
+    assert line.length > 0 and box_of(x, y).buffer(1e-9).covers(line)
+
+
+@pytest.mark.usefixtures("air_data")
+def test_air_leaves_out_unmeasured_streets():
+    # A -> C and the rest of the detour were not measured; only A -> B may appear
+    tiles = {tile_of(*lonlat(n)) for n in (1, 2, 3, 4)}
+    feats = [
+        f for x, y in tiles for f in client.get(f"/api/air/{x}/{y}").json()["features"]
+    ]
+    assert feats and all(f["properties"]["pm25"] == 12.3 for f in feats)
+
+
+@pytest.mark.usefixtures("live_data")
+def test_air_without_pm_columns_is_empty():
+    # live data exported before has_pm and pm25 existed
+    x, y = tile_of(*lonlat(1))
+    r = client.get(f"/api/air/{x}/{y}")
+    assert r.status_code == 200 and r.json() == EMPTY
 
 
 @pytest.mark.usefixtures("live_data")
@@ -169,7 +213,7 @@ def test_sample_has_trees():
 
 
 @pytest.mark.usefixtures("live_data")
-@pytest.mark.parametrize("layer", ["buildings", "danger", "trees", "shadows"])
+@pytest.mark.parametrize("layer", ["buildings", "danger", "trees", "air", "shadows"])
 def test_tile_outside_the_world_is_422(layer):
     query = "?time=2026-07-15T15:00" if layer == "shadows" else ""
     assert client.get(f"/api/{layer}/{10**400}/0{query}").status_code == 422
@@ -203,5 +247,6 @@ def test_missing_data_is_503(tmp_path, monkeypatch):
         assert client.get("/api/buildings/1536/12285").status_code == 503
         assert client.get("/api/danger/1536/12285").status_code == 503
         assert client.get("/api/trees/1536/12285").status_code == 503
+        assert client.get("/api/air/1536/12285").status_code == 503
     finally:
         shade.reset()

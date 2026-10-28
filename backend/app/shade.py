@@ -212,7 +212,9 @@ def get_data():
 
 
 def reset():
-    """Forget the chosen source, the loaded data and the cached tiles (tests)."""
+    """Forget the chosen source, the loaded data, the cached tiles and routes (tests)."""
+    from . import routing  # imported here: routing imports this module
+
     for cached in (
         source,
         get_data,
@@ -222,8 +224,11 @@ def reset():
         danger_tile,
         _tree_layer,
         trees_tile,
+        _air_layer,
+        air_tile,
     ):
         cached.cache_clear()
+    routing._cached_route.cache_clear()
 
 
 def _tile_box(x, y):
@@ -339,6 +344,37 @@ def trees_tile(x, y):
     return _collection(
         _feature({"crown_d": c, "height": h}, g)
         for g, c, h in zip(tile.geometry, tile.crown_d, tile.height)
+    )
+
+
+@_once
+def _air_layer():
+    """Bike streets where the ATRAI sensor bikes measured fine dust, in EPSG:4326."""
+    bike = get_data().bike
+    e = bike.edges
+    if "has_pm" not in e:  # live data exported before has_pm and pm25 existed
+        e = e.assign(has_pm=False, pm25=np.nan)
+    measured = e.has_pm.to_numpy(bool)
+    lines = bike.lonlat[measured]
+    return (
+        shapely.STRtree(lines),
+        lines,
+        e.crit_pm.to_numpy(float)[measured].round(2),
+        e.pm25.to_numpy(float)[measured].round(1),
+    )
+
+
+@lru_cache(maxsize=4096)
+def air_tile(x, y):
+    """GeoJSON FeatureCollection (text): measured streets clipped to tile (x, y), PM2.5 rank and µg/m³."""
+    tree, lines, rank, pm25 = _air_layer()
+    tile = _tile_box(x, y)
+    hits = tree.query(tile, predicate="intersects")
+    parts = shapely.intersection(lines[hits], tile)
+    return _collection(
+        _feature({"pm_rank": r, "pm25": v}, shapely.to_geojson(p))
+        for p, r, v in zip(parts, rank[hits], pm25[hits])
+        if shapely.length(p) > 0
     )
 
 

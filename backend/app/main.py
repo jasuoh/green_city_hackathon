@@ -1,5 +1,5 @@
 import os
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
-from . import directions, geocode, places, routing, shade
+from . import directions, geocode, places, routing, shade, weather
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
 REPO = Path(__file__).resolve().parents[2]
@@ -68,11 +68,12 @@ def route(
     """Fastest and cool & safe route by bike or on foot; shade is computed for the route area at `time`.
 
     Walking has no danger data: `danger` and `measured_share` are null and only `w_heat` counts.
+    Answers are cached per request, so revisiting a time on the slider is instant.
     """
     a, b, when = _lonlat(frm, "from"), _lonlat(to, "to"), _time(time)
+    _data()
     try:
-        return routing.route(
-            _data(),
+        return routing.cached_route(
             a,
             b,
             when,
@@ -116,6 +117,14 @@ def trees(x: TileX, y: TileY) -> Response:
     return Response(shade.trees_tile(x, y), media_type="application/geo+json")
 
 
+@app.get("/api/air/{x}/{y}")
+def air(x: TileX, y: TileY) -> Response:
+    """Fine dust (PM2.5) measured by the ATRAI sensor bikes in grid tile (x, y) of /api/shadows:
+    rank among measured streets and median µg/m³."""
+    _data()
+    return Response(shade.air_tile(x, y), media_type="application/geo+json")
+
+
 @app.get("/api/geocode")
 def search(q: str) -> list[dict]:
     """Places in Heilbronn for an address or place name (Nominatim, © OpenStreetMap contributors)."""
@@ -125,6 +134,25 @@ def search(q: str) -> list[dict]:
     try:
         return geocode.search(query)
     except geocode.GeocodeError as ex:
+        raise ApiError(502, str(ex)) from None
+
+
+@app.get("/api/weather")
+def weather_day(
+    day: Annotated[
+        date, Query(alias="date", description="local date, e.g. 2026-10-28")
+    ],
+) -> dict:
+    """Hourly weather for one day in Heilbronn: temperature, clouds, rain, sunshine, wind.
+
+    Past hours are measured, later hours forecast. Datenbasis: Deutscher Wetterdienst
+    (via Bright Sky). 404 if there is no data for the day, 502 if Bright Sky is down or slow.
+    """
+    try:
+        return weather.day(day.isoformat())
+    except weather.NoWeather as ex:
+        raise ApiError(404, str(ex)) from None
+    except weather.WeatherError as ex:
         raise ApiError(502, str(ex)) from None
 
 
@@ -146,13 +174,14 @@ class DirectionsRequest(BaseModel):
         min_length=2, max_length=5000, description="route as [[lon, lat], …]"
     )
     mode: Literal["bike", "walk"] = "bike"
+    language: Literal["de", "en"] = "de"
 
 
 @app.post("/api/directions")
 def turn_by_turn(req: DirectionsRequest) -> dict:
-    """German turn-by-turn instructions for a route (Valhalla, © OpenStreetMap contributors).
+    """German or English turn-by-turn instructions for a route (Valhalla, © OSM contributors).
 
-    Cached per route shape and mode; 502 if Valhalla is slow or down.
+    Cached per route shape, mode and language; 502 if Valhalla is slow or down.
     """
     # Checked here, not in the model: a 422 from pydantic echoes the input, and NaN in it
     # cannot be encoded as JSON. Comparisons with NaN are False, so NaN is rejected too.
@@ -160,7 +189,7 @@ def turn_by_turn(req: DirectionsRequest) -> dict:
         raise ApiError(422, "coords must be [lon, lat] points in Heilbronn")
     try:
         return {
-            "maneuvers": directions.instructions(req.coords, req.mode),
+            "maneuvers": directions.instructions(req.coords, req.mode, req.language),
             "source": directions.SOURCE,
         }
     except directions.DirectionsError as ex:

@@ -33,6 +33,7 @@ Services used at runtime (no downloaded data):
 |---|---|---|
 | Valhalla, FOSSGIS server <https://valhalla1.openstreetmap.de> | turn-by-turn instructions (`trace_route`, through the backend `/api/directions` with a cache) and a comparison route (`route`, directly from the prototype) | public demo server, fair use only; attribution "Valhalla / FOSSGIS"; not for production traffic |
 | OpenStreetMap tiles <https://tile.openstreetmap.org> | base map in the prototype | [tile usage policy](https://operations.osmfoundation.org/policies/tiles/); "© OpenStreetMap contributors" |
+| Bright Sky <https://api.brightsky.dev> (Deutscher Wetterdienst open data: station observations and the MOSMIX forecast) | hourly weather per day for Heilbronn (`/api/weather`, cached 30 min per day) | free, no key, fair use; data licence DWD (CC BY 4.0): "Datenbasis: Deutscher Wetterdienst" |
 
 ## Schema of the main outputs
 
