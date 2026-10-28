@@ -1,0 +1,15 @@
+/* The hover text of the air layer in the theme's colours (maplibre's popup is always white). */
+.air-popup .maplibregl-popup-content {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  box-shadow: none;
+  pointer-events: none; /* never catch the mouse: map hover and clicks stay with the map */
+}
+
+.air-popup .maplibregl-popup-tip {
+  display: none;
+}

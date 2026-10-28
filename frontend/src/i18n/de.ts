@@ -38,4 +38,8 @@ export const de = {
   layersLabel: "Grün in der Stadt",
   layerGreen: "Parks, Wiesen und Wald",
   layerTrees: "Bäume (echte Kronengröße)",
+  airLayer: "Feinstaub (PM2.5) zeigen",
+  airLegend:
+    "Relativ zu anderen gemessenen Straßen, von sauber (blaugrün) bis viel Staub (violett). Nur Straßen, die die Sensor-Räder gefahren sind.",
+  airValue: "Feinstaub PM2.5: {value} µg/m³ (gemessen von Sensor-Rädern)",
 };

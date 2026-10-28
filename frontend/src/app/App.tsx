@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer } from "react";
 import { t } from "../i18n";
+import { Air } from "../map/layers/Air";
 import { Buildings } from "../map/layers/Buildings";
 import { Danger } from "../map/layers/Danger";
 import { Green } from "../map/layers/Green";
@@ -9,6 +10,7 @@ import { MapView } from "../map/MapView";
 import { PlaceLabels } from "../map/PlaceLabels";
 import { Routes } from "../map/layers/Routes";
 import { START_VIEW } from "../map/style";
+import { AirToggle } from "./AirToggle";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { LayerToggles } from "./LayerToggles";
 import { AppContext, initialState, reducer } from "./state";
@@ -59,6 +61,7 @@ function App() {
         <Shadows visible={layers.shadows} theme={theme} time={when} />
         <Trees visible={layers.trees} theme={theme} />
         <Danger visible={layers.danger} theme={theme} />
+        <Air visible={layers.air} language={language} />
         <Buildings visible={layers.buildings} theme={theme} />
         <Routes
           route={state.route}
@@ -84,6 +87,7 @@ function App() {
         </header>
         <Planner />
         <LayerToggles />
+        <AirToggle />
       </aside>
     </AppContext>
   );

@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import {
+  AIR_COLORS,
+  airPaint,
   beforeIdFor,
   buildingsPaint,
   dangerPaint,
@@ -75,4 +77,31 @@ test("green and tree paint from the design system", () => {
   expect(t["circle-color"]).toBe("#3f8f4a");
   expect(t["circle-opacity"]).toBe(0.7);
   expect(t["circle-radius"][0]).toBe("interpolate");
+});
+
+test("the air layer goes above danger and below the buildings", () => {
+  expect(beforeIdFor("air", ["osm", "shadows", "danger", "buildings"])).toBe(
+    "buildings",
+  );
+  expect(beforeIdFor("danger", ["osm", "air"])).toBe("air");
+});
+
+test("air colours follow the PM2.5 rank and stay clear of danger and routes", () => {
+  const p = airPaint();
+  expect(p["line-color"]).toEqual([
+    "interpolate",
+    ["linear"],
+    ["get", "pm_rank"],
+    0,
+    "#4c9a8a",
+    0.5,
+    "#e3c35a",
+    1,
+    "#8e3b8e",
+  ]);
+  expect(p["line-width"]).toBe(4);
+  expect(p["line-opacity"]).toBe(0.8);
+  // danger red and the route colours of the design system
+  for (const taken of ["#d03b3b", "#0d366b", "#e8762b", "#f2b705"])
+    expect(Object.values(AIR_COLORS)).not.toContain(taken);
 });

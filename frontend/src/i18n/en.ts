@@ -40,4 +40,8 @@ export const en: Messages = {
   layersLabel: "Green in the city",
   layerGreen: "Parks, meadows and woods",
   layerTrees: "Trees (real crown size)",
+  airLayer: "Show fine dust (PM2.5)",
+  airLegend:
+    "Relative to other measured streets, from clean (teal) to most dust (purple). Only streets ridden by the sensor bikes.",
+  airValue: "Fine dust PM2.5: {value} µg/m³ (measured by sensor bikes)",
 };
