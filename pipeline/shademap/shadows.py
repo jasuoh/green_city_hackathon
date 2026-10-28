@@ -79,6 +79,29 @@ def tree_shadow_pieces(points, crown_d, height, elev, azim):
     return shapely.buffer(centers, np.asarray(crown_d, float) / 2.0, quad_segs=4)
 
 
+# Trunk width / crown diameter of the map's 3D tree model (frontend/public/models/tree.fbx)
+TRUNK_SHARE = 0.19
+
+
+def trunk_shadow_pieces(points, crown_d, height, elev, azim):
+    """Drawn on the map only (routing has the crowns): the trunk's shadow, from the tree away from
+    the sun to the centre of the crown's shadow (merged with it), as wide as the 3D model's trunk;
+    none where the crown's shadow covers it."""
+    ux, uy = shadow_vector(elev, azim)
+    k = np.hypot(ux, uy)
+    crown_d = np.asarray(crown_d, float)
+    length = 0.7 * np.asarray(height, float) * k
+    keep = length > crown_d / 2.0
+    if not keep.any():
+        return np.array([], dtype=object)
+    xy = shapely.get_coordinates(np.asarray(points)[keep])
+    dx, dy = ux / k, uy / k  # unit vector away from the sun
+    along = length[keep, None] * np.array([dx, dy])
+    across = (TRUNK_SHARE * crown_d[keep] / 2.0)[:, None] * np.array([dy, -dx])
+    rings = np.stack([xy + across, xy + along + across, xy + along - across, xy - across], axis=1)
+    return shapely.polygons(rings)
+
+
 def face_shadow_pieces(faces3d, ground_z, elev, azim):
     """LoD2: project every 3D face along the sun rays onto z = ground_z of its building.
 

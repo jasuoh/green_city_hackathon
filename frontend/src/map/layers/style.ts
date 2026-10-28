@@ -6,6 +6,7 @@ export const LAYER_ORDER = [
   "green",
   "shadows",
   "trees",
+  "tree-models",
   "danger",
   "air",
   "buildings",
@@ -29,6 +30,7 @@ export function beforeIdFor(
 export type DataColors = {
   greenArea: string;
   tree: string;
+  treeTrunk: string;
   shadow: string;
   danger: string;
   buildingLow: string;
@@ -61,6 +63,7 @@ export function readDataColors(theme: "light" | "dark"): DataColors {
   const v = readTokens(theme, [
     "green-area",
     "tree",
+    "tree-trunk",
     "shadow",
     "danger",
     "building-low",
@@ -69,6 +72,7 @@ export function readDataColors(theme: "light" | "dark"): DataColors {
   return {
     greenArea: v["green-area"],
     tree: v.tree,
+    treeTrunk: v["tree-trunk"],
     shadow: v.shadow,
     danger: v.danger,
     buildingLow: v["building-low"],

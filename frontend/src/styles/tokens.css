@@ -22,6 +22,7 @@
   --danger: #d03b3b;
   --green-area: #9ccf8f; /* used at opacity 0.45 */
   --tree: #3f8f4a; /* used at opacity 0.7 */
+  --tree-trunk: #8a7d6c; /* 3D trees */
   --building-low: #e4e2dc; /* 0 m */
   --building-high: #b9b6ae; /* 30 m and higher */
 
@@ -68,6 +69,7 @@
   --danger: #e25b5b;
   --green-area: #5f8f55;
   --tree: #6db177;
+  --tree-trunk: #8c8072;
   --building-low: #3a3936;
   --building-high: #5c5a55;
 
