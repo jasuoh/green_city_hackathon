@@ -42,8 +42,13 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
    GET /api/buildings/{x}/{y}         same grid; buildings whose centre lies in the tile, not clipped
        → GeoJSON FeatureCollection {height, min_height} in m; LoD2 as one polygon per roof face
    GET /api/danger/{x}/{y}            same grid; ATRAI danger spots (crit_danger >= 0.5), clipped
-       → GeoJSON FeatureCollection {crit_danger}; both: empty if none, 503 live data missing
+       → GeoJSON FeatureCollection {crit_danger}
+   GET /api/trees/{x}/{y}             same grid; trees (tree register + OSM) standing in the tile
+       → GeoJSON FeatureCollection of Points {crown_d, height} in m
+       buildings, danger, trees: empty if none, 503 live data missing, cached per tile
    GET /api/geocode?q=…               → [{label, lon, lat}], at most 5, Heilbronn only
+   GET /api/places?category=…        → [{id, name: {de, en}, category, lon, lat}], curated important places
+       (category: transport|city|education|park|culture|event, optional; 422 otherwise)
    POST /api/directions {coords: [[lon, lat], …] (2–5000 points in Heilbronn), mode: bike|walk,
                          language: de|en (default de)}
        → {maneuvers: [{instruction (in that language), length_m}], source}
