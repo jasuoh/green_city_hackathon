@@ -63,7 +63,8 @@ BIKE_CENTER_HIGHWAYS = {"cycleway", "path", "track", "pedestrian", "footway", "b
 BIKE_DEFAULT_OFFSET = 3.0  # m right of the centre line when width is missing
 NETWORKS = ("walk", "bike")
 
-# Walking demo
+# Walking
+WALK_SPEED = 5.0  # km/h, for walking times on request (export_live)
 DEMO_HOUR = 15
 SHADE_FACTOR = 2.0
 MAX_DETOUR = 0.25

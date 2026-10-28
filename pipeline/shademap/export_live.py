@@ -10,6 +10,10 @@ data/processed/live/
                        geometry (line), lonlat (the same line in EPSG:4326)
   bike_points.parquet  x, y, line: sample points of edges.sample_lines (right-hand side for bike)
   bike_lines.parquet   edge: row in bike_edges of each sample line
+  walk_edges.parquet   u, v, length, time_s, geometry, lonlat: one row per way segment, usable in
+                       both directions (the backend adds the reverse)
+  walk_points.parquet  x, y, line: sample points (centre line and both street sides)
+  walk_lines.parquet   edge: row in walk_edges of each sample line
 Geometries are WKB, EPSG:25832 unless noted.
 """
 
@@ -90,6 +94,39 @@ def main(out=C.OUT):
     xy = shapely.get_coordinates(pts)
     _write(pd.DataFrame({"x": xy[:, 0], "y": xy[:, 1], "line": line_id.astype(np.int32)}), live / "bike_points.parquet")
     _write(pd.DataFrame({"edge": edge_row.astype(np.int32)}), live / "bike_lines.parquet")
+    walk(area4326, out, live)
+
+
+def walk(area4326, out, live):
+    ed = ox.graph_to_gdfs(E.load_graph(area4326, "walk"), nodes=False).reset_index()
+    # the walk graph has every edge in both directions; keep one (the backend adds the reverse).
+    # Loops (u == v) are dropped: a shortest route never uses them.
+    ed = ed[ed.u < ed.v]
+    attrs = gpd.read_file(out / "edges_shade.gpkg", columns=["u", "v", "key", "highway"], ignore_geometry=True)
+    attrs["highway"] = attrs.highway.str.split(";")  # as for bike, see above
+    e = ed[["u", "v", "key", "length", "width", "geometry"]].merge(
+        attrs, on=["u", "v", "key"], how="left", validate="one_to_one"
+    )
+    if e.highway.isna().any():
+        raise SystemExit("edges_shade.gpkg does not match the walk graph: run run_all again")
+    length = e["length"].to_numpy(float)
+    _write(
+        pd.DataFrame(
+            {
+                "u": e.u,
+                "v": e.v,
+                "length": length.round(1),
+                "time_s": (length / (C.WALK_SPEED / 3.6)).round(1),
+                "geometry": shapely.to_wkb(e.geometry.values),
+                "lonlat": shapely.to_wkb(e.to_crs(4326).geometry.values),
+            }
+        ),
+        live / "walk_edges.parquet",
+    )
+    pts, line_id, edge_row = E.sample_lines(e, mode="walk")
+    xy = shapely.get_coordinates(pts)
+    _write(pd.DataFrame({"x": xy[:, 0], "y": xy[:, 1], "line": line_id.astype(np.int32)}), live / "walk_points.parquet")
+    _write(pd.DataFrame({"edge": edge_row.astype(np.int32)}), live / "walk_lines.parquet")
 
 
 if __name__ == "__main__":

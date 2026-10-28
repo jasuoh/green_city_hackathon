@@ -144,7 +144,7 @@ Size: S ≤ 1 h, M 1–3 h, L > 3 h (split before claiming).
 | 1 | Skeleton (Vite + FastAPI, `make`, CI) | lead | done (#3) |
 | 2 | Data bundle for the team and the deploy | data | open, decision first (see above); no issue yet |
 | 3 | API contract ADR | backend | done: [ADR 0002](decisions/0002-live-shade-and-api.md) |
-| 4 | `/api/route` for bike and walk | data + backend | bike done (#12); walk: export (no issue yet) + #9 |
+| 4 | `/api/route` for bike and walk | data + backend | bike done (#12); walk done (`mode=walk`, export in `export_live`) |
 | 5 | `/api/directions` Valhalla proxy | backend | #11 |
 | 6 | Map shell | frontend | done in `prototype/`; React only if #8 decides so (spec below) |
 | 7 | Design system | frontend | open; no issue yet |

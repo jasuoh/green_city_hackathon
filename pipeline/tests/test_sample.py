@@ -10,16 +10,21 @@ def wkb(geoms):
     return shapely.to_wkb(list(geoms))
 
 
-def write_live(path):
-    # edge 0 inside the box, edge 1 outside; edge 0 has two sample lines, edge 1 one
-    edges = [LineString([(10, 10), (50, 10)]), LineString([(500, 500), (540, 500)])]
+def write_network(path, net, edges):
+    # edge 0 has two sample lines, edge 1 one
     pd.DataFrame({"u": [1, 3], "v": [2, 4], "geometry": wkb(edges), "lonlat": wkb(edges)}).to_parquet(
-        path / "bike_edges.parquet"
+        path / f"{net}_edges.parquet"
     )
-    pd.DataFrame({"edge": [1, 0, 0]}).to_parquet(path / "bike_lines.parquet")
+    pd.DataFrame({"edge": [1, 0, 0]}).to_parquet(path / f"{net}_lines.parquet")
     pd.DataFrame({"x": [500, 10, 30, 20, 40], "y": [500, 10, 10, 12, 12], "line": [0, 1, 1, 2, 2]}).to_parquet(
-        path / "bike_points.parquet"
+        path / f"{net}_points.parquet"
     )
+
+
+def write_live(path):
+    # bike: edge 0 inside the box, edge 1 outside; walk: both inside
+    write_network(path, "bike", [LineString([(10, 10), (50, 10)]), LineString([(500, 500), (540, 500)])])
+    write_network(path, "walk", [LineString([(10, 10), (50, 10)]), LineString([(60, 60), (90, 60)])])
     # building 0 inside the margin (casts shadow into the box), building 1 far away
     blocks = [box(120, 0, 130, 10), box(800, 800, 810, 810)]
     pd.DataFrame({"geometry": wkb(blocks), "height": [10.0, 20.0], "min_h": [0.0, 0.0]}).to_parquet(
@@ -47,6 +52,10 @@ def test_clip_live_keeps_the_box_and_renumbers(tmp_path):
     assert pd.read_parquet(dst / "blocks.parquet").height.tolist() == [10.0]
     assert pd.read_parquet(dst / "faces.parquet").ground_z.tolist() == [150.0]
     assert pd.read_parquet(dst / "trees.parquet").height.tolist() == [8.0]
+    # the walk network is clipped on its own
+    assert pd.read_parquet(dst / "walk_edges.parquet").u.tolist() == [1, 3]
+    assert pd.read_parquet(dst / "walk_lines.parquet").edge.tolist() == [1, 0, 0]
+    assert len(pd.read_parquet(dst / "walk_points.parquet")) == 5
 
 
 def test_clip_live_keeps_edges_crossing_the_border_and_ignores_the_index(tmp_path):
@@ -75,7 +84,7 @@ def test_clip_live_stops_on_a_half_written_live_bundle(tmp_path):
     src = tmp_path / "src"
     src.mkdir()
     write_live(src)
-    (src / "bike_lines.parquet").unlink()  # export_live writes bike_lines last
-    with pytest.raises(SystemExit, match="bike_lines"):
+    (src / "walk_lines.parquet").unlink()  # export_live writes walk_lines last
+    with pytest.raises(SystemExit, match="walk_lines"):
         clip_live(src, tmp_path / "dst", box(0, 0, 100, 100))
     assert not (tmp_path / "dst").exists()

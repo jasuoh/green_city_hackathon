@@ -59,12 +59,16 @@ def route(
     to: str = Query(description="destination as lon,lat"),
     time: str = Query(description="local time, e.g. 2026-07-15T15:00"),
     season: Literal["summer", "winter"] = "summer",
+    mode: Literal["bike", "walk"] = "bike",
     w_heat: float = Query(1.0, ge=0, le=5),
     w_danger: float = Query(1.5, ge=0, le=5),
     w_pm: float = Query(0.5, ge=0, le=5),
     w_rough: float = Query(0.5, ge=0, le=5),
 ) -> dict:
-    """Fastest and cool & safe bike route; shade is computed for the route area at `time`."""
+    """Fastest and cool & safe route by bike or on foot; shade is computed for the route area at `time`.
+
+    Walking has no danger data: `danger` and `measured_share` are null and only `w_heat` counts.
+    """
     a, b, when = _lonlat(frm, "from"), _lonlat(to, "to"), _time(time)
     try:
         return routing.route(
@@ -74,9 +78,12 @@ def route(
             when,
             season,
             routing.Weights(w_heat, w_danger, w_pm, w_rough),
+            mode,
         )
+    except shade.DataMissing as ex:
+        raise ApiError(503, str(ex)) from None
     except routing.RoutingError as ex:
-        status = 404 if "no bike connection" in str(ex) else 422
+        status = 404 if isinstance(ex, routing.NoConnection) else 422
         raise ApiError(status, str(ex)) from None
 
 
