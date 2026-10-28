@@ -7,8 +7,9 @@ the backend share one implementation.
 import json
 import os
 import sys
+import threading
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, wraps
 from pathlib import Path
 
 import numpy as np
@@ -143,7 +144,21 @@ def source():
     return data_source()
 
 
-@lru_cache(maxsize=1)
+def _once(fn):
+    """lru_cache(maxsize=1) that builds once even when many requests hit a cold cache together."""
+    cached = lru_cache(maxsize=1)(fn)
+    lock = threading.Lock()
+
+    @wraps(fn)
+    def wrapper():
+        with lock:
+            return cached()
+
+    wrapper.cache_clear = cached.cache_clear
+    return wrapper
+
+
+@_once
 def get_data():
     return load(source()[1])
 
@@ -164,7 +179,7 @@ def _tile_box(x, y):
 DANGER_MIN = 0.5
 
 
-@lru_cache(maxsize=1)
+@_once
 def _layers():
     """Map layers in EPSG:4326: buildings grouped by the tile of their centre, danger lines."""
     data = get_data()

@@ -110,7 +110,7 @@ map.on('load', () => {
   map.addLayer({ id: 'shadow', type: 'fill', source: 'shadow', paint: { 'fill-color': css('--shadow'), 'fill-opacity': 0.42 } });
   map.addLayer({ id: 'danger', type: 'line', source: 'danger',
     paint: { 'line-color': css('--danger'), 'line-width': 4, 'line-opacity': 0.55 } });
-  map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', minzoom: 13,
+  map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', minzoom: 15,
     paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'height'], 0, '#e4e2dc', 30, '#b9b6ae'],
              'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['get', 'min_height'],
              'fill-extrusion-opacity': 0.82 } });
