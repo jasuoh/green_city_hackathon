@@ -29,24 +29,42 @@ function rains(
   );
 }
 
-/** The hour `time` (HH:MM) falls in, or null when the day has no data for it. */
+const hh = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
+/** The weather of the hour `time` (HH:MM) falls in, or null when the day has no data for it.
+ *
+ * Bright Sky gives cloud cover at each timestamp, but rain and its probability for the hour
+ * before it: the rain from 15:00 to 16:00 is in the "16:00" record.
+ */
 export function weatherAt(day: WeatherDay, time: string): Weather | null {
-  const hourOf = (h: WeatherHour) => Number(h.time.slice(0, 2));
   const at = Number(time.slice(0, 2));
-  const i = day.hours.findIndex((h) => hourOf(h) === at);
-  if (i < 0) return null;
-  const h = day.hours[i];
-  const soon = rains(h)
-    ? undefined
-    : day.hours
-        .slice(i + 1)
-        .find((n) => hourOf(n) <= at + RAIN_AHEAD_H && rains(n));
+  // first match by "HH:MM": the slider stays within 06:00–21:00, away from the 02:00 that
+  // repeats or is missing on the nights the clocks change
+  const record = (hour: number): WeatherHour | undefined =>
+    day.hours.find((h) => h.time === hh(hour));
+  const now = record(at);
+  if (!now) return null;
+  const next = record(at + 1);
+  const rain = {
+    precipitation_mm: next?.precipitation_mm ?? null,
+    precipitation_probability: next?.precipitation_probability ?? null,
+  };
+  let rainFrom: string | null = null;
+  if (!rains(rain)) {
+    // rain starting in one of the next RAIN_AHEAD_H hours (record one hour later)
+    for (let start = at + 1; start <= at + RAIN_AHEAD_H; start++) {
+      const r = record(start + 1);
+      if (r && rains(r)) {
+        rainFrom = hh(start);
+        break;
+      }
+    }
+  }
   return {
-    time: h.time,
-    cloud_cover: h.cloud_cover,
-    precipitation_mm: h.precipitation_mm,
-    precipitation_probability: h.precipitation_probability,
-    rain_from: soon?.time ?? null,
+    time: now.time,
+    cloud_cover: now.cloud_cover,
+    ...rain,
+    rain_from: rainFrom,
     source: day.source,
   };
 }

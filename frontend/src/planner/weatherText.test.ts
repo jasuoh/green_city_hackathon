@@ -113,20 +113,46 @@ test("weatherAt takes the hour the chosen time falls in", () => {
   expect(weatherAt(d, "09:30")).toBeNull();
 });
 
-test("weatherAt looks up to three hours ahead for rain", () => {
-  const rainAt = (t: string) =>
-    hour(t, { precipitation_mm: 1.2, precipitation_probability: 80 });
-  const d = day([
-    hour("15:00"),
+// Bright Sky: rain and its probability cover the hour *before* the timestamp
+const rainAt = (t: string) =>
+  hour(t, { precipitation_mm: 1.2, precipitation_probability: 80 });
+
+test("weatherAt reads the rain of the chosen hour from the next record", () => {
+  // dry 14–15 (record 15:00), rain 15–16 (record 16:00)
+  const d = day([hour("15:00", { cloud_cover: 30 }), rainAt("16:00")]);
+  const w = weatherAt(d, "15:45");
+  expect(w).toMatchObject({ time: "15:00", cloud_cover: 30, rain_from: null });
+  expect(weatherText(w!, "en")).toMatch(/^Rain expected/);
+  // rain that ended at 15:00 does not count for 15:xx
+  const ended = day([rainAt("15:00"), hour("16:00")]);
+  expect(weatherText(weatherAt(ended, "15:00")!, "en")).toBe(
+    "Sunny, 20% cloud",
+  );
+});
+
+test("weatherAt reports when the rain starts, up to three hours ahead", () => {
+  // rain from 17:00 to 18:00 is in the 18:00 record
+  const d = day([hour("15:00"), hour("16:00"), hour("17:00"), rainAt("18:00")]);
+  expect(weatherAt(d, "15:10")?.rain_from).toBe("17:00");
+  // already raining in the chosen hour: no "rain from"
+  expect(weatherAt(d, "17:00")?.rain_from).toBeNull();
+  // the boundary: rain starting exactly three hours after the chosen hour counts …
+  const at19 = day([
     hour("16:00"),
-    rainAt("17:00"),
-    rainAt("18:00"),
+    hour("17:00"),
+    hour("18:00"),
+    hour("19:00"),
     rainAt("20:00"),
   ]);
-  expect(weatherAt(d, "15:10")?.rain_from).toBe("17:00");
-  expect(weatherAt(d, "17:00")?.rain_from).toBeNull(); // it already rains
-  // 20:00 is more than three hours after 16:00, and 17:00 rains
-  expect(
-    weatherAt(day([hour("16:00"), rainAt("20:00")]), "16:00")?.rain_from,
-  ).toBeNull();
+  expect(weatherAt(at19, "16:59")?.rain_from).toBe("19:00");
+  // … rain starting four hours after it does not
+  const at20 = day([
+    hour("16:00"),
+    hour("17:00"),
+    hour("18:00"),
+    hour("19:00"),
+    hour("20:00"),
+    rainAt("21:00"),
+  ]);
+  expect(weatherAt(at20, "16:00")?.rain_from).toBeNull();
 });
