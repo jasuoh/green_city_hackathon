@@ -58,7 +58,12 @@ function App() {
       <MapView theme={theme}>
         <Green visible={layers.green} theme={theme} />
         <Shadows visible={layers.shadows} theme={theme} time={when} />
-        <Trees visible={layers.trees} theme={theme} />
+        <Trees
+          visible={layers.trees}
+          shadows={layers.shadows}
+          theme={theme}
+          time={when}
+        />
         <Danger visible={layers.danger} theme={theme} />
         <Air visible={layers.air} language={language} />
         <Buildings visible={layers.buildings} theme={theme} />

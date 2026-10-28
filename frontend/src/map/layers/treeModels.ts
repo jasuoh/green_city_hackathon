@@ -10,6 +10,10 @@ export const DEFAULT_CROWN_D = 5; // m
  */
 export const CROWN_BOTTOM = 0.4;
 
+const CROWN_CENTRE = 0.7; // × height, as in the pipeline's tree shadows
+/** The model's trunk is about 0.19 × its crown wide (public/models/tree.fbx, near the ground). */
+export const TRUNK_SHARE = 0.19;
+
 /** One tree in metres east and north of the layer's origin, turned by `turn` radians. */
 export type TreePlacement = {
   east: number;
@@ -63,4 +67,46 @@ export function treePlacements(
       turn: turnOf(lon, lat),
     };
   });
+}
+
+/**
+ * Drawn only (not part of the shade the router uses): the shadow of each trunk, from the trunk
+ * away from the sun to where the crown's shadow begins (crown centre at 0.7 × height, radius
+ * crown_d / 2), as wide as the model's trunk. None at night or when the crown's shadow covers it.
+ */
+export function trunkShadows(
+  fc: FeatureCollection,
+  sun: { elevation: number; azimuth: number },
+): FeatureCollection {
+  if (sun.elevation <= 0) return { type: "FeatureCollection", features: [] };
+  const perMetre = 1 / Math.tan((sun.elevation * Math.PI) / 180);
+  const a = (sun.azimuth * Math.PI) / 180;
+  const [ux, uy] = [-Math.sin(a), -Math.cos(a)]; // away from the sun, east and north
+  const features: Feature[] = [];
+  for (const f of points(fc)) {
+    const [lon, lat] = f.geometry.coordinates;
+    const crownD = size(f.properties?.crown_d, DEFAULT_CROWN_D);
+    const height = size(f.properties?.height, DEFAULT_HEIGHT);
+    const length = CROWN_CENTRE * height * perMetre - crownD / 2;
+    if (length <= 0) continue;
+    const half = (TRUNK_SHARE * crownD) / 2;
+    const dLat = 1 / metresPerDegreeLat;
+    const dLon = dLat / Math.cos((lat * Math.PI) / 180);
+    const at = (along: number, across: number) => [
+      lon + (ux * along + uy * across) * dLon,
+      lat + (uy * along - ux * across) * dLat,
+    ];
+    const ring = [
+      at(0, half),
+      at(length, half),
+      at(length, -half),
+      at(0, -half),
+    ];
+    features.push({
+      type: "Feature",
+      geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] },
+      properties: {},
+    });
+  }
+  return { type: "FeatureCollection", features };
 }
