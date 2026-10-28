@@ -4,7 +4,10 @@ import { initialState, reducer } from "./state";
 
 const TODAY = "2026-07-15";
 const bahnhof: Place = { label: "Hauptbahnhof", lon: 9.2073, lat: 49.1425 };
-const route = { sun: { elevation: 57, azimuth: 230 } } as RouteResponse;
+const route = {
+  time: `${TODAY}T15:00`,
+  sun: { elevation: 57, azimuth: 230 },
+} as RouteResponse;
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -66,6 +69,13 @@ test("a new time or date forgets the elevation of the older route", () => {
   expect(
     reducer(s, { type: "setDate", date: "2026-12-21" }).sunElevation,
   ).toBeNull();
+});
+
+test("an answer for an older time arriving late does not set the elevation", () => {
+  const s = reducer(initialState(TODAY), { type: "setTime", time: "22:30" });
+  const late = reducer(s, { type: "setRoute", route });
+  expect(late.route).toBe(route);
+  expect(late.sunElevation).toBeNull();
 });
 
 test("toggleLayer switches one layer only", () => {

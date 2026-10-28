@@ -94,11 +94,15 @@ export function reducer(state: AppState, action: Action): AppState {
           [action.layer]: !state.layers[action.layer],
         },
       };
+    // An answer for an older time can arrive late; its elevation is then not the chosen time's
     case "setRoute":
       return {
         ...state,
         route: action.route,
-        sunElevation: action.route?.sun.elevation ?? null,
+        sunElevation:
+          action.route?.time === `${state.date}T${state.time}`
+            ? action.route.sun.elevation
+            : null,
       };
   }
 }

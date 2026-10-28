@@ -2,11 +2,16 @@
    left, no shadow, sections separated by space. Tokens only. */
 
 .panel {
+  /* Room for MapLibre's zoom and compass at top right: 10 px margin + 29 px button + a gap */
+  --map-controls: 48px;
   position: absolute;
   top: var(--space-4);
   left: var(--space-4);
   z-index: 1;
-  width: min(var(--panel-width), calc(100% - 2 * var(--space-4)));
+  width: min(
+    var(--panel-width),
+    calc(100% - var(--space-4) - var(--map-controls))
+  );
   max-height: calc(100% - 2 * var(--space-4));
   overflow-y: auto;
   padding: var(--space-5);
