@@ -1,0 +1,119 @@
+// The one store of the app (docs/frontend-plan.md, "State"): planner, theme, language, layers.
+// A reducer plus a context; App provides it, everything else reads it with useApp().
+import { createContext, type Dispatch, useContext } from "react";
+import type {
+  Language,
+  Mode,
+  Place,
+  RouteResponse,
+  Season,
+} from "../api/types";
+import type { ThemeSetting } from "./theme";
+
+export type LayerId = "buildings" | "shadows" | "danger" | "trees" | "green";
+
+export type AppState = {
+  start: Place | null;
+  end: Place | null;
+  mode: Mode;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  season: Season;
+  theme: ThemeSetting;
+  language: Language;
+  layers: Record<LayerId, boolean>;
+  route: RouteResponse | null;
+  /** Sun elevation of the route answer, for the chosen date and time; null when unknown. */
+  sunElevation: number | null;
+};
+
+export type Action =
+  | { type: "setStart" | "setEnd"; place: Place | null }
+  | { type: "setMode"; mode: Mode }
+  | { type: "setTime"; time: string }
+  | { type: "setDate"; date: string }
+  | { type: "toggleWinter" }
+  | { type: "setTheme"; theme: ThemeSetting }
+  | { type: "setLanguage"; language: Language }
+  | { type: "toggleLayer"; layer: LayerId }
+  | { type: "setRoute"; route: RouteResponse | null };
+
+/** English if the browser asks for it, else German (the default). */
+const browserLanguage = (): Language =>
+  globalThis.navigator?.language?.toLowerCase().startsWith("en") ? "en" : "de";
+
+export function initialState(today: string): AppState {
+  return {
+    start: null,
+    end: null,
+    mode: "bike",
+    date: today,
+    time: "15:00",
+    season: "summer",
+    theme: "auto",
+    language: browserLanguage(),
+    layers: {
+      buildings: true,
+      shadows: true,
+      danger: true,
+      trees: true,
+      green: true,
+    },
+    route: null,
+    sunElevation: null,
+  };
+}
+
+export function reducer(state: AppState, action: Action): AppState {
+  switch (action.type) {
+    case "setStart":
+      return { ...state, start: action.place };
+    case "setEnd":
+      return { ...state, end: action.place };
+    case "setMode":
+      return { ...state, mode: action.mode };
+    // The route's elevation belongs to its time: a new time or date makes it unknown again
+    case "setTime":
+      return { ...state, time: action.time, sunElevation: null };
+    case "setDate":
+      return { ...state, date: action.date, sunElevation: null };
+    case "toggleWinter":
+      return {
+        ...state,
+        season: state.season === "summer" ? "winter" : "summer",
+      };
+    case "setTheme":
+      return { ...state, theme: action.theme };
+    case "setLanguage":
+      return { ...state, language: action.language };
+    case "toggleLayer":
+      return {
+        ...state,
+        layers: {
+          ...state.layers,
+          [action.layer]: !state.layers[action.layer],
+        },
+      };
+    // An answer for an older time can arrive late; its elevation is then not the chosen time's
+    case "setRoute":
+      return {
+        ...state,
+        route: action.route,
+        sunElevation:
+          action.route?.time === `${state.date}T${state.time}`
+            ? action.route.sun.elevation
+            : null,
+      };
+  }
+}
+
+export const AppContext = createContext<{
+  state: AppState;
+  dispatch: Dispatch<Action>;
+} | null>(null);
+
+export function useApp(): { state: AppState; dispatch: Dispatch<Action> } {
+  const app = useContext(AppContext);
+  if (!app) throw new Error("useApp outside AppContext");
+  return app;
+}

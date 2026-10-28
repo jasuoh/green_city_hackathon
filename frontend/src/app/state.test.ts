@@ -1,0 +1,95 @@
+import { afterEach, expect, test, vi } from "vitest";
+import type { Place, RouteResponse } from "../api/types";
+import { initialState, reducer } from "./state";
+
+const TODAY = "2026-07-15";
+const bahnhof: Place = { label: "Hauptbahnhof", lon: 9.2073, lat: 49.1425 };
+const route = {
+  time: `${TODAY}T15:00`,
+  sun: { elevation: 57, azimuth: 230 },
+} as RouteResponse;
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("the defaults of the shell", () => {
+  vi.stubGlobal("navigator", { language: "de-DE" });
+  expect(initialState(TODAY)).toEqual({
+    start: null,
+    end: null,
+    mode: "bike",
+    date: TODAY,
+    time: "15:00",
+    season: "summer",
+    theme: "auto",
+    language: "de",
+    layers: {
+      buildings: true,
+      shadows: true,
+      danger: true,
+      trees: true,
+      green: true,
+    },
+    route: null,
+    sunElevation: null,
+  });
+});
+
+test("an English browser starts in English, anything else in German", () => {
+  vi.stubGlobal("navigator", { language: "en-GB" });
+  expect(initialState(TODAY).language).toBe("en");
+  vi.stubGlobal("navigator", { language: "fr-FR" });
+  expect(initialState(TODAY).language).toBe("de");
+});
+
+test("setStart and setEnd store the place", () => {
+  const s = reducer(initialState(TODAY), { type: "setStart", place: bahnhof });
+  expect(s.start).toBe(bahnhof);
+  expect(s.end).toBeNull();
+  expect(reducer(s, { type: "setEnd", place: bahnhof }).end).toBe(bahnhof);
+});
+
+test("toggleWinter twice returns to summer", () => {
+  const once = reducer(initialState(TODAY), { type: "toggleWinter" });
+  expect(once.season).toBe("winter");
+  expect(reducer(once, { type: "toggleWinter" }).season).toBe("summer");
+});
+
+test("setRoute stores the sun elevation of the answer", () => {
+  const s = reducer(initialState(TODAY), { type: "setRoute", route });
+  expect(s.route).toBe(route);
+  expect(s.sunElevation).toBe(57);
+  expect(reducer(s, { type: "setRoute", route: null }).sunElevation).toBeNull();
+});
+
+test("a new time or date forgets the elevation of the older route", () => {
+  const s = reducer(initialState(TODAY), { type: "setRoute", route });
+  const later = reducer(s, { type: "setTime", time: "22:30" });
+  expect(later.time).toBe("22:30");
+  expect(later.sunElevation).toBeNull();
+  expect(
+    reducer(s, { type: "setDate", date: "2026-12-21" }).sunElevation,
+  ).toBeNull();
+});
+
+test("an answer for an older time arriving late does not set the elevation", () => {
+  const s = reducer(initialState(TODAY), { type: "setTime", time: "22:30" });
+  const late = reducer(s, { type: "setRoute", route });
+  expect(late.route).toBe(route);
+  expect(late.sunElevation).toBeNull();
+});
+
+test("toggleLayer switches one layer only", () => {
+  const s = reducer(initialState(TODAY), {
+    type: "toggleLayer",
+    layer: "danger",
+  });
+  expect(s.layers.danger).toBe(false);
+  expect(s.layers.buildings).toBe(true);
+});
+
+test("mode, theme and language", () => {
+  let s = reducer(initialState(TODAY), { type: "setMode", mode: "walk" });
+  s = reducer(s, { type: "setTheme", theme: "dark" });
+  s = reducer(s, { type: "setLanguage", language: "en" });
+  expect([s.mode, s.theme, s.language]).toEqual(["walk", "dark", "en"]);
+});
