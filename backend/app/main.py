@@ -6,9 +6,10 @@ from typing import Literal
 from fastapi import FastAPI, Query
 from fastapi import HTTPException as ApiError
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
-from . import geocode, routing, shade
+from . import directions, geocode, routing, shade
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
 REPO = Path(__file__).resolve().parents[2]
@@ -87,6 +88,36 @@ def search(q: str) -> list[dict]:
     try:
         return geocode.search(query)
     except geocode.GeocodeError as ex:
+        raise ApiError(502, str(ex)) from None
+
+
+# Stadtkreis Heilbronn, the view box of the address search
+_W, _N, _E, _S = (float(v) for v in geocode.VIEWBOX.split(","))
+
+
+class DirectionsRequest(BaseModel):
+    coords: list[tuple[float, float]] = Field(
+        min_length=2, max_length=5000, description="route as [[lon, lat], …]"
+    )
+    mode: Literal["bike", "walk"] = "bike"
+
+
+@app.post("/api/directions")
+def turn_by_turn(req: DirectionsRequest) -> dict:
+    """German turn-by-turn instructions for a route (Valhalla, © OpenStreetMap contributors).
+
+    Cached per route shape and mode; 502 if Valhalla is slow or down.
+    """
+    # Checked here, not in the model: a 422 from pydantic echoes the input, and NaN in it
+    # cannot be encoded as JSON. Comparisons with NaN are False, so NaN is rejected too.
+    if not all(_W <= lon <= _E and _S <= lat <= _N for lon, lat in req.coords):
+        raise ApiError(422, "coords must be [lon, lat] points in Heilbronn")
+    try:
+        return {
+            "maneuvers": directions.instructions(req.coords, req.mode),
+            "source": directions.SOURCE,
+        }
+    except directions.DirectionsError as ex:
         raise ApiError(502, str(ex)) from None
 
 
