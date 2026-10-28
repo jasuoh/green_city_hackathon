@@ -6,6 +6,7 @@ data/processed/live/
   faces.parquet        LoD2 faces: geometry (3D polygon), ground_z
   blocks.parquet       buildings without LoD2: geometry (footprint), height, min_h
   trees.parquet        geometry (point), crown_d, height
+  green.parquet        geometry (polygon), kind: park, meadow, wood or garden (shademap.green)
   bike_edges.parquet   u, v, length, time_s, crit_danger, crit_pm, crit_rough, has_danger,
                        has_pm, pm25 (median µg/m³, NaN if not measured),
                        geometry (line), lonlat (the same line in EPSG:4326)
@@ -25,7 +26,7 @@ import pandas as pd
 import shapely
 
 from . import config as C
-from . import download, lod2
+from . import download, green, lod2
 from . import edges as E
 from .bike import DEFAULT_SPEED
 
@@ -63,6 +64,8 @@ def main(out=C.OUT):
         pd.DataFrame({"geometry": shapely.to_wkb(tr.geometry.values), "crown_d": tr.crown_d, "height": tr.height}),
         live / "trees.parquet",
     )
+    gr = green.areas(C.PBF_PATH, area)
+    _write(pd.DataFrame({"geometry": shapely.to_wkb(gr.geometry.values), "kind": gr.kind}), live / "green.parquet")
 
     # The graph again (as in run_all), because the sample points need the street width.
     area4326 = gpd.GeoSeries([area], crs=C.CRS).to_crs(4326).iloc[0]
