@@ -27,10 +27,10 @@ test("rain at the chosen time", () => {
 
 test("rain later", () => {
   const w = { ...dry, rain_from: "18:00" };
-  expect(weatherText(w, "de")).toBe("Regen ab 18:00");
-  expect(weatherText(w, "en")).toBe("Rain from 6:00 PM");
+  expect(weatherText(w, "de")).toBe("Regen ab 18:00 Uhr");
+  expect(weatherText(w, "en")).toBe("Rain from 6:00 pm");
   expect(weatherText({ ...dry, rain_from: "00:00" }, "en")).toBe(
-    "Rain from 12:00 AM",
+    "Rain from 12:00 am",
   );
 });
 

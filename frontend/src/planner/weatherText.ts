@@ -1,6 +1,7 @@
 // The weather line: one sentence on what the weather means for shade at the chosen time.
 import type { Language, WeatherDay, WeatherHour } from "../api/types";
 import { t } from "../i18n";
+import { clockText } from "./timeSlots";
 
 /** The weather at the chosen time, with the start of rain coming soon (if any). */
 export type Weather = {
@@ -50,13 +51,6 @@ export function weatherAt(day: WeatherDay, time: string): Weather | null {
   };
 }
 
-/** "18:00" in German, "6:00 PM" in English. */
-function clock(time: string, lang: Language): string {
-  if (lang === "de") return time;
-  const [h, m] = time.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
-
 /** The line's text; null when there is nothing to say (no cloud or rain data). */
 export function weatherText(
   w: Weather,
@@ -67,7 +61,7 @@ export function weatherText(
   if (w.rain_from) {
     return t(lang, "weatherRainFrom").replace(
       "{time}",
-      clock(w.rain_from, lang),
+      clockText(w.rain_from, lang),
     );
   }
   if (w.cloud_cover === null) return null;
