@@ -1,8 +1,8 @@
 # 0003 – React web app for the demo, prototype as fallback
 
 - **Date:** 2026-10-28
-- **Status:** proposed
-- **Deciders:** hackathon team (to confirm)
+- **Status:** accepted
+- **Deciders:** jasuoh (lead) for the hackathon team
 
 ## Context
 

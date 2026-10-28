@@ -5,7 +5,7 @@ climate adaptation). Feature freeze Wednesday 2026-10-28 evening, pitch Thursday
 Issues are the task list; this file explains the plan, who works where and in which order.
 
 **Update 2026-10-28:** the React web app until the deadline (two frontend, two backend) is planned in
-[`frontend-plan.md`](frontend-plan.md) ([ADR 0003](decisions/0003-react-frontend.md), proposed).
+[`frontend-plan.md`](frontend-plan.md) ([ADR 0003](decisions/0003-react-frontend.md), accepted).
 
 ## In short
 
