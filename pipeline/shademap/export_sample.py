@@ -49,6 +49,8 @@ def clip_live(src, dst, box, margin=SHADOW_MARGIN):
         df[_hits(df, near)].to_parquet(dst / f"{name}.parquet", index=False)
     for net in NETWORKS:
         _clip_network(src, dst, box, net)
+    if (src / "green.parquet").exists():  # optional: live bundles from before green areas lack it
+        _clip_green(src, dst, box)
     for f in sorted(dst.glob("*.parquet")):
         size = f.stat().st_size
         print(f"  data/sample/live/{f.name}: {size / 1e3:.0f} kB")
@@ -74,6 +76,16 @@ def _clip_network(src, dst, box, net):
         dst / f"{net}_lines.parquet", index=False
     )
     points.to_parquet(dst / f"{net}_points.parquet", index=False)
+
+
+def _clip_green(src, dst, box):
+    """Green areas cut to `box` (a wood can be far larger than the sample)."""
+    g = pd.read_parquet(src / "green.parquet")
+    geom = shapely.intersection(shapely.from_wkb(g.geometry.to_numpy()), box)
+    keep = shapely.area(geom) > 0
+    pd.DataFrame({"geometry": shapely.to_wkb(geom[keep]), "kind": g.kind.to_numpy()[keep]}).to_parquet(
+        dst / "green.parquet", index=False
+    )
 
 
 def _write(gdf, name):
