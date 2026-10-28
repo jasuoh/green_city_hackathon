@@ -47,6 +47,8 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
        → GeoJSON FeatureCollection of Points {crown_d, height} in m
        buildings, danger, trees: empty if none, 503 live data missing, cached per tile
    GET /api/geocode?q=…               → [{label, lon, lat}], at most 5, Heilbronn only
+   GET /api/places?category=…        → [{id, name: {de, en}, category, lon, lat}], curated important places
+       (category: transport|city|education|park|culture|event, optional; 422 otherwise)
    POST /api/directions {coords: [[lon, lat], …] (2–5000 points in Heilbronn), mode: bike|walk}
        → {maneuvers: [{instruction (German), length_m}], source}
        422 bad input, 502 Valhalla down, slow (5 s timeout per network step) or no match;
