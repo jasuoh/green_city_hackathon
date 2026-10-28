@@ -49,10 +49,11 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
    GET /api/geocode?q=…               → [{label, lon, lat}], at most 5, Heilbronn only
    GET /api/places?category=…        → [{id, name: {de, en}, category, lon, lat}], curated important places
        (category: transport|city|education|park|culture|event, optional; 422 otherwise)
-   POST /api/directions {coords: [[lon, lat], …] (2–5000 points in Heilbronn), mode: bike|walk}
-       → {maneuvers: [{instruction (German), length_m}], source}
+   POST /api/directions {coords: [[lon, lat], …] (2–5000 points in Heilbronn), mode: bike|walk,
+                         language: de|en (default de)}
+       → {maneuvers: [{instruction (in that language), length_m}], source}
        422 bad input, 502 Valhalla down, slow (5 s timeout per network step) or no match;
-       cached per shape and mode
+       cached per shape, mode and language
    ```
 
    The route may only use edges in the box around start and destination (margin
