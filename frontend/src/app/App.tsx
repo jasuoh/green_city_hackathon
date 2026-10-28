@@ -78,7 +78,7 @@ function App() {
 
   return (
     <AppContext value={app}>
-      <MapView theme={theme}>
+      <MapView theme={theme} language={language}>
         <Green visible={layers.green} theme={theme} />
         <Shadows visible={layers.shadows} theme={theme} time={when} />
         <Trees visible={layers.trees} theme={theme} />

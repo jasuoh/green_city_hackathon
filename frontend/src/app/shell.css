@@ -2,8 +2,8 @@
    left, no shadow, sections separated by space. Tokens only. */
 
 .panel {
-  /* Room for MapLibre's zoom and compass at top right: 10 px margin + 29 px button + a gap */
-  --map-controls: 48px;
+  /* Room for 44 px map controls, their 10 px margin, and a gap. */
+  --map-controls: calc(var(--touch) + var(--space-5));
   position: absolute;
   top: var(--space-4);
   left: var(--space-4);
@@ -12,7 +12,11 @@
     var(--panel-width),
     calc(100% - var(--space-4) - var(--map-controls))
   );
-  max-height: calc(100% - 2 * var(--space-4));
+  /* Leave the bottom attribution control clear, including when its text is expanded. */
+  max-height: calc(
+    100% - 2 * var(--space-4) - var(--map-attribution-height, var(--touch)) -
+      10px
+  );
   overflow-y: auto;
   padding: var(--space-5);
   border-radius: var(--radius);
