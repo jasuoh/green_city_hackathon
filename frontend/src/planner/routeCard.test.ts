@@ -1,0 +1,122 @@
+import { expect, test } from "vitest";
+import type { RouteResponse, RouteVariant } from "../api/types";
+import { cardModel } from "./routeCard";
+
+const variant = (
+  length_m: number,
+  time_s: number,
+  shade: number,
+  danger: number | null = 0.47,
+): RouteVariant => ({
+  geojson: { type: "FeatureCollection", features: [] },
+  length_m,
+  time_s,
+  shade,
+  danger,
+  measured_share: danger === null ? null : 0.49,
+});
+
+const route = (over: Partial<RouteResponse> = {}): RouteResponse => ({
+  time: "2026-07-15T15:00",
+  mode: "walk",
+  season: "summer",
+  sun: { elevation: 57, azimuth: 221 },
+  fastest: variant(2800, 2016, 0.32, null),
+  cool_safe: variant(2940, 2118, 0.56, null),
+  ...over,
+});
+
+test("finding: extra minutes for more shade, in both languages", () => {
+  expect(cardModel(route(), "de").finding).toBe(
+    "+2 min für 24 Prozentpunkte mehr Schatten",
+  );
+  expect(cardModel(route(), "en").finding).toBe(
+    "+2 min for 24 points more shade",
+  );
+});
+
+test("rows for both routes; danger is a dash on foot", () => {
+  const m = cardModel(route(), "de");
+  expect(m.rows).toEqual([
+    {
+      key: "fastest",
+      label: "Schnellste",
+      distance: "2,8 km",
+      duration: "34 min",
+      shade: "32 %",
+      danger: "–",
+    },
+    {
+      key: "cool_safe",
+      label: "Kühl & sicher",
+      distance: "2,9 km",
+      duration: "35 min",
+      shade: "56 %",
+      danger: "–",
+    },
+  ]);
+  const bike = cardModel(
+    route({
+      mode: "bike",
+      fastest: variant(3070, 774, 0.4, 0.488),
+      cool_safe: variant(2983, 816, 0.46, 0.462),
+    }),
+    "en",
+  );
+  expect(bike.rows.map((r) => r.danger)).toEqual(["0.49", "0.46"]);
+});
+
+test("a faster cool route says so", () => {
+  const m = cardModel(
+    route({
+      fastest: variant(3070, 774, 0.4),
+      cool_safe: variant(2983, 714, 0.46),
+    }),
+    "de",
+  );
+  expect(m.finding).toBe("1 min schneller und 6 Prozentpunkte mehr Schatten");
+});
+
+test("same time: no plus-zero minutes", () => {
+  const same = route({
+    fastest: variant(3400, 840, 0.64),
+    cool_safe: variant(3300, 830, 0.69),
+  });
+  expect(cardModel(same, "de").finding).toBe(
+    "Gleich schnell und 5 Prozentpunkte mehr Schatten",
+  );
+  expect(cardModel(same, "en").finding).toBe(
+    "Just as fast and 5 points more shade",
+  );
+});
+
+test("no gain: the fastest route is already the shadiest", () => {
+  const m = cardModel(
+    route({
+      fastest: variant(2800, 2016, 0.5),
+      cool_safe: variant(2800, 2016, 0.5),
+    }),
+    "en",
+  );
+  expect(m.finding).toBe("The fastest route is already the shadiest");
+});
+
+test("winter looks for sun", () => {
+  const m = cardModel(
+    route({
+      season: "winter",
+      fastest: variant(2800, 2016, 0.6),
+      cool_safe: variant(2900, 2076, 0.35),
+    }),
+    "de",
+  );
+  expect(m.finding).toBe("+1 min für 25 Prozentpunkte mehr Sonne");
+});
+
+test("test_night_message: below the horizon everything is in shade", () => {
+  const m = cardModel(route({ sun: { elevation: -5, azimuth: 300 } }), "de");
+  expect(m.finding).toBe("Nachts liegt alles im Schatten");
+  expect(
+    cardModel(route({ sun: { elevation: -5, azimuth: 300 } }), "en").finding,
+  ).toBe("At night everything is in shade");
+});

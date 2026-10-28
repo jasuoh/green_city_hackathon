@@ -5,6 +5,7 @@ import { useApp } from "../app/state";
 import { t } from "../i18n";
 import { ModeSwitch } from "./ModeSwitch";
 import { PlaceSearch } from "./PlaceSearch";
+import { RouteCard } from "./RouteCard";
 import { useRoute } from "./useRoute";
 import { WinterToggle } from "./WinterToggle";
 import "./planner.css";
@@ -35,6 +36,7 @@ export function Planner() {
         {route.state === "ready" && t(lang, "routeReady")}
         {route.state === "error" && t(lang, "routeFailed")}
       </p>
+      {route.state === "ready" && <RouteCard />}
     </section>
   );
 }
