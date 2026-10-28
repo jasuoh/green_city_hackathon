@@ -1,8 +1,10 @@
 /* Design tokens of Cool & Safe Routes (design-system/cool-safe-routes/MASTER.md).
-   Light on :root, dark on [data-theme="dark"]; the app sets data-theme (app/theme.ts).
+   Light on :root (and on any element with data-theme="light"), dark on [data-theme="dark"];
+   the app sets data-theme (app/theme.ts).
    Components use only these variables, never raw colours. */
 
-:root {
+:root,
+[data-theme="light"] {
   /* Interface: calm, the map carries the colour */
   --ground: #f4f3f0; /* behind everything, page and empty map */
   --surface: #ffffff; /* panel, cards */

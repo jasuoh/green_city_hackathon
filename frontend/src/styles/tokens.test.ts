@@ -59,7 +59,7 @@ const NAMES = [
 ];
 
 for (const [theme, selector] of [
-  ["light", ":root"],
+  ["light", '[data-theme="light"]'],
   ["dark", '[data-theme="dark"]'],
 ] as const) {
   test(`${theme}: every token is defined`, () => {
