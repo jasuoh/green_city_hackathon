@@ -35,6 +35,9 @@ export const de = {
   routeLoading: "Berechne Schatten und Route …",
   routeReady: "Route berechnet",
   routeFailed: "Keine Route gefunden. Bitte einen anderen Punkt wählen.",
+  layersLabel: "Grün in der Stadt",
+  layerGreen: "Parks, Wiesen und Wald",
+  layerTrees: "Bäume (echte Kronengröße)",
   airLayer: "Feinstaub (PM2.5) zeigen",
   airLegend:
     "Relativ zu anderen gemessenen Straßen, von sauber (blaugrün) bis viel Staub (violett). Nur Straßen, die die Sensor-Räder gefahren sind.",

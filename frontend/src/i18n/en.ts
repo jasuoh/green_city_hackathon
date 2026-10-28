@@ -37,6 +37,9 @@ export const en: Messages = {
   routeLoading: "Computing shade and route …",
   routeReady: "Route ready",
   routeFailed: "No route found. Please choose another point.",
+  layersLabel: "Green in the city",
+  layerGreen: "Parks, meadows and woods",
+  layerTrees: "Trees (real crown size)",
   airLayer: "Show fine dust (PM2.5)",
   airLegend:
     "Relative to other measured streets, from clean (teal) to most dust (purple). Only streets ridden by the sensor bikes.",
