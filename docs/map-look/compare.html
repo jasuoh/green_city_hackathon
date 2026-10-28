@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
+<script src="https://unpkg.com/@protomaps/basemaps@5.7.0/dist/basemaps.js"></script>
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  #label { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 6px 10px; border-radius: 6px;
+           font: 600 15px system-ui, sans-serif; background: rgba(255,255,255,.92); color: #1d1d1b; }
+</style>
+</head>
+<body>
+<div id="label"></div>
+<div id="map"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const opt = q.get("opt"), theme = q.get("theme") || "light", zoom = +(q.get("z") || 14.6);
+const center = q.get("c") ? q.get("c").split(",").map(Number) : [9.2250, 49.1430];
+const dark = theme === "dark";
+// design tokens (frontend/src/styles/tokens.css)
+const T = dark
+  ? { ground: "#121211", surface: "#1c1c1a", line: "#34332f", muted: "#a8a69f", ink: "#eceae5",
+      cool: "#6fa0f0", fast: "#f08c45", green: "#5f8f55", water: "#2f6476" }
+  : { ground: "#f4f3f0", surface: "#ffffff", line: "#e3e1dc", muted: "#5f5e59", ink: "#1d1d1b",
+      cool: "#0d366b", fast: "#e8762b", green: "#9ccf8f", water: "#8cc4d8" };
+
+const OFM = (name) => `https://tiles.openfreemap.org/styles/${name}`;
+const raster = (tiles, paint = {}, attribution = "© OpenStreetMap") => ({
+  version: 8,
+  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  sources: { base: { type: "raster", tiles, tileSize: 256, maxzoom: 19, attribution } },
+  layers: [{ id: "base", type: "raster", source: "base", paint }],
+});
+
+async function ownMinimal() {
+  // OpenFreeMap Positron, stripped and recoloured with our tokens
+  const s = await (await fetch(OFM(dark ? "dark" : "positron"))).json();
+  const drop = /poi|housenumber|aeroway|ferry|transit|bridge_rail|tunnel_rail|park_outline|building-top|highway-shield|road_shield|oneway/i;
+  s.layers = s.layers.filter((l) => !drop.test(l.id));
+  for (const l of s.layers) {
+    const p = (l.paint ||= {});
+    if (l.type === "background") p["background-color"] = T.ground;
+    if (/water/.test(l.id) && l.type === "fill") p["fill-color"] = T.water;
+    if (/park|landcover|landuse/.test(l.id) && l.type === "fill") p["fill-opacity"] = 0.0; // our green layer instead
+    if (/building/.test(l.id) && l.type === "fill") { p["fill-color"] = dark ? "#262624" : "#e9e7e2"; p["fill-outline-color"] = T.line; }
+    if (l.type === "line" && /highway|road|street|tunnel|bridge/.test(l.id)) {
+      p["line-color"] = /casing/.test(l.id) ? T.line : (dark ? "#3a3936" : T.surface);
+    }
+    if (l.type === "symbol" && (l.layout || {})["text-field"]) {
+      p["text-color"] = T.muted; p["text-halo-color"] = T.ground; p["text-halo-width"] = 1.2;
+    }
+  }
+  return s;
+}
+
+function protomaps(flavor) {
+  const protocol = new pmtiles.Protocol();
+  maplibregl.addProtocol("pmtiles", protocol.tile);
+  return {
+    version: 8,
+    glyphs: "https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf",
+    sprite: `https://protomaps.github.io/basemaps-assets/sprites/v4/${flavor}`,
+    sources: { protomaps: { type: "vector", url: "pmtiles://https://build.protomaps.com/20261027.pmtiles",
+                            attribution: "Protomaps © OpenStreetMap" } },
+    layers: basemaps.layers("protomaps", basemaps.namedFlavor(flavor), { lang: "de" }),
+  };
+}
+
+const OPTIONS = {
+  "osm-grey": ["Heute: OSM-Raster, grau", () => raster(["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+    { "raster-saturation": -1, "raster-brightness-min": 0.15, "raster-contrast": -0.15, "raster-brightness-max": dark ? 0.35 : 1 })],
+  "carto": ["CARTO Positron / Dark Matter (Raster)", () => raster(
+    [`https://basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}.png`], {}, "© OpenStreetMap © CARTO")],
+  "carto-nolabels": ["CARTO ohne Beschriftung (Raster)", () => raster(
+    [`https://basemaps.cartocdn.com/${dark ? "dark_nolabels" : "light_nolabels"}/{z}/{x}/{y}.png`], {}, "© OpenStreetMap © CARTO")],
+  "ofm-positron": ["OpenFreeMap Positron / Dark (Vektor)", () => OFM(dark ? "dark" : "positron")],
+  "ofm-bright": ["OpenFreeMap Bright (Vektor, bunt)", () => OFM("bright")],
+  "ofm-liberty": ["OpenFreeMap Liberty (Vektor, 3D-Gebäude)", () => OFM("liberty")],
+  "protomaps": ["Protomaps light / dark (Vektor, PMTiles)", () => protomaps(dark ? "dark" : "light")],
+  "protomaps-grey": ["Protomaps grayscale / black (Vektor)", () => protomaps(dark ? "black" : "grayscale")],
+  "own": ["Eigener Minimal-Stil (Positron, unsere Farben)", ownMinimal],
+};
+
+(async () => {
+  const [title, make] = OPTIONS[opt];
+  document.getElementById("label").textContent = `${title} · ${dark ? "dunkel" : "hell"}`;
+  const map = new maplibregl.Map({ container: "map", style: await make(), center, zoom, pitch: +(q.get("pitch") || 0),
+                                   attributionControl: { compact: false }, fadeDuration: 0 });
+  map.on("load", async () => {
+    const [green, route] = await Promise.all([fetch("green.json").then((r) => r.json()), fetch("route.json").then((r) => r.json())]);
+    if (q.get("overlay") !== "0") {
+      map.addSource("green", { type: "geojson", data: green });
+      map.addLayer({ id: "green", type: "fill", source: "green", paint: {
+        "fill-color": ["match", ["get", "kind"], "water", T.water, T.green],
+        "fill-opacity": ["match", ["get", "kind"], "water", 0.8, 0.45] } });
+      for (const [k, color, w] of [["fastest", T.fast, 4], ["cool_safe", T.cool, 5.5]]) {
+        map.addSource(k, { type: "geojson", data: route[k].geojson });
+        const layout = { "line-cap": "round", "line-join": "round" };
+        map.addLayer({ id: k + "-casing", type: "line", source: k, layout, paint: { "line-color": T.surface, "line-width": w + 3 } });
+        map.addLayer({ id: k, type: "line", source: k, layout, paint: { "line-color": color, "line-width": w } });
+      }
+    }
+    map.once("idle", () => { document.body.dataset.ready = "1"; });
+  });
+  map.on("error", (e) => console.log("maperror", e.error && e.error.message));
+})();
+</script>
+</body>
+</html>
