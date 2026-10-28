@@ -13,15 +13,17 @@ type Options = {
   minZoom: number; // below it the source is empty
   max: number; // at most this many tiles, nearest to the centre first
   time?: string; // shadows only
+  prefetch?: readonly string[]; // times whose tiles load into the cache after `time`'s are shown
 };
 
 /**
  * Keeps the GeoJSON source `sourceId` filled with the visible tiles of `layer`: on every map move
- * and when `time` changes. Tiles are cached per time; a newer load aborts the older one.
+ * and when `time` changes. Tiles are cached per time; a newer load aborts the older one, and with
+ * it the prefetch of the `prefetch` times.
  */
 export function useTileLayer(
   layer: TileLayer,
-  { sourceId, minZoom, max, time }: Options,
+  { sourceId, minZoom, max, time, prefetch }: Options,
 ): void {
   const map = useMap();
   const load = useMemo(
@@ -51,9 +53,13 @@ export function useTileLayer(
         [c.lng, c.lat],
         max,
       );
-      controller = new AbortController();
-      load(tiles, time, controller.signal)
-        .then((fc) => source.setData(fc))
+      const { signal } = (controller = new AbortController());
+      load(tiles, time, signal)
+        .then((fc) => {
+          source.setData(fc);
+          for (const t of prefetch ?? [])
+            load(tiles, t, signal).catch(() => {}); // only warms the cache
+        })
         .catch((e: unknown) => {
           if ((e as Error).name !== "AbortError")
             console.warn(`${layer} tiles:`, e);
@@ -66,5 +72,5 @@ export function useTileLayer(
       map.off("moveend", update);
       controller?.abort();
     };
-  }, [map, load, layer, sourceId, minZoom, max, time]);
+  }, [map, load, layer, sourceId, minZoom, max, time, prefetch]);
 }

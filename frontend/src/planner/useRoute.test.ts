@@ -19,7 +19,8 @@ test("builds time from date and time and carries mode and season", () => {
     end: park,
     mode: "walk",
     season: "winter",
-    time: "17:30",
+    time: "17:45", // the slider while dragging; the route uses the released time
+    routeTime: "17:30",
   });
   expect(q).toEqual({
     from: [9.2073, 49.1425],
