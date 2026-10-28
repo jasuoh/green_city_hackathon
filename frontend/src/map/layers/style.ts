@@ -6,6 +6,8 @@ export const LAYER_ORDER = [
   "green",
   "shadows",
   "trees",
+  "tree-trunks",
+  "tree-crowns",
   "danger",
   "air",
   "buildings",
@@ -29,6 +31,7 @@ export function beforeIdFor(
 export type DataColors = {
   greenArea: string;
   tree: string;
+  treeTrunk: string;
   shadow: string;
   danger: string;
   buildingLow: string;
@@ -61,6 +64,7 @@ export function readDataColors(theme: "light" | "dark"): DataColors {
   const v = readTokens(theme, [
     "green-area",
     "tree",
+    "tree-trunk",
     "shadow",
     "danger",
     "building-low",
@@ -69,6 +73,7 @@ export function readDataColors(theme: "light" | "dark"): DataColors {
   return {
     greenArea: v["green-area"],
     tree: v.tree,
+    treeTrunk: v["tree-trunk"],
     shadow: v.shadow,
     danger: v.danger,
     buildingLow: v["building-low"],
@@ -130,6 +135,20 @@ export const treesPaint = (c: DataColors, lat: number) => ({
   "circle-color": c.tree,
   "circle-opacity": 0.7,
   "circle-radius": crownRadius(lat),
+});
+
+/** 3D trees (treeModels.ts): each part extruded from its `base` to its `top` in m. */
+export const treeTrunksPaint = (c: DataColors) => ({
+  "fill-extrusion-color": c.treeTrunk,
+  "fill-extrusion-base": ["get", "base"],
+  "fill-extrusion-height": ["get", "top"],
+});
+
+export const treeCrownsPaint = (c: DataColors) => ({
+  "fill-extrusion-color": c.tree,
+  "fill-extrusion-base": ["get", "base"],
+  "fill-extrusion-height": ["get", "top"],
+  "fill-extrusion-opacity": 0.9,
 });
 
 /**

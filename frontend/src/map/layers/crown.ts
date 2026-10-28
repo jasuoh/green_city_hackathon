@@ -3,6 +3,9 @@
 const EARTH_CIRCUMFERENCE = 40075016.686; // m at the equator (Web Mercator)
 const TILE_SIZE = 512; // px, maplibre's world size at zoom 0
 
+/** Metres per degree of latitude (and of longitude at the equator). */
+export const metresPerDegreeLat = EARTH_CIRCUMFERENCE / 360;
+
 /** Screen pixels per metre on the ground at `zoom` and latitude `lat` (Web Mercator). */
 export function pixelsPerMetre(zoom: number, lat: number): number {
   return (

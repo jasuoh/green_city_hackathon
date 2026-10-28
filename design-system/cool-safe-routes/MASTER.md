@@ -56,14 +56,16 @@ signal (the route card states shade in %).
 | `--shadow` | `#2a4d8f` | `#5b7fc4` | shadow at the chosen time, opacity 0.42 | `shadows` |
 | `--danger` | `#d03b3b` | `#e25b5b` | danger spots (bike), width 4, opacity 0.55 | `danger` |
 | `--green-area` | `#9ccf8f` | `#5f8f55` | parks, meadows, woods, opacity 0.45 | `green` |
-| `--tree` | `#3f8f4a` | `#6db177` | tree crowns at real size, opacity 0.7 | `trees` |
+| `--tree` | `#3f8f4a` | `#6db177` | tree crowns at real size, opacity 0.7 (below zoom 16); 3D crowns, opacity 0.9 (from zoom 16) | `trees`, `tree-crowns` |
+| `--tree-trunk` | `#8a7d6c` | `#8c8072` | 3D tree trunks (from zoom 16) | `tree-trunks` |
 | `--building-low` → `--building-high` | `#e4e2dc` → `#b9b6ae` | `#3a3936` → `#5c5a55` | 3D buildings by height, 0 → 30 m | `buildings` |
 
 Shade strip and badges use three states with the same thresholds as the map: **sun** (shade
 < 0.3, `--sun`), **half shade** (0.3–0.7, `--ground` with a `--line` border), **shade** (≥ 0.7,
 `--shadow`).
 
-Layer order, bottom to top: base map, green, shadows, trees, danger, buildings, routes.
+Layer order, bottom to top: base map, green, shadows, trees (flat below zoom 16, then 3D trunks
+and crowns), danger, buildings, routes.
 
 Base map (OSM raster): `raster-saturation: -1`, `raster-brightness-min: 0.15`,
 `raster-contrast: -0.15`; dark adds `raster-brightness-max: 0.35`. Attribution as in the
