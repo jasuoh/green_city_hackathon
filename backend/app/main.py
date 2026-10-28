@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Literal
 
 from fastapi import FastAPI, Query
 from fastapi import HTTPException as ApiError
@@ -91,14 +91,12 @@ def search(q: str) -> list[dict]:
         raise ApiError(502, str(ex)) from None
 
 
-_W, _N, _E, _S = (float(v) for v in geocode.VIEWBOX.split(","))
 # Stadtkreis Heilbronn, the view box of the address search
-Lon = Annotated[float, Field(ge=_W, le=_E)]
-Lat = Annotated[float, Field(ge=_S, le=_N)]
+_W, _N, _E, _S = (float(v) for v in geocode.VIEWBOX.split(","))
 
 
 class DirectionsRequest(BaseModel):
-    coords: list[tuple[Lon, Lat]] = Field(
+    coords: list[tuple[float, float]] = Field(
         min_length=2, max_length=5000, description="route as [[lon, lat], …]"
     )
     mode: Literal["bike", "walk"] = "bike"
@@ -110,6 +108,10 @@ def turn_by_turn(req: DirectionsRequest) -> dict:
 
     Cached per route shape and mode; 502 if Valhalla is slow or down.
     """
+    # Checked here, not in the model: a 422 from pydantic echoes the input, and NaN in it
+    # cannot be encoded as JSON. Comparisons with NaN are False, so NaN is rejected too.
+    if not all(_W <= lon <= _E and _S <= lat <= _N for lon, lat in req.coords):
+        raise ApiError(422, "coords must be [lon, lat] points in Heilbronn")
     try:
         return {
             "maneuvers": directions.instructions(req.coords, req.mode),

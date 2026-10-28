@@ -137,6 +137,18 @@ def test_bad_request_is_422(valhalla, body):
     assert valhalla == []
 
 
+def test_nan_coordinate_is_422(valhalla):
+    body = '{"coords": [[NaN, 49.14], [9.2, 49.14]]}'
+    r = client.post(
+        "/api/directions", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert r.status_code == 422 and valhalla == []
+
+
+def test_real_client_times_out_after_timeout():
+    assert directions.client.timeout.read == directions.TIMEOUT
+
+
 def test_densify_keeps_the_ends_and_closes_gaps():
     a, b = (9.2073, 49.1425), (9.2073, 49.1434)  # ~100 m north
     pts = directions.densify([a, b], step_m=15)
