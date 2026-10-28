@@ -11,7 +11,9 @@ export function RouteCard() {
   const model = cardModel(route, language);
   return (
     <section className="route-card" aria-label={t(language, "cardLabel")}>
-      <p className="finding">{model.finding}</p>
+      <p className="finding" aria-live="polite">
+        <KeyNumber text={model.finding} />
+      </p>
       <table>
         <thead>
           <tr>
@@ -39,5 +41,18 @@ export function RouteCard() {
       </table>
       <ShadeStrip variant={route.cool_safe} language={language} />
     </section>
+  );
+}
+
+/** The first number ("+2 min", or the "5" of "5 points") in large type. */
+function KeyNumber({ text }: { text: string }) {
+  const m = text.match(/^(.*?)(\+?\d+(?: min)?)(.*)$/);
+  if (!m) return text;
+  return (
+    <>
+      {m[1]}
+      <span className="num">{m[2]}</span>
+      {m[3]}
+    </>
   );
 }

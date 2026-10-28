@@ -42,9 +42,9 @@ function finding(route: RouteResponse, lang: Language): string {
     ? pct(route.fastest.shade) - pct(route.cool_safe.shade)
     : pct(route.cool_safe.shade) - pct(route.fastest.shade);
   if (gain <= 0) return t(lang, winter ? "findingNoneSun" : "findingNoneShade");
-  const minutes = Math.round(
-    (route.cool_safe.time_s - route.fastest.time_s) / 60,
-  );
+  // the difference of the rounded durations, so the finding matches the table
+  const min = (v: RouteVariant) => Math.round(v.time_s / 60);
+  const minutes = min(route.cool_safe) - min(route.fastest);
   const key =
     minutes < 0
       ? "findingFaster"

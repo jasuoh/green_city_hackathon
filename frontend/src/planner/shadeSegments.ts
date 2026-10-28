@@ -36,6 +36,7 @@ export function shadeSegments(fc: RouteVariant["geojson"]): Segment[] {
   let at = 0;
   for (const f of fc.features) {
     const len = lengthM(f.geometry.coordinates);
+    if (len <= 0) continue; // a zero-length edge would add an invisible segment
     const kind = kindOf(f.properties.shade);
     const last = out[out.length - 1];
     if (last && last.kind === kind) last.toM = at + len;

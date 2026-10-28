@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import type { RouteResponse, RouteVariant } from "../api/types";
+import { en } from "../i18n/en";
 import { cardModel } from "./routeCard";
 
 const variant = (
@@ -26,12 +27,12 @@ const route = (over: Partial<RouteResponse> = {}): RouteResponse => ({
   ...over,
 });
 
-test("finding: extra minutes for more shade, in both languages", () => {
+test("finding: extra minutes (as the table rounds them) for more shade", () => {
   expect(cardModel(route(), "de").finding).toBe(
-    "+2 min für 24 Prozentpunkte mehr Schatten",
+    "+1 min für 24 Prozentpunkte mehr Schatten",
   );
   expect(cardModel(route(), "en").finding).toBe(
-    "+2 min for 24 points more shade",
+    "+1 min for 24 points more shade",
   );
 });
 
@@ -119,4 +120,57 @@ test("test_night_message: below the horizon everything is in shade", () => {
   expect(
     cardModel(route({ sun: { elevation: -5, azimuth: 300 } }), "en").finding,
   ).toBe("At night everything is in shade");
+});
+
+test("minutes match the table: both 11 min is just as fast", () => {
+  const m = cardModel(
+    route({
+      fastest: variant(900, 630, 0.3),
+      cool_safe: variant(920, 660, 0.5),
+    }),
+    "en",
+  );
+  expect(m.finding).toBe("Just as fast and 20 points more shade");
+});
+
+test("faster in English", () => {
+  const m = cardModel(
+    route({
+      fastest: variant(3070, 774, 0.4),
+      cool_safe: variant(2983, 714, 0.46),
+    }),
+    "en",
+  );
+  expect(m.finding).toBe("1 min faster and 6 points more shade");
+});
+
+test("winter without gain: the fastest route is already the sunniest", () => {
+  const m = cardModel(
+    route({
+      season: "winter",
+      fastest: variant(2800, 2016, 0.3),
+      cool_safe: variant(2800, 2016, 0.3),
+    }),
+    "en",
+  );
+  expect(m.finding).toBe(en.findingNoneSun);
+});
+
+test("a gain that vanishes after rounding is no gain", () => {
+  const m = cardModel(
+    route({
+      fastest: variant(2800, 2016, 0.321),
+      cool_safe: variant(2800, 2016, 0.324),
+    }),
+    "en",
+  );
+  expect(m.finding).toBe("The fastest route is already the shadiest");
+});
+
+test("night wins over winter", () => {
+  const m = cardModel(
+    route({ season: "winter", sun: { elevation: -1, azimuth: 0 } }),
+    "en",
+  );
+  expect(m.finding).toBe("At night everything is in shade");
 });

@@ -2,9 +2,10 @@ import type { Language, RouteVariant } from "../api/types";
 import { t } from "../i18n";
 import { shadeSegments, stripSummary } from "./shadeSegments";
 
+// as MASTER.md: half shade is --ground with a --line border
 const FILL = {
   shade: "var(--shadow)",
-  half: "var(--shadow)",
+  half: "var(--ground)",
   sun: "var(--sun)",
 } as const;
 
@@ -37,7 +38,8 @@ export function ShadeStrip({
             y={0}
             height={4}
             fill={FILL[s.kind]}
-            fillOpacity={s.kind === "half" ? 0.45 : 1}
+            stroke={s.kind === "half" ? "var(--line)" : undefined}
+            vectorEffect="non-scaling-stroke"
           />
         ))}
       </svg>

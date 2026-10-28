@@ -48,6 +48,15 @@ test("0.3 to 0.7 is half shade; the limits belong to shade and half", () => {
   expect(s.map((x) => x.kind)).toEqual(["shade", "half", "sun"]);
 });
 
+test("zero-length edges add no segment", () => {
+  const flat = {
+    ...edge(0, 0.1),
+    geometry: { type: "LineString", coordinates: [[9.21, lat]] },
+  } as ReturnType<typeof edge>;
+  const s = shadeSegments(route(edge(50, 0.9), flat, edge(50, 0.8)));
+  expect(rounded(s)).toEqual([{ kind: "shade", fromM: 0, toM: 100 }]);
+});
+
 test("an empty route has no segments", () => {
   expect(shadeSegments(route())).toEqual([]);
 });
