@@ -66,7 +66,7 @@ defaults: w_heat 1.0, w_danger 1.5, w_pm 0.5, w_rough 0.5; winter mode: use shad
 | `buildings_heights.gpkg` / `buildings.geojson` | `height` (m above ground), `height_source` ∈ `lod2`, `height`, `levels`, `default` |
 | `trees.gpkg` / `trees.geojson` | `source` ∈ `kataster`, `osm`; `crown_d` (m); `height` (m, estimated) |
 | `data/web/meta.json` | `reference_date`, `hours`, `timezone`, `sun[]` (hour, elevation, azimuth), `stats[]`, `attribution` |
-| `data/processed/live/*.parquet` | time-independent inputs for shade on request, see `pipeline/shademap/export_live.py` and ADR 0002 |
+| `data/processed/live/*.parquet` | time-independent inputs for shade on request, see `pipeline/shademap/export_live.py` and ADR 0002; `bike_edges.parquet` carries `has_pm` (bool, ≥ 3 readings) and `pm25` (median µg/m³, NaN where `has_pm` is false) for the air quality layer |
 | `data/web/mvp/bike_graph.json` | `hours`, `nodes[[lon, lat]]`, `edges[[u, v, length_m, time_s, danger, pm, rough, flags, [shade per hour], [[lon, lat]…]]]`; flags bit 0 has_danger, 1 has_pm, 2 has_rough, 3 has_speed |
 
 ## Consequences
