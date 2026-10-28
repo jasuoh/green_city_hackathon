@@ -316,14 +316,15 @@ def _tree_layer():
     """Trees in EPSG:4326 as GeoJSON text, grouped by the tile they stand in."""
     src = get_data().sources
     points = shapely.set_precision(geom_to_lonlat(src.trees), 1e-6)
-    xy = shapely.get_coordinates(points)
+    keep = shapely.is_geometry(points) & ~shapely.is_empty(points)
+    xy = shapely.get_coordinates(points[keep])
     trees = pd.DataFrame(
         {
             "x": np.floor(xy[:, 0] / TILE_LON).astype(int),
             "y": np.floor(xy[:, 1] / TILE_LAT).astype(int),
-            "geometry": shapely.to_geojson(points),
-            "crown_d": src.crown_d.round(1),
-            "height": src.tree_h.round(1),
+            "geometry": shapely.to_geojson(points[keep]),
+            "crown_d": src.crown_d[keep].round(1),
+            "height": src.tree_h[keep].round(1),
         }
     )
     return {k: g for k, g in trees.groupby(["x", "y"])}

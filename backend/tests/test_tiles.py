@@ -115,6 +115,24 @@ def test_trees_tile_has_crown_and_height(tree_data):
     assert feat["geometry"]["type"] == "Point"
     assert feat["geometry"]["coordinates"] == pytest.approx([lon, lat], abs=1e-6)
     assert feat["properties"] == {"crown_d": 8.0, "height": 12.3}
+    (other,) = client.get("/api/trees/{}/{}".format(*tile_of(*tree_data[1]))).json()[
+        "features"
+    ]
+    assert other["properties"] == {"crown_d": 4.0, "height": 6.0}
+
+
+def test_tree_without_geometry_is_skipped(live_data):
+    pd.DataFrame(
+        {
+            "geometry": [shapely.to_wkb(Point(X0 + 10, Y0 + 10)), None],
+            "crown_d": [8.0, 5.0],
+            "height": [12.0, 7.0],
+        }
+    ).to_parquet(live_data / "trees.parquet")
+    shade.reset()
+    x, y = tile_of(*TO_LONLAT.transform(X0 + 10, Y0 + 10))
+    r = client.get(f"/api/trees/{x}/{y}")
+    assert r.status_code == 200 and len(r.json()["features"]) == 1
 
 
 @pytest.mark.usefixtures("live_data")
