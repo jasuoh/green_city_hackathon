@@ -41,6 +41,8 @@ passes the [demo checklist](#demo-checklist-react-replaces-the-prototype).
 7. **Turn-by-turn directions** (German or English, from `/api/directions`)
 8. **Language switch** DE/EN, **theme switch** light/dark/automatic, **legend** and layer switches
 9. **Shade strip**: the cool & safe route as a bar of shade, half shade and sun from start to destination
+10. **Important places** as quick choices (Hauptbahnhof, Rathaus, Hochschule, …) and map labels
+11. **Extra: weather** for the chosen time (clouds, rain, "Regen ab 16:00"), optional rain radar
 
 **Out until the deadline:** GPS navigation and the walking simulation (stay in the prototype, #17),
 the phone layout (next step), user accounts, saved routes.
@@ -122,21 +124,36 @@ GET /api/green/{x}/{y}  → GeoJSON polygons {kind: park | meadow | wood | garde
 
 ## Work packages and owners
 
-| # | Package | Owner | Needs | Done when |
-|---|---|---|---|---|
-| F1-1 | Project base: folder structure, API client with types, MapView with base map, i18n helper | F1 | – | the map shows in `make dev`; types for every endpoint |
-| F2-1 | Design system `MASTER.md` + `tokens.css` (light + dark), layout shell (panel + map), theme and language switch | F2 | – | tokens used by the shell; switches work |
-| F1-2 | Layers: 3D buildings, shadows, danger spots (port from the prototype) | F1 | F1-1 | layers load per tile at zoom ≥ 15, no console errors |
-| F2-2 | Planner: search, map click, walk/bike, route card for both routes, error and empty states | F2 | F1-1, F2-1 | demo route works for walk and bike, errors in DE/EN |
-| F1-3 | Green zones: trees and green areas layers | F1 | F1-1, B1-1, B2-1 | parks and trees visible in the right colours |
-| F1-4 | Time slider + date + winter mode; shadows follow while dragging, route on release | F1 | F1-2, B1-2 | slider moves shadows smoothly; route updates after release |
-| F2-3 | Directions, legend, shade strip, automatic theme by time | F2 | F2-2 | demo checklist items 6–9 pass |
-| B1-1 | `/api/trees/{x}/{y}` + tests + ADR 0002 | B1 | – | tests pass; tile with no trees is empty |
-| B1-2 | Route cache per start, destination, time, mode, season, weights (for the slider) | B1 | – | same request twice: second is instant |
-| B1-3 | Support the frontend: API questions, fixes, CORS/proxy, performance | B1 | – | – |
-| B2-1 | Green areas: extract parks, meadows, woods from the OSM file in the pipeline, export, `/api/green/{x}/{y}` + tests | B2 | – | tests pass; sample has green areas |
-| B2-2 | Deploy with the full data (#6): data bundle, platform, public URL | B2 | ATRAI licence answer | public URL serves the React app and the API |
-| B2-3 | Evaluation for the pitch: 3–5 routes with numbers (shade %, extra minutes) | B2 | – | table in the pitch deck |
+The detailed, step-by-step plans (one GitHub issue per task, with files, interfaces and tests):
+
+- **Frontend (F1 map, F2 interface and design):** [`superpowers/plans/2026-10-28-frontend-plan.md`](superpowers/plans/2026-10-28-frontend-plan.md)
+- **Backend (B1 API, B2 green areas and deploy):** [`superpowers/plans/2026-10-28-backend-plan.md`](superpowers/plans/2026-10-28-backend-plan.md)
+
+| Issue | Owner | Task | Needs |
+|---|---|---|---|
+| F1-1 | F1 | Project base and typed API client | – |
+| F1-2 | F1 | Map view, base map, tile loading | F1-1, F2-1 |
+| F1-3 | F1 | Layers: 3D buildings, shadows, danger spots | F1-2 |
+| F1-4 | F1 | Route layers and sunny segments | F1-2, F2-3 |
+| F1-5 | F1 | Green zones: trees, green areas, place labels | F1-2, B1-1, B2-3, B1-5 |
+| F1-6 | F1 | Time slider | F1-3, F2-3 (faster with B1-3) |
+| F2-1 | F2 | Design system, tokens and theme logic | – |
+| F2-2 | F2 | App shell, state, German/English, theme switch | F1-1, F2-1 |
+| F2-3 | F2 | Planner: search, important places, map click, walk/bike, winter | F2-2, F1-2, B1-5 |
+| F2-4 | F2 | Route card and shade strip | F2-3 |
+| F2-5 | F2 | Directions, legend, error and empty states | F2-4, B1-2 |
+| F2-6 | F2 | Weather line and rain radar (extra) | F2-4, B1-6 |
+| F-7 | F1 + F2 | Demo checklist, browser check, deploy | all |
+| B1-1 | B1 | Trees per tile `/api/trees/{x}/{y}` | – |
+| B1-2 | B1 | Directions in German or English | – |
+| B1-3 | B1 | Route cache for the time slider | – |
+| B1-4 | B1 | Support for the frontend (ongoing) | – |
+| B1-5 | B1 | Important places `/api/places` (Rathaus, Hochschule, Hauptbahnhof, …) | – |
+| B1-6 | B1 | Weather forecast `/api/weather` (extra) | B1-1 to B1-5 |
+| B2-1 | B2 | Extract the green areas from OSM | – |
+| B2-2 | B2 | Green areas in the committed sample | B2-1 |
+| B2-3 | B2 | Green areas per tile `/api/green/{x}/{y}` | B2-1, B1-1 merged |
+| B2-4 | B2 | Deploy with the full data (#6), evaluation for the pitch | ATRAI licence answer |
 
 **Who is who:** fill in the names (and in `IDEA.md`, "Shared contracts and owners"):
 F1 = …, F2 = …, B1 = …, B2 = …. F2 owns the design system, B1 the API contract (ADR 0002).
@@ -145,11 +162,11 @@ F1 = …, F2 = …, B1 = …, B2 = …. F2 owns the design system, B1 the API co
 
 | When | F1 (map) | F2 (UI, design) | B1 (API) | B2 (data, deploy) |
 |---|---|---|---|---|
-| Today, first 2 h | F1-1 base, API client | F2-1 design system, shell | B1-1 trees endpoint | B2-1 green areas extract |
-| Today, afternoon | F1-2 layers | F2-2 planner | B1-2 route cache | B2-1 endpoint, then B2-2 deploy |
-| Today, evening | F1-3 green zones, F1-4 slider | F2-3 directions, legend, theme | B1-3 support | B2-2 deploy |
-| Tomorrow until 10:00 | fixes, performance | polish, accessibility | review PRs | B2-3 evaluation |
-| 10:00–12:00 | together: demo checklist, browser check, reviews, merge to `dev`, deploy | | | |
+| Today, first 2 h | F1-1 base, API client | F2-1 design system | B1-1 trees, B1-5 places | B2-1 green areas extract |
+| Today, afternoon | F1-2 map, F1-3 layers | F2-2 shell, F2-3 planner | B1-2 directions EN, B1-3 route cache | B2-2 sample, B2-3 endpoint |
+| Today, evening | F1-4 routes, F1-5 green zones, F1-6 slider | F2-4 route card, F2-5 directions, legend | B1-4 support, reviews | B2-4 deploy |
+| Tomorrow until 10:00 | fixes, performance | polish, accessibility | reviews | B2-4 evaluation |
+| 10:00–12:00 | together: F-7 demo checklist, browser check, reviews, merge to `dev`, deploy | | | |
 | 12:00–13:00 | buffer; decide React or prototype for the pitch | | | |
 
 ## Demo checklist: React replaces the prototype
