@@ -40,6 +40,15 @@ export type RouteResponse = {
 
 export type Place = { label: string; lon: number; lat: number };
 
+/** An important place of Heilbronn (/api/places) for quick start and destination. */
+export type NamedPlace = {
+  id: string;
+  name: Record<Language, string>;
+  category: string;
+  lon: number;
+  lat: number;
+};
+
 export type Maneuver = { instruction: string; length_m: number };
 export type DirectionsResponse = { maneuvers: Maneuver[]; source: string };
 

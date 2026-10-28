@@ -32,25 +32,40 @@ export type DataColors = {
 };
 
 /**
- * The data colours of `theme` from the CSS tokens (styles/tokens.css). Read from a hidden probe
- * element with its own data-theme, so the result does not depend on when the page's data-theme
- * attribute is updated.
+ * CSS tokens (styles/tokens.css) of `theme`, e.g. readTokens("dark", ["accent"]). Read from a
+ * hidden probe element with its own data-theme, so the result does not depend on when the page's
+ * data-theme attribute is updated (the app sets it in an effect that runs after its children's).
  */
-export function readDataColors(theme: "light" | "dark"): DataColors {
+export function readTokens<K extends string>(
+  theme: "light" | "dark",
+  names: K[],
+): Record<K, string> {
   const probe = document.createElement("div");
   probe.dataset.theme = theme;
   probe.hidden = true;
   document.body.append(probe);
   const css = getComputedStyle(probe);
-  const v = (name: string) => css.getPropertyValue(`--${name}`).trim();
-  const colors = {
-    shadow: v("shadow"),
-    danger: v("danger"),
-    buildingLow: v("building-low"),
-    buildingHigh: v("building-high"),
-  };
+  const tokens = Object.fromEntries(
+    names.map((n) => [n, css.getPropertyValue(`--${n}`).trim()]),
+  ) as Record<K, string>;
   probe.remove();
-  return colors;
+  return tokens;
+}
+
+/** The data colours of `theme`. */
+export function readDataColors(theme: "light" | "dark"): DataColors {
+  const v = readTokens(theme, [
+    "shadow",
+    "danger",
+    "building-low",
+    "building-high",
+  ]);
+  return {
+    shadow: v.shadow,
+    danger: v.danger,
+    buildingLow: v["building-low"],
+    buildingHigh: v["building-high"],
+  };
 }
 
 export const shadowsPaint = (c: DataColors) => ({

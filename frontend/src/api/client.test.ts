@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   ApiError,
   fetchDirections,
+  fetchPlaces,
   fetchRoute,
   fetchTile,
   searchPlaces,
@@ -167,4 +168,19 @@ test("fetchTile passes other layers through unchanged", async () => {
   const fetch = stubFetch(200, collection);
   expect(await fetchTile("buildings", 1536, 12285)).toEqual(collection);
   expect(fetch.url()).toBe("/api/buildings/1536/12285");
+});
+
+test("fetchPlaces lists the important places", async () => {
+  const fetch = stubFetch(200, [
+    {
+      id: "hbf",
+      name: { de: "Hauptbahnhof", en: "Main station" },
+      category: "transport",
+      lon: 9.20726,
+      lat: 49.14246,
+    },
+  ]);
+  const places = await fetchPlaces();
+  expect(fetch.url()).toBe("/api/places");
+  expect(places[0].name.en).toBe("Main station");
 });
