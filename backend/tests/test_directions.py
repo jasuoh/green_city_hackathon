@@ -35,9 +35,10 @@ def valhalla(monkeypatch):
     monkeypatch.setattr(
         directions, "client", httpx.Client(transport=httpx.MockTransport(fake))
     )
-    directions.trace.cache_clear()
+    monkeypatch.setattr(directions, "MIN_INTERVAL", 0.0)
+    directions.clear_cache()
     yield fake
-    directions.trace.cache_clear()
+    directions.clear_cache()
 
 
 def post(coords=ROUTE, **body):
@@ -69,6 +70,19 @@ def test_same_route_is_asked_only_once(valhalla):
     assert len(valhalla) == 1
 
 
+def test_cache_ignores_differences_below_rounding(valhalla):
+    post()
+    post([[9.20730004, 49.1425], *ROUTE[1:]])
+    assert len(valhalla) == 1
+
+
+def test_cache_forgets_the_oldest_route(valhalla, monkeypatch):
+    monkeypatch.setattr(directions, "CACHE_SIZE", 2)
+    for lon in (9.2101, 9.2102, 9.2103, 9.2101):
+        post([*ROUTE[:2], [lon, 49.142]])
+    assert len(valhalla) == 4  # 9.2101 was evicted by the third route
+
+
 def test_walk_mode_uses_the_pedestrian_profile(valhalla):
     assert post(mode="walk").status_code == 200
     assert json.loads(valhalla[0].content)["costing"] == "pedestrian"
@@ -96,6 +110,11 @@ def test_valhalla_error_answer_is_502(valhalla):
     assert r.status_code == 502 and "no route match" in r.json()["detail"]
 
 
+def test_valhalla_trip_without_maneuvers_is_502(valhalla):
+    valhalla.answer = lambda req: httpx.Response(200, json={"trip": {"legs": [{}]}})
+    assert post().status_code == 502
+
+
 def test_valhalla_html_error_page_is_502(valhalla):
     valhalla.answer = lambda req: httpx.Response(503, text="<html>busy</html>")
     assert post().status_code == 502
@@ -108,6 +127,9 @@ def test_valhalla_html_error_page_is_502(valhalla):
         {"coords": ROUTE, "mode": "car"},
         {"coords": [[9.2073]] * 3},
         {"coords": [[200.0, 49.1]] * 2},
+        {"coords": [[-180.0, 0.0], [180.0, 0.0]]},  # outside Heilbronn
+        {"coords": [[9.2073, 49.1425], [9.2073, 49.30]]},
+        {"coords": [[9.2073, 49.1425]] * 5001},
     ],
 )
 def test_bad_request_is_422(valhalla, body):
@@ -127,3 +149,9 @@ def test_densify_caps_the_number_of_points():
     a, b = (9.10, 49.10), (9.30, 49.20)  # ~18 km
     pts = directions.densify([a, b], step_m=15, max_points=100)
     assert len(pts) <= 100 and pts[0] == a and pts[-1] == b
+
+
+def test_densify_work_is_bounded_for_many_long_segments():
+    zigzag = [(9.10, 49.10), (9.30, 49.20)] * 500  # 999 segments of ~18 km
+    pts = directions.densify(zigzag, step_m=15, max_points=2000)
+    assert len(pts) <= 2000 and pts[-1] == zigzag[-1]

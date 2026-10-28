@@ -91,8 +91,11 @@ def search(q: str) -> list[dict]:
         raise ApiError(502, str(ex)) from None
 
 
-Lon = Annotated[float, Field(ge=-180, le=180)]
-Lat = Annotated[float, Field(ge=-90, le=90)]
+_W, _N, _E, _S = (float(v) for v in geocode.VIEWBOX.split(","))
+Lon = Annotated[
+    float, Field(ge=_W, le=_E)
+]  # Stadtkreis Heilbronn, as the address search
+Lat = Annotated[float, Field(ge=_S, le=_N)]
 
 
 class DirectionsRequest(BaseModel):
