@@ -2,6 +2,7 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, box
 
+from shademap.export_live import pm_columns
 from shademap.live import Network, Sources, shadow_union, sun_position
 
 
@@ -93,3 +94,11 @@ def test_reach_uses_each_buildings_own_ground():
     net = network([LineString([(10, 0), (90, 0)])])
     _, shade = net.shade(src, box(0, -1, 100, 1), elev=45.0, azim=180.0)
     assert shade[0] == 1.0  # the 10 m wall shades 10 m to the north
+
+
+def test_pm25_is_nan_exactly_where_not_measured():
+    # has_pm comes from edges_bike.gpkg as text; the third edge has a value from fewer than 3 readings
+    has_pm, pm25 = pm_columns(["True", "False", "False", True], [12.34, np.nan, 40.0, 8.0])
+    assert has_pm.dtype == bool and has_pm.tolist() == [True, False, False, True]
+    assert np.array_equal(np.isnan(pm25), ~has_pm)
+    assert pm25[0] == 12.34 and pm25[3] == 8.0

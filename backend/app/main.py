@@ -116,6 +116,14 @@ def trees(x: TileX, y: TileY) -> Response:
     return Response(shade.trees_tile(x, y), media_type="application/geo+json")
 
 
+@app.get("/api/air/{x}/{y}")
+def air(x: TileX, y: TileY) -> Response:
+    """Fine dust (PM2.5) measured by the ATRAI sensor bikes in grid tile (x, y) of /api/shadows:
+    rank among measured streets and median µg/m³."""
+    _data()
+    return Response(shade.air_tile(x, y), media_type="application/geo+json")
+
+
 @app.get("/api/geocode")
 def search(q: str) -> list[dict]:
     """Places in Heilbronn for an address or place name (Nominatim, © OpenStreetMap contributors)."""
