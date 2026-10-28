@@ -4,6 +4,11 @@ import { metresPerDegreeLat } from "./crown";
 
 export const DEFAULT_HEIGHT = 8; // m, when the tree has none
 export const DEFAULT_CROWN_D = 5; // m
+/**
+ * The crown spans the upper 60 % of the height, `crown_d` wide, centred over the tree: the shadow
+ * model of the pipeline (pipeline/shademap/trees.py, shadows.py), so model and shadow agree.
+ */
+export const CROWN_BOTTOM = 0.4;
 
 /** One tree in metres east and north of the layer's origin, turned by `turn` radians. */
 export type TreePlacement = {

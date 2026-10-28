@@ -19,7 +19,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
-import type { TreePlacement } from "./treeModels";
+import { CROWN_BOTTOM, type TreePlacement } from "./treeModels";
 
 const MODEL_URL = `${import.meta.env.BASE_URL}models/tree.fbx`;
 
@@ -30,8 +30,9 @@ export type TreeLayer = CustomLayerInterface & {
 };
 
 /**
- * The model's two meshes as unit geometries: ground at 0, the crown 1 wide, the whole tree 1 high,
- * Z up (east, north, up in metres once an instance scales it to the tree).
+ * The model's two meshes as unit geometries, Z up (east, north, up in metres once an instance
+ * scales them to the tree): ground at 0, the crown 1 wide and centred on the tree, from
+ * CROWN_BOTTOM to 1 high, as in the shadow model, so each tree stands over its own shadow's origin.
  */
 async function loadModel(): Promise<{
   trunk: BufferGeometry;
@@ -43,23 +44,41 @@ async function loadModel(): Promise<{
   model.traverse((o) => {
     if ((o as Mesh).isMesh) meshes[o.name] = o as Mesh;
   });
-  // "Cylinder" is the trunk with its branches, "Icosphere" the crown
+  // "Cylinder" is the trunk with its branches, "Icosphere" the crown; the model's ground is y = 0
   const { Cylinder: trunkMesh, Icosphere: crownMesh } = meshes;
   if (!trunkMesh || !crownMesh) throw new Error("tree.fbx: meshes missing");
-  const crownBox = new Box3().setFromObject(crownMesh);
-  const trunkBox = new Box3().setFromObject(trunkMesh);
-  const width =
-    (crownBox.max.x - crownBox.min.x + crownBox.max.z - crownBox.min.z) / 2;
-  const height = crownBox.max.y; // the model's ground is y = 0
-  const cx = (trunkBox.min.x + trunkBox.max.x) / 2;
-  const cz = (trunkBox.min.z + trunkBox.max.z) / 2;
-  const unit = new Matrix4()
-    .makeRotationX(Math.PI / 2) // Y up → Z up
-    .multiply(new Matrix4().makeScale(1 / width, 1 / height, 1 / width))
-    .multiply(new Matrix4().makeTranslation(-cx, 0, -cz));
-  const geometry = (m: Mesh) =>
-    m.geometry.clone().applyMatrix4(m.matrixWorld).applyMatrix4(unit);
-  return { trunk: geometry(trunkMesh), crown: geometry(crownMesh) };
+  const crown = new Box3().setFromObject(crownMesh);
+  const trunkTop = new Box3().setFromObject(trunkMesh).max.y;
+  const width = (crown.max.x - crown.min.x + crown.max.z - crown.min.z) / 2;
+  const cx = (crown.min.x + crown.max.x) / 2;
+  const cz = (crown.min.z + crown.max.z) / 2;
+  // model height of the crown → CROWN_BOTTOM..1
+  const up = (y: number) =>
+    CROWN_BOTTOM +
+    ((y - crown.min.y) / (crown.max.y - crown.min.y)) * (1 - CROWN_BOTTOM);
+  const unit = (bottom: number, top: number, from: number, to: number) =>
+    new Matrix4()
+      .makeRotationX(Math.PI / 2) // Y up → Z up
+      .multiply(new Matrix4().makeTranslation(0, from, 0))
+      .multiply(
+        new Matrix4().makeScale(
+          1 / width,
+          (to - from) / (top - bottom),
+          1 / width,
+        ),
+      )
+      .multiply(new Matrix4().makeTranslation(-cx, -bottom, -cz));
+  const geometry = (m: Mesh, u: Matrix4) =>
+    m.geometry.clone().applyMatrix4(m.matrixWorld).applyMatrix4(u);
+  // the trunk keeps its ground and reaches as far into the crown as before
+  const trunk = geometry(trunkMesh, unit(0, trunkTop, 0, up(trunkTop)));
+  return {
+    trunk,
+    crown: geometry(
+      crownMesh,
+      unit(crown.min.y, crown.max.y, up(crown.min.y), 1),
+    ),
+  };
 }
 
 /** The 3D trees around `origin` [lon, lat], drawn from `minZoom`. */
