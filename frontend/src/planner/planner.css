@@ -323,3 +323,13 @@
 .strip-legend .sun {
   background: var(--sun);
 }
+
+/* Below the route card: start the simulated walk */
+.simulate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.simulate .hint:empty {
+  display: none;
+}

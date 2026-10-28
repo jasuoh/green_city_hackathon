@@ -25,7 +25,13 @@ function useMarker(place: Place | null, token: "accent" | "ink", theme: Theme) {
 }
 
 /** Map clicks set start, then destination; markers show both; the map shows what was chosen. */
-export function MapClick({ theme }: { theme: Theme }) {
+export function MapClick({
+  theme,
+  disabled = false,
+}: {
+  theme: Theme;
+  disabled?: boolean; // while navigating, a tap must not move start or destination
+}) {
   const map = useMap();
   const { state, dispatch } = useApp();
   const { start, end } = state;
@@ -33,6 +39,7 @@ export function MapClick({ theme }: { theme: Theme }) {
   useEffect(() => {
     if (!map) return;
     const onClick = (e: { lngLat: { lng: number; lat: number } }) => {
+      if (disabled) return;
       const target = clickTarget(state);
       if (target === "setStart" && state.end)
         dispatch({ type: "setEnd", place: null });
@@ -50,7 +57,7 @@ export function MapClick({ theme }: { theme: Theme }) {
     return () => {
       map.off("click", onClick);
     };
-  }, [map, state, dispatch]);
+  }, [map, state, dispatch, disabled]);
 
   useMarker(start, "accent", theme);
   useMarker(end, "ink", theme);

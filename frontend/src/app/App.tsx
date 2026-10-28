@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer } from "react";
+import { useCallback, useEffect, useMemo, useReducer } from "react";
 import { t } from "../i18n";
 import { Air } from "../map/layers/Air";
 import { Buildings } from "../map/layers/Buildings";
@@ -16,8 +16,14 @@ import { LayerToggles } from "./LayerToggles";
 import { AppContext, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
+import { simulation } from "../nav/navMath";
+import { NavMap } from "../nav/NavMap";
+import { NavPanel } from "../nav/NavPanel";
+import { useNavigation } from "../nav/useNavigation";
 import { MapClick } from "../planner/MapClick";
 import { Planner } from "../planner/Planner";
+import { SimulateButton } from "../planner/SimulateButton";
+import { routeRequest } from "../planner/useRoute";
 import { ThemeSwitch } from "./ThemeSwitch";
 import "./shell.css";
 
@@ -47,6 +53,15 @@ function App() {
     state.sunElevation ?? sunElevation(when, ...START_VIEW.center);
   const theme = resolveTheme(state.theme, elevation);
   const { language, layers } = state;
+  // a new place, mode, season or time ends a walk in progress
+  const nav = useNavigation(
+    state.route,
+    JSON.stringify(routeRequest(state)),
+    language,
+  );
+  const navigating = nav.view !== null;
+  const { setFollow } = nav;
+  const stopFollowing = useCallback(() => setFollow(false), [setFollow]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -68,10 +83,16 @@ function App() {
           theme={theme}
           fitKey={`${state.start?.lon},${state.start?.lat}|${state.end?.lon},${state.end?.lat}`}
         />
-        <MapClick theme={theme} />
+        <MapClick theme={theme} disabled={navigating} />
+        <NavMap view={nav.view} onDrag={stopFollowing} />
         <PlaceLabels language={language} />
       </MapView>
-      <aside className="panel" aria-label={t(language, "panelLabel")}>
+      {/* hidden, not removed, while navigating: the planner keeps its route request */}
+      <aside
+        className="panel"
+        aria-label={t(language, "panelLabel")}
+        hidden={navigating}
+      >
         <header className="panel-header">
           <div className="brand">
             <Mark />
@@ -85,10 +106,20 @@ function App() {
             <ThemeSwitch />
           </div>
         </header>
-        <Planner />
+        <Planner
+          routeActions={
+            <SimulateButton
+              onSimulate={() => nav.start(simulation, true)}
+              problem={nav.problem}
+            />
+          }
+        />
         <LayerToggles />
         <AirToggle />
       </aside>
+      {navigating && state.route && (
+        <NavPanel nav={nav} route={state.route} language={language} />
+      )}
     </AppContext>
   );
 }

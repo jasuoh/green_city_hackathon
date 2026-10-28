@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { fetchPlaces } from "../api/client";
 import type { NamedPlace } from "../api/types";
 import { useApp } from "../app/state";
@@ -13,8 +13,11 @@ import { WeatherLine } from "./WeatherLine";
 import { WinterToggle } from "./WinterToggle";
 import "./planner.css";
 
-/** The planner section of the panel: start, destination, mode, winter, and the route request. */
-export function Planner() {
+/**
+ * The planner section of the panel: start, destination, mode, winter, and the route request.
+ * `routeActions` (the simulation button) shows below the route card once a route is ready.
+ */
+export function Planner({ routeActions }: { routeActions?: ReactNode }) {
   const { state } = useApp();
   const lang = state.language;
   const route = useRoute();
@@ -47,6 +50,7 @@ export function Planner() {
         {route.state === "error" && t(lang, "routeFailed")}
       </p>
       {route.state === "ready" && <RouteCard />}
+      {route.state === "ready" && routeActions}
     </section>
   );
 }
