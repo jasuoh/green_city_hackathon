@@ -1,10 +1,12 @@
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Response
 from fastapi import HTTPException as ApiError
+from fastapi import Path as PathParam
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
@@ -13,12 +15,19 @@ from . import directions, geocode, routing, shade
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
 REPO = Path(__file__).resolve().parents[2]
+# GeoJSON tiles shrink to about a fifth: matters on a phone connection
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
     """`data`: which shade data the API uses ("full", "sample" or "missing")."""
     return {"status": "ok", "data": shade.source()[0]}
+
+
+# Grid tiles of /api/shadows that lie on the earth (lon -180..180, lat -90..90)
+TileX = Annotated[int, PathParam(ge=-30000, lt=30000)]
+TileY = Annotated[int, PathParam(ge=-22500, lt=22500)]
 
 
 def _lonlat(value: str, name: str) -> tuple[float, float]:
@@ -72,11 +81,25 @@ def route(
 
 
 @app.get("/api/shadows/{x}/{y}")
-def shadows(x: int, y: int, time: str) -> dict:
+def shadows(x: TileX, y: TileY, time: str) -> dict:
     """Shadow in grid tile (x, y) = (floor(lon / 0.006), floor(lat / 0.004)) at local `time`."""
     when = _time(time)
     _data()
     return shade.shadow_tile(x, y, when)
+
+
+@app.get("/api/buildings/{x}/{y}")
+def buildings(x: TileX, y: TileY) -> Response:
+    """Buildings whose centre lies in grid tile (x, y) of /api/shadows: height, min_height in m."""
+    _data()
+    return Response(shade.buildings_tile(x, y), media_type="application/geo+json")
+
+
+@app.get("/api/danger/{x}/{y}")
+def danger(x: TileX, y: TileY) -> Response:
+    """ATRAI danger spots (crit_danger >= 0.5) in grid tile (x, y) of /api/shadows, clipped to it."""
+    _data()
+    return Response(shade.danger_tile(x, y), media_type="application/geo+json")
 
 
 @app.get("/api/geocode")

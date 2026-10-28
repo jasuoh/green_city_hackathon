@@ -36,6 +36,10 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
        503 live data missing
    GET /api/shadows/{x}/{y}?time=…   tile x = floor(lon / 0.006), y = floor(lat / 0.004)
        → GeoJSON Feature (shadow, geometry null if none; whole tile at night), cached in memory
+   GET /api/buildings/{x}/{y}         same grid; buildings whose centre lies in the tile, not clipped
+       → GeoJSON FeatureCollection {height, min_height} in m; LoD2 as one polygon per roof face
+   GET /api/danger/{x}/{y}            same grid; ATRAI danger spots (crit_danger >= 0.5), clipped
+       → GeoJSON FeatureCollection {crit_danger}; both: empty if none, 503 live data missing
    GET /api/geocode?q=…               → [{label, lon, lat}], at most 5, Heilbronn only
    POST /api/directions {coords: [[lon, lat], …] (2–5000 points in Heilbronn), mode: bike|walk}
        → {maneuvers: [{instruction (German), length_m}], source}
@@ -53,7 +57,7 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
    apart, answers are cached, and the UI hides the instructions with a short notice when
    Valhalla fails; the route does not depend on it.
 4. The prototype uses this API and is served by the backend in dev
-   (<http://localhost:8000/prototype/>) together with `data/web/`.
+   (<http://localhost:8000/prototype/>).
 
 ## Consequences
 
@@ -64,7 +68,8 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
 - `edges.sample_lines` samples by the first OSM `highway` tag, and osmnx joins merged tags in no
   fixed order. `export_live` therefore reads the tags from `edges_bike.gpkg`, so live shade
   matches the pipeline run it was exported with.
-- The per-hour GeoJSON shadows (`export_web`) are no longer needed by the prototype; buildings
-  and the danger layer still come from `data/web/`.
+- The prototype no longer needs `data/web/`: shadows, buildings and the danger layer come as
+  tiles of the visible area from the API (#7), gzipped (a dense city-centre building tile is
+  about 30 kB).
 - Nominatim is a public service with a strict usage policy: a public deployment with real users
   needs its own geocoder or a paid provider.
