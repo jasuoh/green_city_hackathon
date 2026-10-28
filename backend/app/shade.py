@@ -7,8 +7,9 @@ the backend share one implementation.
 import json
 import os
 import sys
+import threading
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, wraps
 from pathlib import Path
 
 import numpy as np
@@ -191,24 +192,121 @@ def source():
     return data_source()
 
 
-@lru_cache(maxsize=1)
+def _once(fn):
+    """lru_cache(maxsize=1) that builds once even when many requests hit a cold cache together."""
+    cached = lru_cache(maxsize=1)(fn)
+    lock = threading.Lock()
+
+    @wraps(fn)
+    def wrapper():
+        with lock:
+            return cached()
+
+    wrapper.cache_clear = cached.cache_clear
+    return wrapper
+
+
+@_once
 def get_data():
     return load(source()[1])
 
 
 def reset():
-    """Forget the chosen source, the loaded data and the shadow tiles (tests)."""
-    for cached in (source, get_data, shadow_tile):
+    """Forget the chosen source, the loaded data and the cached tiles (tests)."""
+    for cached in (source, get_data, shadow_tile, _layers, buildings_tile, danger_tile):
         cached.cache_clear()
+
+
+def _tile_box(x, y):
+    return shapely.box(
+        x * TILE_LON, y * TILE_LAT, (x + 1) * TILE_LON, (y + 1) * TILE_LAT
+    )
+
+
+# Danger layer of the map: edges where the sensor bikes measured danger (as in the prototype).
+DANGER_MIN = 0.5
+
+
+@_once
+def _layers():
+    """Map layers in EPSG:4326: buildings grouped by the tile of their centre, danger lines."""
+    data = get_data()
+    src = data.sources
+    # LoD2: each roof face extruded from the ground to its highest point; walls have no
+    # area seen from above and ground faces no height, so both drop out
+    flat = shapely.force_2d(src.faces)
+    xyz, part = shapely.get_coordinates(src.faces, include_z=True, return_index=True)
+    top = np.full(len(flat), -np.inf)
+    np.maximum.at(top, part, xyz[:, 2])
+    roof_h = top - src.ground_z
+    roof = (shapely.area(flat) > 1) & (roof_h > 0.5)
+    geoms = np.r_[flat[roof], src.blocks]
+    height = np.r_[roof_h[roof], src.height]
+    min_h = np.r_[np.zeros(roof.sum()), src.min_h]
+    geoms = shapely.set_precision(geom_to_lonlat(geoms), 1e-6)
+    keep = ~shapely.is_empty(geoms)
+    centre = shapely.get_coordinates(shapely.centroid(geoms[keep]))
+    tiles = pd.DataFrame(
+        {
+            "x": np.floor(centre[:, 0] / TILE_LON).astype(int),
+            "y": np.floor(centre[:, 1] / TILE_LAT).astype(int),
+            "geometry": shapely.to_geojson(geoms[keep]),
+            "height": height[keep].round(1),
+            "min_height": min_h[keep].round(1),
+        }
+    )
+    e = data.bike.edges  # ATRAI measures bike lanes only
+    danger = e.has_danger.to_numpy(bool) & (e.crit_danger.to_numpy(float) >= DANGER_MIN)
+    lines = data.bike.lonlat[danger]
+    return (
+        {k: g for k, g in tiles.groupby(["x", "y"])},
+        shapely.STRtree(lines),
+        lines,
+        e.crit_danger.to_numpy(float)[danger].round(2),
+    )
+
+
+def _collection(features):
+    return '{"type":"FeatureCollection","features":[' + ",".join(features) + "]}"
+
+
+def _feature(props, geometry):
+    return (
+        f'{{"type":"Feature","properties":{json.dumps(props)},"geometry":{geometry}}}'
+    )
+
+
+@lru_cache(maxsize=4096)
+def buildings_tile(x, y):
+    """GeoJSON FeatureCollection (text): the buildings whose centre lies in tile (x, y)."""
+    tile = _layers()[0].get((x, y))
+    if tile is None:
+        return _collection([])
+    return _collection(
+        _feature({"height": h, "min_height": m}, g)
+        for g, h, m in zip(tile.geometry, tile.height, tile.min_height)
+    )
+
+
+@lru_cache(maxsize=4096)
+def danger_tile(x, y):
+    """GeoJSON FeatureCollection (text): danger lines clipped to tile (x, y)."""
+    _, tree, lines, crit = _layers()
+    tile = _tile_box(x, y)
+    hits = tree.query(tile, predicate="intersects")
+    parts = shapely.intersection(lines[hits], tile)
+    return _collection(
+        _feature({"crit_danger": c}, shapely.to_geojson(p))
+        for p, c in zip(parts, crit[hits])
+        if shapely.length(p) > 0
+    )
 
 
 @lru_cache(maxsize=2048)
 def shadow_tile(x, y, when):
     """GeoJSON Feature with the shadow inside one grid tile (EPSG:4326); geometry null if none."""
     elev, azim = sun_position(when)
-    tile = shapely.box(
-        x * TILE_LON, y * TILE_LAT, (x + 1) * TILE_LON, (y + 1) * TILE_LAT
-    )
+    tile = _tile_box(x, y)
     area = geom_to_utm(shapely.segmentize(tile, TILE_LAT / 4))
     union = shapely.simplify(shadow_union(get_data().sources, area, elev, azim), 0.3)
     geom = (

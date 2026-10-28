@@ -1,0 +1,162 @@
+{
+ "trip": {
+  "legs": [
+   {
+    "maneuvers": [
+     {
+      "type": 1,
+      "instruction": "Auf Hauptbahnhof Richtung Südosten radeln.",
+      "length": 0.033,
+      "time": 6.932,
+      "street_names": [
+       "Hauptbahnhof"
+      ]
+     },
+     {
+      "type": 15,
+      "instruction": "Links auf Bahnhofstraße abbiegen.",
+      "length": 0.064,
+      "time": 15.512,
+      "street_names": [
+       "Bahnhofstraße"
+      ]
+     },
+     {
+      "type": 10,
+      "instruction": "Rechts auf Weststraße abbiegen.",
+      "length": 0.332,
+      "time": 65.569,
+      "street_names": [
+       "Weststraße"
+      ]
+     },
+     {
+      "type": 13,
+      "instruction": "Nach links eine Kehrtwende bei Herrmannstraße machen um auf Weststraße zu bleiben.",
+      "length": 0.34,
+      "time": 79.379,
+      "street_names": [
+       "Weststraße"
+      ]
+     },
+     {
+      "type": 9,
+      "instruction": "Leicht nach rechts auf Bahnhofstraße abbiegen.",
+      "length": 0.342,
+      "time": 68.298,
+      "street_names": [
+       "Bahnhofstraße"
+      ]
+     },
+     {
+      "type": 22,
+      "instruction": "Auf Bahnhofstraße geradeaus halten.",
+      "length": 0.263,
+      "time": 57.055,
+      "street_names": [
+       "Bahnhofstraße"
+      ]
+     },
+     {
+      "type": 15,
+      "instruction": "Links auf Untere Neckarstraße abbiegen.",
+      "length": 0.391,
+      "time": 84.384,
+      "street_names": [
+       "Untere Neckarstraße"
+      ]
+     },
+     {
+      "type": 15,
+      "instruction": "Links abbiegen.",
+      "length": 0.012,
+      "time": 1.963
+     },
+     {
+      "type": 10,
+      "instruction": "Rechts abbiegen.",
+      "length": 0.047,
+      "time": 6.768
+     },
+     {
+      "type": 10,
+      "instruction": "Rechts auf Radweg abbiegen.",
+      "length": 0.047,
+      "time": 18.576
+     },
+     {
+      "type": 10,
+      "instruction": "Rechts abbiegen.",
+      "length": 0.19,
+      "time": 36.798
+     },
+     {
+      "type": 8,
+      "instruction": "Weiter auf Radweg.",
+      "length": 0.246,
+      "time": 56.871
+     },
+     {
+      "type": 8,
+      "instruction": "Weiter.",
+      "length": 0.051,
+      "time": 15.249
+     },
+     {
+      "type": 9,
+      "instruction": "Leicht nach rechts auf Radweg abbiegen.",
+      "length": 0.035,
+      "time": 12.46
+     },
+     {
+      "type": 8,
+      "instruction": "Weiter.",
+      "length": 0.132,
+      "time": 31.025
+     },
+     {
+      "type": 10,
+      "instruction": "Rechts auf Orthstraße abbiegen.",
+      "length": 0.844,
+      "time": 184.019,
+      "street_names": [
+       "Orthstraße"
+      ]
+     },
+     {
+      "type": 15,
+      "instruction": "Links auf Faißtstraße abbiegen.",
+      "length": 0.042,
+      "time": 10.872,
+      "street_names": [
+       "Faißtstraße"
+      ]
+     },
+     {
+      "type": 10,
+      "instruction": "Rechts auf Hans-Schweiner-Straße abbiegen.",
+      "length": 0.32,
+      "time": 71.458,
+      "street_names": [
+       "Hans-Schweiner-Straße"
+      ]
+     },
+     {
+      "type": 4,
+      "instruction": "Ziel erreicht.",
+      "length": 0.0,
+      "time": 0.0
+     }
+    ]
+   }
+  ],
+  "summary": {
+   "length": 3.734,
+   "time": 823.196
+  },
+  "status": 0,
+  "status_message": "Found route between points",
+  "units": "kilometers",
+  "language": "de-DE"
+ }
+}

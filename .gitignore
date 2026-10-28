@@ -51,6 +51,8 @@ data/interim/
 data/processed/
 data/web/
 data/*.log
+# osmnx HTTP cache (Nominatim responses), written when the pipeline runs
+pipeline/cache/
 
 # --- project-init: stack-specific entries below ---
 # Python (backend, pipeline; uv)
