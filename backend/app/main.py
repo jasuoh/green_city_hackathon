@@ -1,5 +1,5 @@
 import os
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
-from . import directions, geocode, places, routing, shade
+from . import directions, geocode, places, routing, shade, weather
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
 REPO = Path(__file__).resolve().parents[2]
@@ -125,6 +125,25 @@ def search(q: str) -> list[dict]:
     try:
         return geocode.search(query)
     except geocode.GeocodeError as ex:
+        raise ApiError(502, str(ex)) from None
+
+
+@app.get("/api/weather")
+def weather_day(
+    day: Annotated[
+        date, Query(alias="date", description="local date, e.g. 2026-10-28")
+    ],
+) -> dict:
+    """Hourly weather for one day in Heilbronn: temperature, clouds, rain, sunshine, wind.
+
+    Past hours are measured, later hours forecast. Datenbasis: Deutscher Wetterdienst
+    (via Bright Sky). 404 if there is no data for the day, 502 if Bright Sky is down or slow.
+    """
+    try:
+        return weather.day(day.isoformat())
+    except weather.NoWeather as ex:
+        raise ApiError(404, str(ex)) from None
+    except weather.WeatherError as ex:
         raise ApiError(502, str(ex)) from None
 
 
