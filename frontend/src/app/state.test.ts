@@ -19,6 +19,7 @@ test("the defaults of the shell", () => {
     mode: "bike",
     date: TODAY,
     time: "15:00",
+    routeTime: "15:00",
     season: "summer",
     theme: "auto",
     language: "de",
@@ -70,6 +71,16 @@ test("a new time or date forgets the elevation of the older route", () => {
   expect(
     reducer(s, { type: "setDate", date: "2026-12-21" }).sunElevation,
   ).toBeNull();
+});
+
+test("dragging moves the shown time only; setting it moves the route time too", () => {
+  const s = reducer(initialState(TODAY), {
+    type: "previewTime",
+    time: "18:45",
+  });
+  expect([s.time, s.routeTime]).toEqual(["18:45", "15:00"]);
+  const set = reducer(s, { type: "setTime", time: "19:00" });
+  expect([set.time, set.routeTime]).toEqual(["19:00", "19:00"]);
 });
 
 test("an answer for an older time arriving late does not set the elevation", () => {
