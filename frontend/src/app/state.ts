@@ -32,7 +32,7 @@ export type AppState = {
 export type Action =
   | { type: "setStart" | "setEnd"; place: Place | null }
   | { type: "setMode"; mode: Mode }
-  | { type: "setTime" | "previewTime"; time: string }
+  | { type: "setTime" | "previewTime" | "commitTime"; time: string }
   | { type: "setDate"; date: string }
   | { type: "toggleWinter" }
   | { type: "setTheme"; theme: ThemeSetting }
@@ -86,6 +86,9 @@ export function reducer(state: AppState, action: Action): AppState {
       };
     case "previewTime":
       return { ...state, time: action.time, sunElevation: null };
+    // The slider was released: only the route follows, so a late commit cannot move the slider
+    case "commitTime":
+      return { ...state, routeTime: action.time };
     case "setDate":
       return { ...state, date: action.date, sunElevation: null };
     case "toggleWinter":

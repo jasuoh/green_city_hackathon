@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { useApp } from "../app/state";
 import { t } from "../i18n";
 import { clockText, slotIndex, timeSlots } from "./timeSlots";
@@ -8,13 +8,14 @@ const ROUTE_DELAY = 300; // ms after the slider is released, so quick steps ask 
 
 /**
  * Date and time of the trip. Dragging the slider moves the shadows at once (previewTime); the
- * route follows 300 ms after release, on the native `change` event (React's onChange fires on
- * every step).
+ * route follows 300 ms after release (commitTime), on the native `change` event (React's
+ * onChange fires on every step).
  */
 export function TimeControl() {
   const { state, dispatch } = useApp();
   const lang = state.language;
   const slider = useRef<HTMLInputElement>(null);
+  const id = useId();
 
   useEffect(() => {
     const input = slider.current;
@@ -24,7 +25,7 @@ export function TimeControl() {
       clearTimeout(timer);
       const time = SLOTS[Number(input.value)];
       timer = setTimeout(
-        () => dispatch({ type: "setTime", time }),
+        () => dispatch({ type: "commitTime", time }),
         ROUTE_DELAY,
       );
     };
@@ -50,22 +51,23 @@ export function TimeControl() {
         />
       </label>
       <div className="field">
-        <label htmlFor="time-slider" className="time-row">
+        <label htmlFor={`${id}-slider`} className="time-row">
           {t(lang, "timeLabel")}
-          <output htmlFor="time-slider" className="num">
+          {/* the slider's aria-valuetext already says the time */}
+          <output className="num" aria-hidden="true">
             {clockText(state.time, lang)}
           </output>
         </label>
         <input
           ref={slider}
-          id="time-slider"
+          id={`${id}-slider`}
           type="range"
           min={0}
           max={SLOTS.length - 1}
           step={1}
           value={slotIndex(state.time)}
           aria-valuetext={clockText(state.time, lang)}
-          aria-describedby="time-hint"
+          aria-describedby={`${id}-hint`}
           onChange={(e) =>
             dispatch({
               type: "previewTime",
@@ -77,7 +79,7 @@ export function TimeControl() {
           <span>{clockText(SLOTS[0], lang)}</span>
           <span>{clockText(SLOTS.at(-1) as string, lang)}</span>
         </div>
-        <p id="time-hint" className="hint">
+        <p id={`${id}-hint`} className="hint">
           {t(lang, "timeHint")}
         </p>
       </div>

@@ -24,7 +24,7 @@ export function Shadows({ visible, theme, time }: Props) {
     minZoom: 15,
     max: 40,
     time,
-    prefetch,
+    prefetch: visible ? prefetch : undefined, // no extra requests for a hidden layer
   });
   const paint = useMemo(() => shadowsPaint(readDataColors(theme)), [theme]);
   useMapLayer(

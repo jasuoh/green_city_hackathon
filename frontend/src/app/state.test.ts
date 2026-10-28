@@ -83,6 +83,13 @@ test("dragging moves the shown time only; setting it moves the route time too", 
   expect([set.time, set.routeTime]).toEqual(["19:00", "19:00"]);
 });
 
+test("a late commit asks for the route but leaves the slider where it was dragged to", () => {
+  let s = reducer(initialState(TODAY), { type: "previewTime", time: "18:00" });
+  s = reducer(s, { type: "previewTime", time: "19:30" }); // dragging again
+  s = reducer(s, { type: "commitTime", time: "18:00" }); // the earlier release
+  expect([s.time, s.routeTime]).toEqual(["19:30", "18:00"]);
+});
+
 test("an answer for an older time arriving late does not set the elevation", () => {
   const s = reducer(initialState(TODAY), { type: "setTime", time: "22:30" });
   const late = reducer(s, { type: "setRoute", route });
