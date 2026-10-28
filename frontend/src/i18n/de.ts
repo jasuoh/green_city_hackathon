@@ -16,7 +16,8 @@ export const de = {
   searchPlaceholder: "Adresse oder Ort",
   searchButton: "Suchen",
   searching: "Suche …",
-  noPlaceFound: "Kein Ort gefunden",
+  noPlaceFound:
+    "Nichts in Heilbronn gefunden. Mit Straße und Hausnummer versuchen oder unten einen wichtigen Ort wählen.",
   searchFailed: "Suche gerade nicht möglich",
   quickChoice: "Wichtige Orte",
   quickChoicePlaceholder: "Ort auswählen …",

@@ -47,7 +47,10 @@ export function PlaceSearch({ which, places }: Props) {
     if (!q) return;
     setSearch({ state: "searching" });
     try {
-      setSearch({ state: "done", hits: uniqueByLabel(await searchPlaces(q)) });
+      setSearch({
+        state: "done",
+        hits: uniqueByLabel(await searchPlaces(q, lang)),
+      });
     } catch {
       setSearch({ state: "failed" });
     }

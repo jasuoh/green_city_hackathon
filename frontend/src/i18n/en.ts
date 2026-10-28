@@ -18,7 +18,8 @@ export const en: Messages = {
   searchPlaceholder: "Address or place",
   searchButton: "Search",
   searching: "Searching …",
-  noPlaceFound: "No place found",
+  noPlaceFound:
+    "Nothing found in Heilbronn. Try a street and house number, or pick an important place below.",
   searchFailed: "Search is not available right now",
   quickChoice: "Important places",
   quickChoicePlaceholder: "Choose a place …",
