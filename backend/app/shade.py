@@ -212,7 +212,9 @@ def get_data():
 
 
 def reset():
-    """Forget the chosen source, the loaded data and the cached tiles (tests)."""
+    """Forget the chosen source, the loaded data, the cached tiles and routes (tests)."""
+    from . import routing  # imported here: routing imports this module
+
     for cached in (
         source,
         get_data,
@@ -224,6 +226,7 @@ def reset():
         trees_tile,
     ):
         cached.cache_clear()
+    routing._cached_route.cache_clear()
 
 
 def _tile_box(x, y):
