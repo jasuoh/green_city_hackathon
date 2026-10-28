@@ -10,6 +10,7 @@ import type {
   RouteResponse,
   Season,
   TileLayer,
+  WeatherDay,
   Weights,
 } from "./types";
 
@@ -103,6 +104,14 @@ export function fetchDirections(
     body: JSON.stringify({ coords, mode, language }),
     signal,
   });
+}
+
+/** Hourly weather of one day (YYYY-MM-DD); 404 when there is no data for that day. */
+export function fetchWeather(
+  date: string,
+  signal?: AbortSignal,
+): Promise<WeatherDay> {
+  return request(`/api/weather?${new URLSearchParams({ date })}`, { signal });
 }
 
 /** One grid tile of a map layer as a FeatureCollection; `time` is needed for shadows only. */

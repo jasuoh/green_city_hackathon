@@ -9,6 +9,7 @@ import { TimeControl } from "./TimeControl";
 import { RouteCard } from "./RouteCard";
 import { cardModel } from "./routeCardModel";
 import { useRoute } from "./useRoute";
+import { WeatherLine } from "./WeatherLine";
 import { WinterToggle } from "./WinterToggle";
 import "./planner.css";
 
@@ -34,6 +35,7 @@ export function Planner() {
       <ModeSwitch />
       <WinterToggle />
       <TimeControl />
+      <WeatherLine />
       <p className="route-status" aria-live="polite">
         {route.state === "loading" && t(lang, "routeLoading")}
         {route.state === "ready" && t(lang, "routeReady")}
