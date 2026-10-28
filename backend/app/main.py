@@ -1,14 +1,15 @@
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, Query
 from fastapi import HTTPException as ApiError
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
-from . import geocode, routing, shade
+from . import directions, geocode, routing, shade
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
 REPO = Path(__file__).resolve().parents[2]
@@ -87,6 +88,32 @@ def search(q: str) -> list[dict]:
     try:
         return geocode.search(query)
     except geocode.GeocodeError as ex:
+        raise ApiError(502, str(ex)) from None
+
+
+Lon = Annotated[float, Field(ge=-180, le=180)]
+Lat = Annotated[float, Field(ge=-90, le=90)]
+
+
+class DirectionsRequest(BaseModel):
+    coords: list[tuple[Lon, Lat]] = Field(
+        min_length=2, max_length=5000, description="route as [[lon, lat], …]"
+    )
+    mode: Literal["bike", "walk"] = "bike"
+
+
+@app.post("/api/directions")
+def turn_by_turn(req: DirectionsRequest) -> dict:
+    """German turn-by-turn instructions for a route (Valhalla, © OpenStreetMap contributors).
+
+    Cached per route shape and mode; 502 if Valhalla is slow or down.
+    """
+    try:
+        return {
+            "maneuvers": directions.instructions(req.coords, req.mode),
+            "source": directions.SOURCE,
+        }
+    except directions.DirectionsError as ex:
         raise ApiError(502, str(ex)) from None
 
 

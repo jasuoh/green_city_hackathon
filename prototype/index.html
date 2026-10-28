@@ -233,7 +233,7 @@ async function route() {
   map.getSource('sunny').setData({ type: 'FeatureCollection', features: d.cool_safe.geojson.features.filter(off) });
   lastComb = { a: asSummary(d.fastest), b: asSummary(d.cool_safe) };
   renderStats();
-  directions(routeCoords(d.cool_safe.geojson));
+  directions(routeCoords(d.cool_safe.geojson), seq);
   reference();
 }
 function renderStats() {
@@ -297,35 +297,26 @@ map.on('click', ev => {
   setPoint(which, [ev.lngLat.lng, ev.lngLat.lat], 'Punkt auf der Karte');
 });
 
-// --- Valhalla: Abbiegehinweise zur eigenen Route + Vergleichsroute -----------------------
-function sample(coords, stepM = 25, max = 400) {
-  const out = [coords[0]]; let acc = 0;
-  for (let i = 1; i < coords.length; i++) {
-    const [x0, y0] = coords[i - 1], [x1, y1] = coords[i];
-    acc += Math.hypot((x1 - x0) * 72900, (y1 - y0) * 111200);
-    if (acc >= stepM) { out.push(coords[i]); acc = 0; }
-  }
-  out.push(coords[coords.length - 1]);
-  const k = Math.ceil(out.length / max);
-  return k > 1 ? out.filter((_, i) => i % k === 0 || i === out.length - 1) : out;
-}
-async function directions(coords) {
+// --- Valhalla: Abbiegehinweise zur eigenen Route (über das Backend, gecacht) + Vergleichsroute ---
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+async function directions(coords, seq) {
   const box = $('directions');
   box.hidden = false; box.innerHTML = '<div class="hint">Abbiegehinweise von Valhalla …</div>';
-  const shape = sample(coords).map(([lon, lat]) => ({ lat, lon }));
+  let d;
   try {
-    const r = await fetch(`${VALHALLA}/trace_route`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ shape, costing: 'bicycle', shape_match: 'map_snap',
-                             directions_options: { language: 'de-DE', units: 'kilometers' } }) });
-    const d = await r.json();
-    if (!d.trip) throw new Error(d.error || 'keine Antwort');
-    const ms = d.trip.legs.flatMap(l => l.maneuvers);
-    box.innerHTML = `<details open><summary>Abbiegehinweise (${ms.length})</summary><ol>` +
-      ms.map(m => `<li>${m.instruction}${m.length ? ` <span class="d">${m.length < 1 ? Math.round(m.length * 1000) + ' m' : m.length.toFixed(1) + ' km'}</span>` : ''}</li>`).join('') +
-      `</ol></details><div class="hint">Navigation: Valhalla (FOSSGIS-Server), auf unsere Route eingeschnappt</div>`;
+    const r = await fetch('/api/directions', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ coords, mode: 'bike' }) });
+    d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.status);
   } catch (err) {
-    box.innerHTML = `<div class="hint">Valhalla nicht erreichbar (${err.message}). Die Route selbst ist davon unabhängig.</div>`;
+    if (seq === routeSeq) box.innerHTML = '<div class="hint">Abbiegehinweise gerade nicht verfügbar. Die Route selbst ist davon unabhängig.</div>';
+    return;
   }
+  if (seq !== routeSeq) return;
+  const ms = d.maneuvers;
+  box.innerHTML = `<details open><summary>Abbiegehinweise (${ms.length})</summary><ol>` +
+    ms.map(m => `<li>${esc(m.instruction)}${m.length_m ? ` <span class="d">${m.length_m < 1000 ? m.length_m + ' m' : (m.length_m / 1000).toFixed(1) + ' km'}</span>` : ''}</li>`).join('') +
+    `</ol></details><div class="hint">Navigation: ${esc(d.source)}, auf unsere Route eingeschnappt</div>`;
 }
 async function reference() {
   refSummary = null; map.getSource('ref').setData(EMPTY);

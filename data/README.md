@@ -30,7 +30,7 @@ Services used at runtime (no downloaded data):
 
 | Service | Used for | Terms |
 |---|---|---|
-| Valhalla, FOSSGIS server <https://valhalla1.openstreetmap.de> | turn-by-turn instructions (`trace_route`) and a comparison route (`route`) in the prototype | public demo server, fair use only; attribution "Valhalla / FOSSGIS"; not for production traffic |
+| Valhalla, FOSSGIS server <https://valhalla1.openstreetmap.de> | turn-by-turn instructions (`trace_route`, through the backend `/api/directions` with a cache) and a comparison route (`route`, directly from the prototype) | public demo server, fair use only; attribution "Valhalla / FOSSGIS"; not for production traffic |
 | OpenStreetMap tiles <https://tile.openstreetmap.org> | base map in the prototype | [tile usage policy](https://operations.osmfoundation.org/policies/tiles/); "© OpenStreetMap contributors" |
 
 ## Schema of the main outputs

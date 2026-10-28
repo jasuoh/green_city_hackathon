@@ -1,0 +1,129 @@
+import json
+from itertools import pairwise
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app import directions
+from app.main import app
+
+client = TestClient(app)
+# Valhalla trace_route for Hauptbahnhof -> Pfühlpark by bike, recorded on 2026-10-28 and trimmed.
+RECORDED = json.loads(
+    (Path(__file__).parent / "data" / "valhalla_trace_route.json").read_text()
+)
+ROUTE = [[9.2073, 49.1425], [9.2080, 49.1418], [9.2100, 49.1420]]
+
+
+class FakeValhalla(list):
+    """The requests Valhalla received; `answer` sets how it replies (recorded trip by default)."""
+
+    def __init__(self):
+        super().__init__()
+        self.answer = lambda request: httpx.Response(200, json=RECORDED)
+
+    def __call__(self, request):
+        self.append(request)
+        return self.answer(request)
+
+
+@pytest.fixture
+def valhalla(monkeypatch):
+    fake = FakeValhalla()
+    monkeypatch.setattr(
+        directions, "client", httpx.Client(transport=httpx.MockTransport(fake))
+    )
+    directions.trace.cache_clear()
+    yield fake
+    directions.trace.cache_clear()
+
+
+def post(coords=ROUTE, **body):
+    return client.post("/api/directions", json={"coords": coords, **body})
+
+
+def test_returns_german_instructions_for_the_route(valhalla):
+    r = post()
+    assert r.status_code == 200
+    d = r.json()
+    first = d["maneuvers"][0]
+    assert first == {
+        "instruction": "Auf Hauptbahnhof Richtung Südosten radeln.",
+        "length_m": 33,
+    }
+    assert d["maneuvers"][-1]["instruction"] == "Ziel erreicht."
+    assert "Valhalla" in d["source"]
+    sent = json.loads(valhalla[0].content)
+    assert sent["costing"] == "bicycle" and sent["shape_match"] == "map_snap"
+    assert sent["directions_options"]["language"] == "de-DE"
+    assert sent["shape"][0] == {"lon": 9.2073, "lat": 49.1425}
+    assert sent["shape"][-1] == {"lon": 9.21, "lat": 49.142}
+    assert "User-Agent" in valhalla[0].headers
+
+
+def test_same_route_is_asked_only_once(valhalla):
+    assert post().status_code == 200
+    assert post().status_code == 200
+    assert len(valhalla) == 1
+
+
+def test_walk_mode_uses_the_pedestrian_profile(valhalla):
+    assert post(mode="walk").status_code == 200
+    assert json.loads(valhalla[0].content)["costing"] == "pedestrian"
+    post(mode="bike")
+    assert len(valhalla) == 2  # cached per mode
+
+
+def test_slow_valhalla_is_502_and_not_cached(valhalla):
+    def timeout(request):
+        raise httpx.ReadTimeout("timed out", request=request)
+
+    valhalla.answer = timeout
+    r = post()
+    assert r.status_code == 502 and "Valhalla" in r.json()["detail"]
+    valhalla.answer = lambda req: httpx.Response(200, json=RECORDED)
+    assert post().status_code == 200
+    assert len(valhalla) == 2
+
+
+def test_valhalla_error_answer_is_502(valhalla):
+    valhalla.answer = lambda req: httpx.Response(
+        400, json={"error_code": 443, "error": "no route match", "status_code": 400}
+    )
+    r = post()
+    assert r.status_code == 502 and "no route match" in r.json()["detail"]
+
+
+def test_valhalla_html_error_page_is_502(valhalla):
+    valhalla.answer = lambda req: httpx.Response(503, text="<html>busy</html>")
+    assert post().status_code == 502
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"coords": [[9.2073, 49.1425]]},
+        {"coords": ROUTE, "mode": "car"},
+        {"coords": [[9.2073]] * 3},
+        {"coords": [[200.0, 49.1]] * 2},
+    ],
+)
+def test_bad_request_is_422(valhalla, body):
+    assert client.post("/api/directions", json=body).status_code == 422
+    assert valhalla == []
+
+
+def test_densify_keeps_the_ends_and_closes_gaps():
+    a, b = (9.2073, 49.1425), (9.2073, 49.1434)  # ~100 m north
+    pts = directions.densify([a, b], step_m=15)
+    assert pts[0] == a and pts[-1] == b
+    assert max(directions._metres(p, q) for p, q in pairwise(pts)) <= 15
+    assert len(pts) == 8
+
+
+def test_densify_caps_the_number_of_points():
+    a, b = (9.10, 49.10), (9.30, 49.20)  # ~18 km
+    pts = directions.densify([a, b], step_m=15, max_points=100)
+    assert len(pts) <= 100 and pts[0] == a and pts[-1] == b

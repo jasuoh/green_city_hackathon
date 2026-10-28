@@ -37,6 +37,9 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
    GET /api/shadows/{x}/{y}?time=…   tile x = floor(lon / 0.006), y = floor(lat / 0.004)
        → GeoJSON Feature (shadow, geometry null if none; whole tile at night), cached in memory
    GET /api/geocode?q=…               → [{label, lon, lat}], at most 5, Heilbronn only
+   POST /api/directions {coords: [[lon, lat], …], mode: bike|walk}
+       → {maneuvers: [{instruction (German), length_m}], source}
+       422 bad input, 502 Valhalla down, slow (5 s timeout) or no match; cached per shape and mode
    ```
 
    The route may only use edges in the box around start and destination (margin
@@ -44,6 +47,9 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
 3. **Address search** goes through the backend to Nominatim (OpenStreetMap), following its usage
    policy: identifying User-Agent, at most one request per second, cached, results limited to
    the Heilbronn view box, and no search-as-you-type (the UI searches on submit).
+   **Directions** go through the backend to the public Valhalla server (`trace_route`, #11):
+   the route shape is filled to points at most 15 m apart, answers are cached, and the UI hides
+   the instructions with a short notice when Valhalla fails; the route does not depend on it.
 4. The prototype uses this API and is served by the backend in dev
    (<http://localhost:8000/prototype/>) together with `data/web/`.
 
