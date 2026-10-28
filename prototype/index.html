@@ -76,7 +76,7 @@
   <div class="notice" id="notice" role="status" hidden></div>
   <div class="hint" id="status">Start und Ziel suchen oder auf die Karte klicken</div>
   <div id="stats"></div>
-  <div id="directions" hidden></div>
+  <div id="directions" aria-live="polite" hidden></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
 <script>
@@ -299,6 +299,8 @@ map.on('click', ev => {
 
 // --- Valhalla: Abbiegehinweise zur eigenen Route (über das Backend, gecacht) + Vergleichsroute ---
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const km = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+const dist = m => m < 1000 ? `${m}\u00a0m` : `${km.format(m / 1000)}\u00a0km`;
 async function directions(coords, seq) {
   const box = $('directions');
   box.hidden = false; box.innerHTML = '<div class="hint">Abbiegehinweise von Valhalla …</div>';
@@ -315,7 +317,7 @@ async function directions(coords, seq) {
   if (seq !== routeSeq) return;
   const ms = d.maneuvers;
   box.innerHTML = `<details open><summary>Abbiegehinweise (${ms.length})</summary><ol>` +
-    ms.map(m => `<li>${esc(m.instruction)}${m.length_m ? ` <span class="d">${m.length_m < 1000 ? m.length_m + ' m' : (m.length_m / 1000).toFixed(1) + ' km'}</span>` : ''}</li>`).join('') +
+    ms.map(m => `<li>${esc(m.instruction)}${m.length_m ? ` <span class="d">${dist(m.length_m)}</span>` : ''}</li>`).join('') +
     `</ol></details><div class="hint">Navigation: ${esc(d.source)}, auf unsere Route eingeschnappt</div>`;
 }
 async function reference() {
