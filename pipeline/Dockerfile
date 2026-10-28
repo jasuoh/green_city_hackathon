@@ -2,6 +2,8 @@
 # like `make data`. Skips everything when the data is already there.
 
 FROM python:3.12-slim
+# osmium (extract_osm.py) links against libexpat, which the slim image does not ship.
+RUN apt-get update && apt-get install -y --no-install-recommends libexpat1 && rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir uv==0.11.32
 WORKDIR /app/pipeline
 COPY pyproject.toml uv.lock ./
