@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 import shapely
 from fastapi.testclient import TestClient
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 
 from app import shade
 from app.main import app
@@ -41,6 +41,17 @@ def lod2_data(live_data):
     ).to_parquet(live_data / "faces.parquet")
     shade.reset()
     return x + 10, y + 5
+
+
+@pytest.fixture
+def tree_data(live_data):
+    """The test bundle with two trees: one near node 1, one far away in another tile."""
+    trees = [Point(X0 + 10, Y0 + 10), Point(X0 + 5000, Y0 + 5000)]
+    pd.DataFrame(
+        {"geometry": _wkb(trees), "crown_d": [8.04, 4.0], "height": [12.26, 6.0]}
+    ).to_parquet(live_data / "trees.parquet")
+    shade.reset()
+    return [TO_LONLAT.transform(p.x, p.y) for p in trees]
 
 
 def box_of(x, y):
@@ -94,6 +105,25 @@ def test_tile_without_danger_spots_is_empty():
     assert client.get(f"/api/danger/{x}/{y}").json() == EMPTY
 
 
+def test_trees_tile_has_crown_and_height(tree_data):
+    lon, lat = tree_data[0]
+    x, y = tile_of(lon, lat)
+    r = client.get(f"/api/trees/{x}/{y}")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/geo+json"
+    (feat,) = r.json()["features"]
+    assert feat["geometry"]["type"] == "Point"
+    assert feat["geometry"]["coordinates"] == pytest.approx([lon, lat], abs=1e-6)
+    assert feat["properties"] == {"crown_d": 8.0, "height": 12.3}
+
+
+@pytest.mark.usefixtures("live_data")
+def test_tile_without_trees_is_empty():
+    x, y = tile_of(*lonlat(1))
+    r = client.get(f"/api/trees/{x}/{y}")
+    assert r.status_code == 200 and r.json() == EMPTY
+
+
 @pytest.mark.usefixtures("no_full_data")
 def test_sample_has_lod2_buildings_and_danger_spots():
     x, y = tile_of(9.2185, 49.1424)  # Marktplatz
@@ -109,8 +139,19 @@ def test_sample_has_lod2_buildings_and_danger_spots():
     assert total > 0
 
 
+@pytest.mark.usefixtures("no_full_data")
+def test_sample_has_trees():
+    x, y = tile_of(9.2185, 49.1424)  # Marktplatz
+    total = sum(
+        len(client.get(f"/api/trees/{x + dx}/{y + dy}").json()["features"])
+        for dx in (-1, 0, 1)
+        for dy in (-1, 0, 1)
+    )
+    assert total > 0
+
+
 @pytest.mark.usefixtures("live_data")
-@pytest.mark.parametrize("layer", ["buildings", "danger", "shadows"])
+@pytest.mark.parametrize("layer", ["buildings", "danger", "trees", "shadows"])
 def test_tile_outside_the_world_is_422(layer):
     query = "?time=2026-07-15T15:00" if layer == "shadows" else ""
     assert client.get(f"/api/{layer}/{10**400}/0{query}").status_code == 422
@@ -143,5 +184,6 @@ def test_missing_data_is_503(tmp_path, monkeypatch):
     try:
         assert client.get("/api/buildings/1536/12285").status_code == 503
         assert client.get("/api/danger/1536/12285").status_code == 503
+        assert client.get("/api/trees/1536/12285").status_code == 503
     finally:
         shade.reset()

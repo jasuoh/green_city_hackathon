@@ -213,7 +213,16 @@ def get_data():
 
 def reset():
     """Forget the chosen source, the loaded data and the cached tiles (tests)."""
-    for cached in (source, get_data, shadow_tile, _layers, buildings_tile, danger_tile):
+    for cached in (
+        source,
+        get_data,
+        shadow_tile,
+        _layers,
+        buildings_tile,
+        danger_tile,
+        _tree_layer,
+        trees_tile,
+    ):
         cached.cache_clear()
 
 
@@ -299,6 +308,36 @@ def danger_tile(x, y):
         _feature({"crit_danger": c}, shapely.to_geojson(p))
         for p, c in zip(parts, crit[hits])
         if shapely.length(p) > 0
+    )
+
+
+@_once
+def _tree_layer():
+    """Trees in EPSG:4326 as GeoJSON text, grouped by the tile they stand in."""
+    src = get_data().sources
+    points = shapely.set_precision(geom_to_lonlat(src.trees), 1e-6)
+    xy = shapely.get_coordinates(points)
+    trees = pd.DataFrame(
+        {
+            "x": np.floor(xy[:, 0] / TILE_LON).astype(int),
+            "y": np.floor(xy[:, 1] / TILE_LAT).astype(int),
+            "geometry": shapely.to_geojson(points),
+            "crown_d": src.crown_d.round(1),
+            "height": src.tree_h.round(1),
+        }
+    )
+    return {k: g for k, g in trees.groupby(["x", "y"])}
+
+
+@lru_cache(maxsize=4096)
+def trees_tile(x, y):
+    """GeoJSON FeatureCollection (text): the trees standing in tile (x, y), crown and height in m."""
+    tile = _tree_layer().get((x, y))
+    if tile is None:
+        return _collection([])
+    return _collection(
+        _feature({"crown_d": c, "height": h}, g)
+        for g, c, h in zip(tile.geometry, tile.crown_d, tile.height)
     )
 
 
