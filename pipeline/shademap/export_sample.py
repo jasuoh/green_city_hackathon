@@ -28,7 +28,9 @@ def _hits(df, area):
     return shapely.intersects(shapely.from_wkb(df.geometry.to_numpy()), area)
 
 
-LIVE_FILES = ("faces", "blocks", "trees", "bike_edges", "bike_points", "bike_lines")  # export_live
+NETWORKS = ("bike", "walk")
+# export_live writes them in this order
+LIVE_FILES = ("faces", "blocks", "trees") + tuple(f"{n}_{p}" for n in NETWORKS for p in ("edges", "points", "lines"))
 
 
 def _require_live(src):
@@ -45,27 +47,33 @@ def clip_live(src, dst, box, margin=SHADOW_MARGIN):
     for name in ("faces", "blocks", "trees"):
         df = pd.read_parquet(src / f"{name}.parquet")
         df[_hits(df, near)].to_parquet(dst / f"{name}.parquet", index=False)
-    edges = pd.read_parquet(src / "bike_edges.parquet")
-    keep = np.flatnonzero(_hits(edges, box))
-    edge_new = np.full(len(edges), -1)
-    edge_new[keep] = np.arange(len(keep))
-    lines = pd.read_parquet(src / "bike_lines.parquet")
-    kept_lines = np.flatnonzero(edge_new[lines.edge.to_numpy()] >= 0)
-    line_new = np.full(len(lines), -1)
-    line_new[kept_lines] = np.arange(len(kept_lines))
-    points = pd.read_parquet(src / "bike_points.parquet")
-    points = points[line_new[points.line.to_numpy()] >= 0].copy()
-    points["line"] = line_new[points.line.to_numpy()].astype(np.int32)
-    edges.iloc[keep].to_parquet(dst / "bike_edges.parquet", index=False)
-    pd.DataFrame({"edge": edge_new[lines.edge.to_numpy()[kept_lines]].astype(np.int32)}).to_parquet(
-        dst / "bike_lines.parquet", index=False
-    )
-    points.to_parquet(dst / "bike_points.parquet", index=False)
+    for net in NETWORKS:
+        _clip_network(src, dst, box, net)
     for f in sorted(dst.glob("*.parquet")):
         size = f.stat().st_size
         print(f"  data/sample/live/{f.name}: {size / 1e3:.0f} kB")
         if size > MAX_BYTES:
             raise SystemExit(f"{f} is larger than 1 MB; shrink the sample box")
+
+
+def _clip_network(src, dst, box, net):
+    """Edges of one network in `box`, with their sample lines and points renumbered."""
+    edges = pd.read_parquet(src / f"{net}_edges.parquet")
+    keep = np.flatnonzero(_hits(edges, box))
+    edge_new = np.full(len(edges), -1)
+    edge_new[keep] = np.arange(len(keep))
+    lines = pd.read_parquet(src / f"{net}_lines.parquet")
+    kept_lines = np.flatnonzero(edge_new[lines.edge.to_numpy()] >= 0)
+    line_new = np.full(len(lines), -1)
+    line_new[kept_lines] = np.arange(len(kept_lines))
+    points = pd.read_parquet(src / f"{net}_points.parquet")
+    points = points[line_new[points.line.to_numpy()] >= 0].copy()
+    points["line"] = line_new[points.line.to_numpy()].astype(np.int32)
+    edges.iloc[keep].to_parquet(dst / f"{net}_edges.parquet", index=False)
+    pd.DataFrame({"edge": edge_new[lines.edge.to_numpy()[kept_lines]].astype(np.int32)}).to_parquet(
+        dst / f"{net}_lines.parquet", index=False
+    )
+    points.to_parquet(dst / f"{net}_points.parquet", index=False)
 
 
 def _write(gdf, name):

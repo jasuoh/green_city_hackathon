@@ -76,3 +76,11 @@ def test_health_keeps_the_source_the_api_loaded(tmp_path, monkeypatch, live_data
     shade.get_data()
     monkeypatch.setattr(shade, "LIVE_DIR", live_data)
     assert client.get("/api/health").json()["data"] == "sample"
+
+
+@pytest.mark.usefixtures("no_full_data")
+def test_walks_in_the_sample_area():
+    q = {"from": "9.2185,49.1424", "to": "9.2215,49.1405", "time": "2026-07-15T15:00"}
+    r = client.get("/api/route", params={**q, "mode": "walk"})
+    assert r.status_code == 200, r.text
+    assert r.json()["cool_safe"]["length_m"] > 100

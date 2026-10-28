@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cool & Safe Bike Heilbronn</title>
+<title>Cool & Safe Routes Heilbronn</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
 <style>
   :root { --ink:#2b2b2b; --muted:#6b6b6b; --bg:#ffffff; --panel:#ffffffee; --line:#e3e1dc;
@@ -42,18 +42,31 @@
   form.place .dot { width:10px; height:10px; border-radius:50%; flex:none; }
   form.place input { flex:1; min-width:0; font:inherit; color:var(--ink); background:transparent;
                      border:1px solid var(--line); border-radius:6px; padding:3px 6px; }
-  input[type=date], input[type=time] { font:inherit; color:var(--ink); background:transparent;
+  input[type=date], input[type=time], select { font:inherit; color:var(--ink); background:transparent;
                      border:1px solid var(--line); border-radius:6px; padding:1px 4px; }
   ul.hits { list-style:none; margin:0 0 6px 16px; padding:0; font-size:12px; }
   ul.hits li button { border:0; padding:3px 4px; text-align:left; width:100%; border-radius:4px; }
   ul.hits li button:hover, ul.hits li button:focus-visible { background:var(--line); }
+  /* immer sichtbar am unteren Rand des (auf dem Handy niedrigen) Panels */
+  #navbar { display:flex; gap:8px; position:sticky; bottom:-12px; margin:10px -14px -12px; padding:10px 14px 12px;
+            background:var(--bg); border-top:1px solid var(--line); } #navbar[hidden] { display:none; }
+  button.primary { background:var(--comb); border-color:var(--comb); color:#fff; font-weight:600; padding:6px 12px; }
+  #nav { margin-top:8px; } #nav .big { font-size:22px; font-weight:700; margin:2px 0; }
+  #nav .row { display:flex; gap:8px; margin-top:8px; }
+  #nav .turn { font-size:15px; margin-top:6px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12.5px; font-weight:600; }
+  .pill.shade { background:var(--shadow); color:#fff; } .pill.sun { background:var(--sun); color:#2b2b2b; }
+  .pill.off { background:var(--danger); color:#fff; }
+  .pill.half { background:linear-gradient(90deg, var(--sun), #8fa3c9); color:#2b2b2b; }
+  #panel.navigating > :not(h1):not(#nav) { display:none !important; }
+  .me { width:16px; height:16px; border-radius:50%; background:#1a73e8; border:3px solid #fff; box-shadow:0 0 0 6px #1a73e855; }
   @media (max-width: 480px) { #panel { left:8px; right:8px; top:8px; width:auto; max-height:45vh; } }
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="panel">
-  <h1>Cool &amp; Safe Bike · Heilbronn</h1>
+  <h1>Cool &amp; Safe Routes · Heilbronn</h1>
   <div class="sub">Schatten aus LoD2-3D-Gebäuden + Baumkataster, live berechnet für Datum und Uhrzeit · ATRAI-Gefahrenzonen</div>
   <form class="place" id="f_start"><span class="dot" style="background:#2a9d55"></span>
     <input id="q_start" placeholder="Start: Adresse oder Ort" autocomplete="off"><button>Suchen</button></form>
@@ -61,6 +74,7 @@
   <form class="place" id="f_end"><span class="dot" style="background:#2b2b2b"></span>
     <input id="q_end" placeholder="Ziel: Adresse oder Ort" autocomplete="off"><button>Suchen</button></form>
   <ul class="hits" id="hits_end"></ul>
+  <label>Unterwegs <select id="mode"><option value="bike">mit dem Rad</option><option value="walk">zu Fuß</option></select></label>
   <label>Datum <input id="date" type="date"></label>
   <label>Uhrzeit <input id="time" type="time" step="900" value="15:00"></label>
   <label>Winter: Sonne suchen <input id="winter" type="checkbox"></label>
@@ -76,6 +90,9 @@
   <div class="notice" id="notice" role="status" hidden></div>
   <div class="hint" id="status">Start und Ziel suchen oder auf die Karte klicken</div>
   <div id="stats"></div>
+  <div id="navbar" hidden><button id="nav_start" class="primary" type="button">▶ Route starten</button>
+    <button id="nav_sim" type="button">Gehen simulieren</button></div>
+  <div id="nav" role="status" hidden></div>
   <div id="directions" hidden></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
@@ -102,6 +119,7 @@ map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-
 // make dev, dann http://localhost:8000/prototype/
 const pts = { start: null, end: null }, markers = {};
 let lastComb = null, refSummary = null, lastRoute = null, timer = null, routeSeq = 0;
+let nav = null, maneuvers = [];
 
 // --- Kartenebenen ----------------------------------------------------------------------
 map.on('load', () => {
@@ -197,6 +215,14 @@ map.on('moveend', drawShadow);
 function weights() {
   return { w_heat: $('w_heat').value, w_danger: $('w_danger').value, w_pm: $('w_pm').value, w_rough: $('w_rough').value };
 }
+const walking = () => $('mode').value === 'walk';
+const costing = () => walking() ? 'pedestrian' : 'bicycle';
+function setMode() {  // zu Fuß: keine ATRAI-Daten, nur Hitze zählt
+  for (const id of ['w_danger', 'w_pm', 'w_rough']) $(id).disabled = walking();
+  $('nav_sim').textContent = walking() ? 'Gehen simulieren' : 'Fahrt simulieren';
+  $('directions').hidden = true; refSummary = null; map.getSource('ref').setData(EMPTY);
+  route();
+}
 const fmt = r => `<td>${(r.L / 1000).toFixed(2)} km</td><td>${(r.T / 60).toFixed(1)} min</td>` +
                  `<td>${r.shade == null ? '–' : Math.round(r.shade * 100) + ' %'}</td>` +
                  `<td>${r.danger == null ? '–' : r.danger.toFixed(2)}</td>`;
@@ -210,11 +236,14 @@ function routeCoords(fc) {
 }
 function scheduleRoute() { clearTimeout(timer); timer = setTimeout(route, 300); }
 async function route() {
-  for (const id of ['fast', 'comb', 'sunny']) map.getSource(id).setData(EMPTY);
+  if (!nav) {  // beim Navigieren bleibt die alte Route sichtbar, bis die neue da ist
+    for (const id of ['fast', 'comb', 'sunny']) map.getSource(id).setData(EMPTY);
+    $('navbar').hidden = true;
+  }
   if (!pts.start || !pts.end) return;
   const seq = ++routeSeq;
   const q = new URLSearchParams({ from: `${pts.start[0]},${pts.start[1]}`, to: `${pts.end[0]},${pts.end[1]}`,
-    time: when(), season: $('winter').checked ? 'winter' : 'summer', ...weights() });
+    time: when(), season: $('winter').checked ? 'winter' : 'summer', mode: $('mode').value, ...weights() });
   $('stats').innerHTML = '<div class="hint">Berechne Schatten und Route …</div>';
   let d;
   try {
@@ -223,6 +252,10 @@ async function route() {
     if (!r.ok) throw new Error(d.detail || r.status);
   } catch (err) {
     if (seq === routeSeq) $('stats').innerHTML = `<div class="hint">Keine Route: ${err.message}</div>`;
+    if (seq === routeSeq && nav) {  // alte Route behalten, Fehler anzeigen
+      nav.error = /network/.test(err.message) ? 'dein Standort liegt außerhalb des Wegenetzes' : err.message;
+      if (nav.coords) nav.pos && navUpdate(nav.pos); else navRender(`<div class="hint">Keine Route: ${err.message}</div>`);
+    }
     return;
   }
   if (seq !== routeSeq) return;
@@ -233,7 +266,9 @@ async function route() {
   map.getSource('sunny').setData({ type: 'FeatureCollection', features: d.cool_safe.geojson.features.filter(off) });
   lastComb = { a: asSummary(d.fastest), b: asSummary(d.cool_safe) };
   renderStats();
-  directions(routeCoords(d.cool_safe.geojson));
+  $('navbar').hidden = false;
+  if (nav) navLoad();
+  directions(routeCoords(d.cool_safe.geojson), seq);
   reference();
 }
 function renderStats() {
@@ -247,8 +282,9 @@ function renderStats() {
     <tr><td><span class="sw" style="background:var(--comb)"></span>Cool &amp; safe</td>${fmt(b)}</tr>${ref}</table>
     <div class="hint">${lastRoute.time.replace('T', ' ')} · ${sun}</div>
     <div class="hint"><span class="sw" style="background:var(--sun)"></span>${lastRoute.season === 'winter' ? 'schattige' : 'sonnige'} Abschnitte der Cool-&amp;-safe-Route</div>
-    <div class="hint">Gefahr 0–1 (Rang innerhalb gemessener Straßen), gemessen auf
-    ${Math.round(b.measured * 100)} % der Route; ungemessene Abschnitte zählen neutral (0,5).</div>`;
+    <div class="hint">${b.measured == null ? 'Zu Fuß: nur Schatten zählt (Gefahrendaten gibt es nur für Radwege).' :
+    `Gefahr 0–1 (Rang innerhalb gemessener Straßen), gemessen auf
+    ${Math.round(b.measured * 100)} % der Route; ungemessene Abschnitte zählen neutral (0,5).`}</div>`;
 }
 
 // --- Start und Ziel: Suche (Nominatim über /api/geocode) oder Klick ----------------------
@@ -292,6 +328,7 @@ async function search(which) {
 for (const which of ['start', 'end'])
   $(`f_${which}`).addEventListener('submit', ev => { ev.preventDefault(); search(which); });
 map.on('click', ev => {
+  if (nav) return;  // Start und Ziel nicht aus Versehen beim Navigieren verschieben
   const which = !pts.start || pts.end ? 'start' : 'end';
   if (which === 'start' && pts.end) { pts.end = null; markers.end?.remove(); $('q_end').value = ''; }
   setPoint(which, [ev.lngLat.lng, ev.lngLat.lat], 'Punkt auf der Karte');
@@ -309,21 +346,25 @@ function sample(coords, stepM = 25, max = 400) {
   const k = Math.ceil(out.length / max);
   return k > 1 ? out.filter((_, i) => i % k === 0 || i === out.length - 1) : out;
 }
-async function directions(coords) {
+async function directions(coords, seq) {
   const box = $('directions');
   box.hidden = false; box.innerHTML = '<div class="hint">Abbiegehinweise von Valhalla …</div>';
+  maneuvers = [];
   const shape = sample(coords).map(([lon, lat]) => ({ lat, lon }));
   try {
     const r = await fetch(`${VALHALLA}/trace_route`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ shape, costing: 'bicycle', shape_match: 'map_snap',
+      body: JSON.stringify({ shape, costing: costing(), shape_match: 'map_snap',
                              directions_options: { language: 'de-DE', units: 'kilometers' } }) });
     const d = await r.json();
+    if (seq !== routeSeq) return;  // inzwischen gibt es eine neuere Route
     if (!d.trip) throw new Error(d.error || 'keine Antwort');
     const ms = d.trip.legs.flatMap(l => l.maneuvers);
+    maneuvers = ms;
     box.innerHTML = `<details open><summary>Abbiegehinweise (${ms.length})</summary><ol>` +
       ms.map(m => `<li>${m.instruction}${m.length ? ` <span class="d">${m.length < 1 ? Math.round(m.length * 1000) + ' m' : m.length.toFixed(1) + ' km'}</span>` : ''}</li>`).join('') +
       `</ol></details><div class="hint">Navigation: Valhalla (FOSSGIS-Server), auf unsere Route eingeschnappt</div>`;
   } catch (err) {
+    if (seq !== routeSeq) return;
     box.innerHTML = `<div class="hint">Valhalla nicht erreichbar (${err.message}). Die Route selbst ist davon unabhängig.</div>`;
   }
 }
@@ -333,7 +374,7 @@ async function reference() {
   const [s, t] = [pts.start, pts.end];
   try {
     const r = await fetch(`${VALHALLA}/route`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ locations: [{ lon: s[0], lat: s[1] }, { lon: t[0], lat: t[1] }], costing: 'bicycle',
+      body: JSON.stringify({ locations: [{ lon: s[0], lat: s[1] }, { lon: t[0], lat: t[1] }], costing: costing(),
                              directions_options: { language: 'de-DE', units: 'kilometers' } }) });
     const d = await r.json();
     const coords = d.trip.legs.flatMap(l => decode(l.shape));
@@ -353,9 +394,158 @@ function decode(str, precision = 6) {  // Valhalla-Polyline (Präzision 6) -> [[
   return out;
 }
 
+// --- Navigation: Route starten, Standort (GPS) folgen, Schatten live --------------------
+// Läuft auf der Cool-&-safe-Route. Echte Navigation: Uhrzeit = jetzt, Start = eigener Standort,
+// neue Route, wenn man mehr als 40 m abweicht. Simulation: läuft die Route im Zeitraffer ab.
+const xy = ([lon, lat]) => [lon * 72900, lat * 111200];  // Meter, genähert für Heilbronn
+const OFF_ROUTE = 40, ARRIVED = 15, SIM_SECONDS = 60;  // Simulation: ganze Route in etwa einer Minute
+function navLoad() {
+  const r = lastRoute.cool_safe, coords = routeCoords(r.geojson), cum = [0];
+  for (let i = 1; i < coords.length; i++) {
+    const [a, b] = [xy(coords[i - 1]), xy(coords[i])];
+    cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+  }
+  const feats = [];  // [Ende entlang der Route, Schatten] je Abschnitt
+  let acc = 0;
+  for (const f of r.geojson.features) {
+    const c = f.geometry.coordinates;
+    for (let i = 1; i < c.length; i++) { const [a, b] = [xy(c[i - 1]), xy(c[i])]; acc += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+    feats.push([acc, f.properties.shade]);
+  }
+  const total = cum[cum.length - 1];
+  Object.assign(nav, { coords, cum, feats, total, speed: total / Math.max(r.time_s, 1), s: 0, error: null });
+  if (nav.pos) navUpdate(nav.pos);
+}
+function locate(p) {  // nächster Punkt auf der Route: Strecke ab Start s, Abstand d (m), Segment i
+  // zuerst nur ab kurz vor der letzten Position suchen, damit der Punkt nicht auf einen
+  // nahen, schon gelaufenen (oder späteren parallelen) Teil der Route springt
+  const ahead = nearest(p, nav.s - 30);
+  return ahead.d <= OFF_ROUTE ? ahead : nearest(p, -Infinity);
+}
+function nearest(p, from) {
+  const q = xy(p); let best = { s: 0, d: Infinity, i: 1 };
+  for (let i = 1; i < nav.coords.length; i++) {
+    if (nav.cum[i] < from) continue;
+    const [a, b] = [xy(nav.coords[i - 1]), xy(nav.coords[i])], dx = b[0] - a[0], dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    const d = Math.hypot(a[0] + t * dx - q[0], a[1] + t * dy - q[1]);
+    if (d < best.d) best = { s: nav.cum[i - 1] + t * (nav.cum[i] - nav.cum[i - 1]), d, i };
+  }
+  return best;
+}
+function pointAt(s) {
+  const i = Math.max(1, nav.cum.findIndex(c => c >= s));
+  const [a, b] = [nav.coords[i - 1], nav.coords[i]], k = (s - nav.cum[i - 1]) / ((nav.cum[i] - nav.cum[i - 1]) || 1);
+  return [a[0] + k * (b[0] - a[0]), a[1] + k * (b[1] - a[1])];
+}
+function headingAt(i) {
+  const [a, b] = [xy(nav.coords[Math.max(i - 1, 0)]), xy(nav.coords[Math.min(i, nav.coords.length - 1)])];
+  return Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI;
+}
+const meters = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+function navUpdate(p) {
+  nav.pos = p;
+  (nav.me ||= new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'me' }) })
+    .setLngLat(p).addTo(map)).setLngLat(p);
+  if (!nav.coords) return navRender('Route wird berechnet …');
+  const { s, d, i } = locate(p);
+  if (!nav.sim && d > OFF_ROUTE) {
+    if (++nav.off >= 2 && Date.now() - nav.rerouted > 20000) return navReroute(p);
+  } else nav.off = 0;
+  nav.s = s;
+  const left = nav.total - s;
+  if (left < ARRIVED) return navStop('Ziel erreicht 🎉');
+  const shade = (nav.feats.find(f => f[0] >= s) || nav.feats[nav.feats.length - 1])[1];
+  // dieselben Grenzen wie die gestrichelten Abschnitte auf der Karte
+  const [cls, where] = shade < 0.3 ? ['sun', 'in der Sonne'] : shade > 0.7 ? ['shade', 'im Schatten'] : ['half', 'im Halbschatten'];
+  const winter = lastRoute.season === 'winter', verb = lastRoute.mode === 'walk' ? 'gehst' : 'fährst';
+  // nächster Abbiegehinweis (Valhalla-Längen auf unsere Routenlänge skaliert)
+  let turn = '';
+  if (maneuvers.length) {
+    const scale = nav.total / (maneuvers.reduce((a, m) => a + m.length, 0) * 1000 || 1);
+    let at = 0;
+    for (const m of maneuvers) {
+      if (at * scale > s + 5) { turn = `In ${meters(at * scale - s)}: ${m.instruction}`; break; }
+      at += m.length * 1000;
+    }
+  }
+  navRender(`<div class="big">${meters(left)} · ${Math.ceil(left / nav.speed / 60)} min</div>
+    ${d > OFF_ROUTE ? `<span class="pill off">${meters(d)} neben der Route</span>` : `<span class="pill ${cls}">Du ${verb} ${where}</span>`}
+    ${turn && d <= OFF_ROUTE ? `<div class="turn">${turn}</div>` : ''}
+    <div class="hint">${Math.round(lastRoute.cool_safe.shade * 100)} % der Route ${winter ? 'schattig' : 'im Schatten'} ·
+    Schatten für ${lastRoute.time.replace('T', ' ')}${nav.sim ? ' · Simulation' : ''}</div>
+    ${nav.error ? `<div class="hint">Neue Route nicht möglich (${nav.error}), folge der bisherigen.</div>` : ''}`);
+  if (nav.follow) map.easeTo({ center: p, bearing: headingAt(i), zoom: 17.5, pitch: 55, duration: 900 });
+}
+function navRender(body) {
+  $('nav').innerHTML = `${body}<div class="row"><button type="button" id="nav_stop">■ Beenden</button>
+    ${nav && !nav.follow ? '<button type="button" id="nav_follow">Mir folgen</button>' : ''}</div>`;
+  $('nav_stop').onclick = () => navStop();
+  if ($('nav_follow')) $('nav_follow').onclick = () => { nav.follow = true; nav.pos && navUpdate(nav.pos); };
+}
+function nowRounded() {  // auf 5 min, damit die Schattenkacheln im Cache bleiben
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getMinutes() % 5);
+  $('date').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  $('time').value = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function navReroute(p) {  // die alte Route gilt weiter, bis die neue da ist (route() -> navLoad)
+  nav.rerouted = Date.now(); nav.off = 0;
+  pts.start = p; markers.start?.setLngLat(p);
+  route();
+}
+function navTick() {  // live: neue Zeit (5-min-Raster) -> Schatten und Route ab hier neu
+  const before = when();
+  nowRounded();
+  if (when() === before) return;
+  drawShadow();
+  if (nav.pos && nav.coords) navReroute(nav.pos);
+}
+async function wakeLock() {  // Bildschirm beim Navigieren anlassen, sonst stoppt das GPS
+  try { const lock = await navigator.wakeLock?.request('screen'); if (nav) nav.lock = lock; else lock?.release(); }
+  catch (err) { /* nicht unterstützt oder verweigert */ }
+}
+document.addEventListener('visibilitychange', () => { if (nav && document.visibilityState === 'visible') wakeLock(); });
+function navStart(sim) {
+  nav = { sim, follow: true, off: 0, rerouted: 0 };
+  wakeLock();
+  $('panel').classList.add('navigating'); $('nav').hidden = false;
+  if (sim) {
+    navLoad();
+    const step = nav.total / SIM_SECONDS;
+    nav.timer = setInterval(() => navUpdate(pointAt(Math.min(nav.s + step, nav.total))), 1000);
+    return navUpdate(nav.coords[0]);
+  }
+  if (!navigator.geolocation || !window.isSecureContext)
+    return navStop('Standort braucht HTTPS (oder localhost). Zum Ausprobieren: „Gehen simulieren“.');
+  nowRounded(); drawShadow();  // live: Schatten und Route für jetzt, siehe navTick
+  nav.timer = setInterval(navTick, 60000);
+  navRender('Suche deinen Standort …');
+  let first = true;
+  nav.watch = navigator.geolocation.watchPosition(pos => {
+    const p = [pos.coords.longitude, pos.coords.latitude];
+    if (first) { first = false; navUpdate(p); return navReroute(p); }  // Route ab hier und für jetzt
+    navUpdate(p);
+  }, err => {  // nur fehlende Freigabe beendet; sonst (Tunnel, Häuserschlucht) weiter warten
+    if (err.code === 1) return navStop('Standortfreigabe verweigert.');
+    if (!nav.pos) navRender('Suche deinen Standort … (GPS-Signal schwach)');
+  }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+function navStop(message) {
+  if (!nav) return;
+  clearInterval(nav.timer);
+  if (nav.watch != null) navigator.geolocation.clearWatch(nav.watch);
+  nav.me?.remove(); nav.lock?.release(); nav = null;
+  $('panel').classList.remove('navigating');
+  $('nav').hidden = !message; $('nav').innerHTML = message ? `<div class="hint">${message}</div>` : '';
+}
+$('nav_start').addEventListener('click', () => navStart(false));
+$('nav_sim').addEventListener('click', () => navStart(true));
+map.on('dragstart', () => { if (nav?.follow) { nav.follow = false; nav.pos && navUpdate(nav.pos); } });
+
 // --- Bedienung -------------------------------------------------------------------------
 ['w_heat', 'w_danger', 'w_pm', 'w_rough'].forEach(id => $(id).addEventListener('input', scheduleRoute));
 ['date', 'time', 'winter'].forEach(id => $(id).addEventListener('change', () => { scheduleRoute(); drawShadow(); }));
+$('mode').addEventListener('change', setMode);
 $('show_shadow').addEventListener('change', drawShadow);
 $('show_danger').addEventListener('change', () =>
   map.setLayoutProperty('danger', 'visibility', $('show_danger').checked ? 'visible' : 'none'));
