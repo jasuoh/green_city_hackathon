@@ -11,6 +11,8 @@ import os
 import threading
 import time
 from collections import OrderedDict
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -20,12 +22,13 @@ BRIGHT_SKY = os.environ.get("BRIGHT_SKY_URL", "https://api.brightsky.dev")
 URL = f"{BRIGHT_SKY}/weather"
 LAT, LON = 49.1417, 9.2193  # Marktplatz
 SOURCE = "Bright Sky (brightsky.dev)"
-ATTRIBUTION = "Wetterdaten: Deutscher Wetterdienst (via Bright Sky)"
+ATTRIBUTION = "Datenbasis: Deutscher Wetterdienst (via Bright Sky)"
 TIMEOUT = 5.0  # s per connect, write and read
 MIN_INTERVAL = 0.2  # s between requests
 TTL = 1800.0  # s a day stays cached
 CACHE_SIZE = 64  # days
-OBSERVED = {"historical", "current"}  # Bright Sky source types that are measurements
+FIRST_DAY = date(2010, 1, 1)  # Bright Sky has observations from here on
+FORECAST_DAYS = 10  # the DWD MOSMIX forecast reaches about this far
 
 client = httpx.Client(timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
 _lock = threading.Lock()  # cache
@@ -51,8 +54,21 @@ def clear_cache():
         _cache.clear()
 
 
+def _today():
+    return datetime.now(ZoneInfo("Europe/Berlin")).date()
+
+
 def day(date):
-    """Weather for every hour of `date` (YYYY-MM-DD, Europe/Berlin); raises WeatherError."""
+    """Weather for every hour of `date` (YYYY-MM-DD, Europe/Berlin); raises WeatherError.
+
+    Values may be null when Bright Sky has none (e.g. no probability for measured hours).
+    """
+    if (
+        not FIRST_DAY.isoformat()
+        <= date
+        <= (_today() + timedelta(FORECAST_DAYS)).isoformat()
+    ):
+        raise NoWeather(f"no weather data for {date}")
     with _lock:
         hit = _cache.get(date)
         if hit and hit[0] > _now():
@@ -100,7 +116,8 @@ def _fetch(date):
                 "wind_direction": w["wind_direction"],
                 "condition": w["condition"],
                 "icon": w["icon"],
-                "observed": types.get(w["source_id"]) in OBSERVED,
+                # every source type except the forecast is a measurement
+                "observed": types.get(w["source_id"]) not in (None, "forecast"),
             }
             for w in answer["weather"]
             if w["timestamp"][:10] == date  # Bright Sky adds the next midnight

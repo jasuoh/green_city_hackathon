@@ -49,10 +49,12 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
    GET /api/geocode?q=…               → [{label, lon, lat}], at most 5, Heilbronn only
    GET /api/places?category=…        → [{id, name: {de, en}, category, lon, lat}], curated important places
        (category: transport|city|education|park|culture|event, optional; 422 otherwise)
-   GET /api/weather?date=YYYY-MM-DD   → {date, source, attribution, hours: [{time "HH:MM", timestamp (ISO,
-       with offset), temperature_c, cloud_cover %, precipitation_mm, precipitation_probability % | null,
-       sunshine_min, wind_speed_kmh, wind_direction °, condition, icon, observed}]}; Bright Sky (DWD),
-       one point (Marktplatz), cached per day for 30 min; 404 no data, 502 Bright Sky down or slow
+   GET /api/weather?date=YYYY-MM-DD   → {date, source, attribution, hours: [{time "HH:MM" (local, repeats on
+       the night the clocks go back), timestamp (ISO with offset), temperature_c, cloud_cover %,
+       precipitation_mm, precipitation_probability %, sunshine_min, wind_speed_kmh, wind_direction °,
+       condition, icon, observed}]}; every value except time, timestamp, icon and observed may be null
+       (measured hours have no probability); Bright Sky (DWD), one point (Marktplatz), cached per day
+       for 30 min; dates 2010-01-01 to today + 10 days, else 404; 422 bad date, 502 Bright Sky down
    POST /api/directions {coords: [[lon, lat], …] (2–5000 points in Heilbronn), mode: bike|walk}
        → {maneuvers: [{instruction (German), length_m}], source}
        422 bad input, 502 Valhalla down, slow (5 s timeout per network step) or no match;
