@@ -16,6 +16,7 @@ const colors: DataColors = {
   greenArea: "#9ccf8f",
   water: "#8cc4d8",
   tree: "#3f8f4a",
+  treeTrunk: "#8a7d6c",
   shadow: "#2a4d8f",
   danger: "#d03b3b",
   buildingLow: "#e4e2dc",
@@ -92,6 +93,14 @@ test("green, water and tree paint from the design system", () => {
   expect(t["circle-color"]).toBe("#3f8f4a");
   expect(t["circle-opacity"]).toBe(0.7);
   expect(t["circle-radius"][0]).toBe("interpolate");
+});
+
+test("3D trees stand above the flat crowns, below danger and the buildings", () => {
+  expect(beforeIdFor("trees", ["osm", "tree-models"])).toBe("tree-models");
+  expect(beforeIdFor("tree-models", ["osm", "danger", "buildings"])).toBe(
+    "danger",
+  );
+  expect(beforeIdFor("tree-models", ["osm", "buildings"])).toBe("buildings");
 });
 
 test("the air layer goes above danger and below the buildings", () => {

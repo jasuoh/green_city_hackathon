@@ -3,7 +3,13 @@ import shapely
 import shapely.affinity
 from shapely.geometry import box
 
-from shademap.shadows import building_shadow_pieces, shadow_vector, tree_shadow_pieces
+from shademap.shadows import (
+    TRUNK_SHARE,
+    building_shadow_pieces,
+    shadow_vector,
+    tree_shadow_pieces,
+    trunk_shadow_pieces,
+)
 
 
 def union(*args):
@@ -48,6 +54,23 @@ def test_floating_part():
 def test_tree():
     c = tree_shadow_pieces([shapely.Point(0, 0)], [6.0], [10.0], 45.0, 180.0)[0]
     assert abs(c.centroid.y - 7.0) < 1e-6
+
+
+def test_trunk_runs_from_the_tree_to_the_crown_shadow():
+    # south sun at 45°: the crown centre (0.7 × 10 m) casts 7 m north
+    (t,) = trunk_shadow_pieces([shapely.Point(0, 0)], [4.0], [10.0], 45.0, 180.0)
+    minx, miny, maxx, maxy = t.bounds
+    assert abs(miny) < 1e-9 and abs(maxy - 7.0) < 1e-9
+    assert abs((maxx - minx) - TRUNK_SHARE * 4.0) < 1e-9
+    # west sun: to the east
+    (t,) = trunk_shadow_pieces([shapely.Point(0, 0)], [4.0], [10.0], 45.0, 270.0)
+    assert abs(t.bounds[2] - 7.0) < 1e-9 and abs(t.bounds[0]) < 1e-9
+
+
+def test_no_trunk_shadow_where_the_crown_shadow_covers_it():
+    # high sun: 7 m / tan(80°) ≈ 1.2 m, inside the crown's 2 m radius
+    pieces = trunk_shadow_pieces([shapely.Point(0, 0)], [4.0], [10.0], 80.0, 180.0)
+    assert len(pieces) == 0
 
 
 def _cube_faces(s=10.0, h=10.0):

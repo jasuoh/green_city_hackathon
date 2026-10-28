@@ -13,6 +13,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from . import geocode
+
 CATEGORIES = ("transport", "city", "education", "park", "culture", "event")
 
 
@@ -38,3 +40,16 @@ def listing(category=None):
         for p in load()
         if category is None or p["category"] == category
     ]
+
+
+def find(query, lang="de"):
+    """The place a normalised query names, by alias or name, with or without "heilbronn":
+    [{label, lon, lat}] in the shape of geocode.search, or []. A bare number is no alias, so a
+    house number never jumps to "42"."""
+    city = "heilbronn"
+    tries = {query, query.removesuffix(f" {city}"), query.removeprefix(f"{city} ")}
+    for p in load():
+        names = {geocode.normalise(n) for n in p["name"].values()} | set(p["aliases"])
+        if tries & names:
+            return [{"label": p["name"][lang], "lon": p["lon"], "lat": p["lat"]}]
+    return []

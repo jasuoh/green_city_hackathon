@@ -56,7 +56,18 @@ def search(q):
     return [
         {"label": h["display_name"], "lon": float(h["lon"]), "lat": float(h["lat"])}
         for h in hits
+        if not _bare_city(h, q)
     ]
+
+
+# Nominatim reads "42 heilbronn" as house number + city and answers with the city itself;
+# shown as a hit, that puts a marker in the city centre (#19).
+CITY_TYPES = {"city", "town", "village", "municipality", "county", "state"}
+
+
+def _bare_city(hit, q):
+    """True for a whole town or region, unless the query was just its name."""
+    return hit.get("addresstype") in CITY_TYPES and normalise(hit.get("name", "")) != q
 
 
 def normalise(q):

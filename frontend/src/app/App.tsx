@@ -10,9 +10,8 @@ import { MapView } from "../map/MapView";
 import { PlaceLabels } from "../map/PlaceLabels";
 import { Routes } from "../map/layers/Routes";
 import { START_VIEW } from "../map/style";
-import { AirToggle } from "./AirToggle";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { LayerToggles } from "./LayerToggles";
+import { Legend } from "./Legend";
 import { AppContext, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
@@ -122,11 +121,10 @@ function App() {
             />
           }
         />
-        {/* folded, so planning and the result fit on one screen (until the legend, #36) */}
+        {/* the legend with every layer switch, folded so planning and the result fit on one screen */}
         <details className="map-section">
           <summary>{t(language, "mapSection")}</summary>
-          <LayerToggles />
-          <AirToggle />
+          <Legend />
         </details>
       </aside>
       {navigating && state.route && (

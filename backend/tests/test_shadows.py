@@ -2,6 +2,7 @@ import pytest
 import shapely
 from fastapi.testclient import TestClient
 
+from app import shade
 from app.main import app
 from app.shade import TILE_LAT, TILE_LON
 from tests.conftest import lonlat
@@ -32,3 +33,17 @@ def test_night_tile_is_all_shadow_and_far_tile_is_empty():
     assert abs(night.area - TILE_LON * TILE_LAT) < 1e-9
     far = client.get(f"/api/shadows/{x + 50}/{y}", params={"time": "2026-07-15T15:00"})
     assert far.status_code == 200 and far.json()["geometry"] is None
+
+
+@pytest.mark.usefixtures("live_data")
+def test_map_tiles_draw_the_trunk_shadows(monkeypatch):
+    seen = {}
+
+    def spy(sources, area, elev, azim, trunks=False):
+        seen["trunks"] = trunks
+        return shapely.Polygon()
+
+    monkeypatch.setattr(shade, "shadow_union", spy)
+    x, y = tile_of(*lonlat(3))
+    client.get(f"/api/shadows/{x}/{y}", params={"time": "2026-07-15T14:00"})
+    assert seen == {"trunks": True}
