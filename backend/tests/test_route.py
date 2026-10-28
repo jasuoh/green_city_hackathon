@@ -1,8 +1,10 @@
+from itertools import pairwise
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests.conftest import lonlat
+from tests.conftest import WALK_SPEED, lonlat
 
 client = TestClient(app)
 
@@ -53,3 +55,59 @@ def test_missing_data_is_503(live_data, monkeypatch):
     monkeypatch.setenv("LIVE_DATA_DIR", str(live_data / "nothing"))
     r = get_route()
     assert r.status_code == 503 and "make data" in r.json()["detail"]
+
+
+@pytest.mark.usefixtures("live_data")
+def test_bike_is_the_default_mode():
+    assert get_route().json()["mode"] == "bike"
+
+
+@pytest.mark.usefixtures("live_data")
+def test_walk_cool_route_takes_the_shaded_detour_in_both_directions():
+    d = get_route(mode="walk").json()
+    assert d["mode"] == "walk"
+    assert round(d["fastest"]["length_m"]) == 300 and d["fastest"]["shade"] == 0.0
+    assert round(d["fastest"]["time_s"]) == round(300 / WALK_SPEED)
+    assert round(d["cool_safe"]["length_m"]) == 400 and d["cool_safe"]["shade"] > 0.7
+    # B - D is stored as B -> D; the route uses it as D -> B, so its line must be reversed
+    coords = [
+        f["geometry"]["coordinates"] for f in d["cool_safe"]["geojson"]["features"]
+    ]
+    assert all(a[-1] == b[0] for a, b in pairwise(coords))
+    a, b = lonlat(1), lonlat(2)
+    assert coords[0][0] == pytest.approx(list(a)) and coords[-1][-1] == pytest.approx(
+        list(b)
+    )
+
+
+@pytest.mark.usefixtures("live_data")
+def test_walk_has_no_danger_data():
+    d = get_route(mode="walk").json()["cool_safe"]
+    assert d["danger"] is None and d["measured_share"] is None
+    assert d["geojson"]["features"][0]["properties"]["danger"] is None
+
+
+@pytest.mark.usefixtures("live_data")
+def test_walk_back_uses_the_streets_against_their_direction():
+    a, b = lonlat(2), lonlat(1)
+    query = {
+        "from": f"{a[0]},{a[1]}",
+        "to": f"{b[0]},{b[1]}",
+        "time": "2026-07-15T15:00",
+    }
+    d = client.get("/api/route", params={**query, "mode": "walk"}).json()
+    assert round(d["cool_safe"]["length_m"]) == 400
+    assert client.get("/api/route", params=query).status_code == 404  # bike: one-way
+
+
+def test_walk_without_walk_data_is_503_and_bike_still_works(live_data):
+    for name in ("walk_edges", "walk_points", "walk_lines"):
+        (live_data / f"{name}.parquet").unlink()
+    r = get_route(mode="walk")
+    assert r.status_code == 503 and "make data" in r.json()["detail"]
+    assert get_route().status_code == 200
+
+
+@pytest.mark.usefixtures("live_data")
+def test_unknown_mode_is_422():
+    assert get_route(mode="car").status_code == 422

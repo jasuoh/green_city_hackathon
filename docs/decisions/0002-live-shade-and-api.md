@@ -21,19 +21,22 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
 1. **Shade is computed on request** for the area of a route or a map tile, for any date and
    time. The pipeline only prepares the time-independent inputs once:
    `python -m shademap.export_live` (part of `make data`) writes `data/processed/live/`
-   (LoD2 faces, other buildings, trees, bike edges and their sample points; see the module
-   docstring). The shadow geometry stays in one place: `pipeline/shademap/live.py` on top of
+   (LoD2 faces, other buildings, trees, bike and walk edges and their sample points; see the
+   module docstring). The shadow geometry stays in one place: `pipeline/shademap/live.py` on top of
    `shadows.py`. The backend imports it from the pipeline folder (`backend/app/shade.py`), so
    the backend needs numpy, pandas, pvlib, pyarrow, pyproj and shapely, but not osmnx.
 2. **API** (backend, all times local Europe/Berlin, `YYYY-MM-DDTHH:MM`):
 
    ```text
-   GET /api/route?from=lon,lat&to=lon,lat&time=…&season=summer|winter&w_heat&w_danger&w_pm&w_rough
-       → { time, season, sun{elevation, azimuth}, area,
+   GET /api/route?from=lon,lat&to=lon,lat&time=…&mode=bike|walk&season=summer|winter&w_heat&w_danger&w_pm&w_rough
+       → { time, mode, season, sun{elevation, azimuth}, area,
            fastest:   {geojson (one feature per edge: shade, danger), length_m, time_s, shade, danger, measured_share},
            cool_safe: {…} }
-       422 bad input or start/destination > 300 m from the bike network, 404 no connection,
-       503 live data missing
+       mode defaults to bike. walk: 5 km/h, both directions of every way, shade as the maximum
+       over centre line and both street sides; no ATRAI data, so danger and measured_share are
+       null and only w_heat counts.
+       422 bad input or start/destination > 300 m from the network, 404 no connection,
+       503 live data missing (walk: walk_*.parquet missing, bike still works)
    GET /api/shadows/{x}/{y}?time=…   tile x = floor(lon / 0.006), y = floor(lat / 0.004)
        → GeoJSON Feature (shadow, geometry null if none; whole tile at night), cached in memory
    GET /api/buildings/{x}/{y}         same grid; buildings whose centre lies in the tile, not clipped
@@ -62,7 +65,7 @@ of one 450 m tile take 0.2–0.8 s. The result for the reference day matches `ed
 ## Consequences
 
 - The date is no longer fixed; "deliberately later: arbitrary dates" in `docs/plan.md` is done
-  for the bike network. Walking routes still need the same export for the walk network.
+  for the bike and the walk network (`mode=walk`, added 2026-10-28).
 - A route request takes about 1–3 s on a laptop; shadow tiles are computed in parallel by the
   server's thread pool and cached per tile and time.
 - `edges.sample_lines` samples by the first OSM `highway` tag, and osmnx joins merged tags in no

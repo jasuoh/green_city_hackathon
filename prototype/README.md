@@ -1,4 +1,4 @@
-# Prototype: cool & safe bike routing in the browser
+# Prototype: cool & safe walking and bike routing in the browser
 
 A single static page (`index.html`) that proved the data works before the real frontend
 exists. It is the reference for the frontend and backend work packages in
@@ -9,12 +9,19 @@ What it does:
 - MapLibre GL map with a grey OSM base map, 3D LoD2 buildings and a 2D/3D toggle.
 - Shadow layer for the chosen date and time (tiles from `/api/shadows`) and ATRAI danger spots.
 - Start and destination by address search (`/api/geocode`, Nominatim) or by clicking the map;
-  any date and time. The backend (`/api/route`) computes shade for the route area and two routes:
+  any date and time, by bike or on foot. The backend (`/api/route`) computes shade for the route area and two routes:
   *fastest* (travel time) and *cool & safe* (combined cost from
   [`docs/decisions/0001-data-contract.md`](../docs/decisions/0001-data-contract.md)), with
-  sliders for heat, danger, PM2.5 and roughness. Sunny segments of the cool & safe route are dashed yellow.
+  sliders for heat, danger, PM2.5 and roughness (on foot only heat counts: ATRAI measures bike lanes). Sunny segments of the cool & safe route are dashed yellow.
 - German turn-by-turn instructions from the public Valhalla server (`trace_route`) and an
   optional Valhalla comparison route.
+- Navigation: "Route starten" follows the cool & safe route with the phone's position
+  (Geolocation API): remaining distance and time, shade or sun right now, the next turn. Shade
+  and route use the current time; every 5 minutes the shadows and the route from the current
+  position are computed again. More than 40 m off the route for two fixes plans a new route from
+  there; if that fails (e.g. outside Heilbronn), the old route stays. The screen stays on (Wake
+  Lock API). Location needs HTTPS or `localhost`; "Gehen
+  simulieren" walks the whole route in about a minute, for desks and the pitch.
 
 ## Run it
 
