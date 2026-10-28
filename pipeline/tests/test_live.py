@@ -77,6 +77,28 @@ def test_shadow_union_is_clipped_to_area():
     assert shadow_union(src, box(500, 500, 600, 600), elev=45.0, azim=180.0).is_empty
 
 
+def test_trunk_shadows_only_on_request_and_merged_with_the_rest():
+    empty = np.array([], dtype=object)
+    src = Sources(
+        faces=empty,
+        ground_z=np.array([]),
+        blocks=np.array([box(-20, 3, 20, 4)], dtype=object),  # a wall the trunk shadow crosses
+        height=np.array([1.0]),
+        min_h=np.array([0.0]),
+        trees=np.array([shapely.Point(0, 0)], dtype=object),
+        crown_d=np.array([4.0]),
+        tree_h=np.array([10.0]),
+    )
+    area = box(-50, -50, 50, 50)
+    plain = shadow_union(src, area, elev=45.0, azim=180.0)
+    drawn = shadow_union(src, area, elev=45.0, azim=180.0, trunks=True)
+    on_trunk = shapely.Point(0, 2)
+    assert not plain.contains(on_trunk)  # routing: crowns only
+    assert drawn.contains(on_trunk)
+    assert plain.difference(drawn).area < 1e-9  # one polygon: overlaps are counted once
+    assert shapely.get_num_geometries(drawn) == 1
+
+
 def test_reach_uses_each_buildings_own_ground():
     # tall wall on low ground south of the edge, small shed on a hill far away
     wall = shapely.Polygon([(0, -8, 100), (100, -8, 100), (100, -8, 110), (0, -8, 110)])

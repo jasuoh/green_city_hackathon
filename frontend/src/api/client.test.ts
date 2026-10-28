@@ -111,8 +111,8 @@ test("searchPlaces asks the geocoder with the encoded query", async () => {
   const fetch = stubFetch(200, [
     { label: "Programmierschule 42, Weipertstraße", lon: 9.2155, lat: 49.1515 },
   ]);
-  const places = await searchPlaces("Weipertstraße 8");
-  expect(fetch.url()).toBe("/api/geocode?q=Weipertstra%C3%9Fe+8");
+  const places = await searchPlaces("Weipertstraße 8", "en");
+  expect(fetch.url()).toBe("/api/geocode?q=Weipertstra%C3%9Fe+8&lang=en");
   expect(places[0].lon).toBe(9.2155);
 });
 

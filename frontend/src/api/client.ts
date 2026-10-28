@@ -81,9 +81,12 @@ export function fetchRoute(
 /** Up to five places in Heilbronn (Nominatim through the backend); call on submit only. */
 export function searchPlaces(
   q: string,
+  lang: Language = "de",
   signal?: AbortSignal,
 ): Promise<Place[]> {
-  return request(`/api/geocode?${new URLSearchParams({ q })}`, { signal });
+  return request(`/api/geocode?${new URLSearchParams({ q, lang })}`, {
+    signal,
+  });
 }
 
 /** The important places of Heilbronn (station, town hall, campus, parks …). */
