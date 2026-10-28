@@ -5,7 +5,6 @@ import { crownRadius } from "./crown";
 export const LAYER_ORDER = [
   "green",
   "shadows",
-  "tree-trunk-shadows",
   "trees",
   "tree-models",
   "danger",

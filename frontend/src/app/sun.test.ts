@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { sunElevation, sunPosition } from "./sun";
+import { sunElevation } from "./sun";
 
 // Reference values: pvlib in the backend (shademap.live.sun_position) at the Marktplatz.
 const MARKTPLATZ = [9.2193, 49.1417] as const;
@@ -32,18 +32,4 @@ test("local time switches between CET and CEST", () => {
 test("dusk in October: light at 17:00, dark at 18:00", () => {
   expect(at("2026-10-28T17:00")).toBeGreaterThan(0);
   expect(at("2026-10-28T18:00")).toBeLessThan(0);
-});
-
-test("sun azimuth matches pvlib within a degree: east in the morning, south at noon, west later", () => {
-  const reference: [string, number][] = [
-    ["2026-07-15T08:00", 81.04],
-    ["2026-07-15T13:00", 165.57],
-    ["2026-10-28T15:00", 224.21],
-    ["2026-12-21T12:00", 174.92],
-  ];
-  for (const [time, azimuth] of reference) {
-    const sun = sunPosition(time, ...MARKTPLATZ);
-    expect(Math.abs(sun.azimuth - azimuth), time).toBeLessThan(1);
-    expect(sun.elevation).toBe(at(time));
-  }
 });

@@ -80,13 +80,6 @@ test("green and tree paint from the design system", () => {
   expect(t["circle-radius"][0]).toBe("interpolate");
 });
 
-test("trunk shadows lie on the other shadows, below the trees", () => {
-  expect(beforeIdFor("shadows", ["osm", "tree-trunk-shadows"])).toBe(
-    "tree-trunk-shadows",
-  );
-  expect(beforeIdFor("tree-trunk-shadows", ["osm", "trees"])).toBe("trees");
-});
-
 test("3D trees stand above the flat crowns, below danger and the buildings", () => {
   expect(beforeIdFor("trees", ["osm", "tree-models"])).toBe("tree-models");
   expect(beforeIdFor("tree-models", ["osm", "danger", "buildings"])).toBe(

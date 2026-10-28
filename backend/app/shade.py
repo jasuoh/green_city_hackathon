@@ -430,7 +430,10 @@ def shadow_tile(x, y, when):
     elev, azim = sun_position(when)
     tile = _tile_box(x, y)
     area = geom_to_utm(shapely.segmentize(tile, TILE_LAT / 4))
-    union = shapely.simplify(shadow_union(get_data().sources, area, elev, azim), 0.3)
+    # the map also shows the trunks' shadows (one polygon, so overlaps never darken twice)
+    union = shapely.simplify(
+        shadow_union(get_data().sources, area, elev, azim, trunks=True), 0.3
+    )
     geom = (
         None
         if union.is_empty

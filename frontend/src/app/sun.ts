@@ -1,6 +1,5 @@
-// Sun position in the browser (NOAA solar position approximation), so "Automatisch" can turn
-// dark before a route is loaded and the 3D trees can cast their trunks' shadows. Within about
-// 0.5° of pvlib in the backend; no refraction.
+// Sun elevation in the browser (NOAA solar position approximation), so "Automatisch" can turn
+// dark before a route is loaded. Within about 0.5° of pvlib in the backend; no refraction.
 const rad = (d: number) => (d * Math.PI) / 180;
 const deg = (r: number) => (r * 180) / Math.PI;
 
@@ -23,17 +22,12 @@ function berlinToUtc(localTime: string): number {
   return asUtc - (wall - asUtc); // subtract the zone offset (+1 h or +2 h)
 }
 
-export type SunPosition = {
-  elevation: number; // degrees above the horizon; negative at night
-  azimuth: number; // degrees clockwise from north
-};
-
-/** Position of the sun at a Europe/Berlin wall-clock time at [lon, lat]. */
-export function sunPosition(
+/** Elevation of the sun in degrees above the horizon; negative at night. */
+export function sunElevation(
   localTime: string,
   lon: number,
   lat: number,
-): SunPosition {
+): number {
   const utc = berlinToUtc(localTime);
   const jc = (utc / 86400000 + 2440587.5 - 2451545) / 36525; // Julian century
   const meanLong = (280.46646 + jc * (36000.76983 + jc * 0.0003032)) % 360;
@@ -68,22 +62,5 @@ export function sunPosition(
   const cosZenith =
     Math.sin(rad(lat)) * Math.sin(decl) +
     Math.cos(rad(lat)) * Math.cos(decl) * Math.cos(hourAngle);
-  const zenith = Math.acos(Math.min(1, Math.max(-1, cosZenith)));
-  const cosAzimuth =
-    (Math.sin(rad(lat)) * Math.cos(zenith) - Math.sin(decl)) /
-    (Math.cos(rad(lat)) * Math.sin(zenith));
-  const fromSouth = deg(Math.acos(Math.min(1, Math.max(-1, cosAzimuth))));
-  return {
-    elevation: 90 - deg(zenith),
-    azimuth: hourAngle > 0 ? 180 + fromSouth : 180 - fromSouth, // afternoon: west of south
-  };
-}
-
-/** Elevation of the sun in degrees above the horizon; negative at night. */
-export function sunElevation(
-  localTime: string,
-  lon: number,
-  lat: number,
-): number {
-  return sunPosition(localTime, lon, lat).elevation;
+  return 90 - deg(Math.acos(Math.min(1, Math.max(-1, cosZenith))));
 }
