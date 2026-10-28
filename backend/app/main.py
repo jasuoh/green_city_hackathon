@@ -133,11 +133,17 @@ def green(x: TileX, y: TileY) -> Response:
 
 
 @app.get("/api/geocode")
-def search(q: str) -> list[dict]:
-    """Places in Heilbronn for an address or place name (Nominatim, © OpenStreetMap contributors)."""
+def search(q: str, lang: Literal["de", "en"] = "de") -> list[dict]:
+    """Places in Heilbronn for an address or place name (Nominatim, © OpenStreetMap contributors).
+
+    The important places (/api/places) are found by their names and short names ("42
+    heilbronn", "hbf") without asking Nominatim; their label is in `lang`.
+    """
     query = geocode.normalise(q)
     if not query:
         raise ApiError(422, "q is empty")
+    if known := places.find(query, lang):
+        return known
     try:
         return geocode.search(query)
     except geocode.GeocodeError as ex:
