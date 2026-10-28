@@ -60,7 +60,9 @@ def densify(coords, step_m=STEP_M, max_points=MAX_POINTS):
             for k in range(1, n + 1)
         ]
     out[-1] = coords[-1]
-    k = math.ceil(len(out) / max_points)
+    k = math.ceil(
+        (len(out) - 1) / (max_points - 1)
+    )  # keeps the last point within max_points
     if k > 1:
         out = out[:-1:k] + [out[-1]]
     return out

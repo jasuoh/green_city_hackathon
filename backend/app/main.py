@@ -92,9 +92,8 @@ def search(q: str) -> list[dict]:
 
 
 _W, _N, _E, _S = (float(v) for v in geocode.VIEWBOX.split(","))
-Lon = Annotated[
-    float, Field(ge=_W, le=_E)
-]  # Stadtkreis Heilbronn, as the address search
+# Stadtkreis Heilbronn, the view box of the address search
+Lon = Annotated[float, Field(ge=_W, le=_E)]
 Lat = Annotated[float, Field(ge=_S, le=_N)]
 
 

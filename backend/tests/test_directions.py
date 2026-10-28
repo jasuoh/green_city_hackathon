@@ -155,3 +155,9 @@ def test_densify_work_is_bounded_for_many_long_segments():
     zigzag = [(9.10, 49.10), (9.30, 49.20)] * 500  # 999 segments of ~18 km
     pts = directions.densify(zigzag, step_m=15, max_points=2000)
     assert len(pts) <= 2000 and pts[-1] == zigzag[-1]
+
+
+def test_densify_thinning_never_exceeds_max_points():
+    line = [(9.20 + i * 0.0001, 49.14) for i in range(4000)]  # 3999 short segments
+    pts = directions.densify(line, step_m=15, max_points=2000)
+    assert len(pts) <= 2000 and pts[0] == line[0] and pts[-1] == line[-1]
