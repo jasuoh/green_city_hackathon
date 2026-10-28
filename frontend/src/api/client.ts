@@ -105,6 +105,11 @@ export function fetchDirections(
   });
 }
 
+/** All green areas and water of the city in one collection (about 130 KB gzipped). */
+export function fetchGreen(signal?: AbortSignal): Promise<FeatureCollection> {
+  return request("/api/green", { signal });
+}
+
 /** One grid tile of a map layer as a FeatureCollection; `time` is needed for shadows only. */
 export async function fetchTile(
   layer: TileLayer,

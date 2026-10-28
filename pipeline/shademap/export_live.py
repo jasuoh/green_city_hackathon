@@ -6,7 +6,7 @@ data/processed/live/
   faces.parquet        LoD2 faces: geometry (3D polygon), ground_z
   blocks.parquet       buildings without LoD2: geometry (footprint), height, min_h
   trees.parquet        geometry (point), crown_d, height
-  green.parquet        geometry (polygon), kind: park, meadow, wood or garden (shademap.green)
+  green.parquet        geometry (polygon), kind: park, meadow, wood, garden or water (shademap.green)
   bike_edges.parquet   u, v, length, time_s, crit_danger, crit_pm, crit_rough, has_danger,
                        has_pm, pm25 (median µg/m³, NaN if not measured),
                        geometry (line), lonlat (the same line in EPSG:4326)
