@@ -26,20 +26,22 @@ make dev
 ```
 
 Open <http://localhost:8000/prototype/>. Search a start and a destination (or click the map),
-pick the date and time. Shadows come as tiles from `/api/shadows` from zoom 15. Which data is
+pick the date and time. Shadows, buildings and danger spots come as tiles from `/api/shadows`,
+`/api/buildings` and `/api/danger` from zoom 15, only for the visible area. Which data is
 used depends on what exists (`/api/health` reports it as `data`):
 
 | Situation | Data | What you see |
 |---|---|---|
-| after `make data` (`data/processed/live`, `data/web`) | whole city; the page loads `data/web/buildings.geojson` (19 MB) and `data/web/mvp/bike_graph.json` (6 MB) for the danger layer | no notice |
-| fresh clone | the committed sample of about 600 × 600 m around Marktplatz and Kiliansplatz (`data/sample/live`, `buildings_sample.geojson`, `bike_graph_sample.json`) | yellow notice "Beispieldaten" with the hint to run `make data` |
+| after `make data` (`data/processed/live`) | whole city | no notice |
+| fresh clone | the committed sample of about 600 × 600 m around Marktplatz and Kiliansplatz (`data/sample/live`) | yellow notice "Beispieldaten" with the hint to run `make data` |
 | backend not running (e.g. a plain file server) | – | notice "Backend nicht erreichbar" with the right command |
 
 For the whole city, run `make data` once (about 400 MB download, ~10 min) and restart the server.
 
 ## Known limits
 
-- Everything is loaded into the browser; fine on a laptop, slow on a phone (vector tiles: plan item 10).
+- Below zoom 15 the map shows no buildings, shadows or danger spots.
 - Valhalla instructions can contain a short U-turn near the Hauptbahnhof because the route shape is sampled every 25 m.
 - The public Valhalla server is for demos only; do not put it behind heavy traffic.
-- Buildings are drawn as flat-roofed boxes at their measured height; the shadow model itself uses the real roof faces.
+- LoD2 buildings are drawn as one box per roof face, up to the face's highest point (roofs look stepped);
+  the shadow model itself uses the real roof faces.

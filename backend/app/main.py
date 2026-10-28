@@ -3,8 +3,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Query, Response
 from fastapi import HTTPException as ApiError
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
@@ -12,6 +13,8 @@ from . import geocode, routing, shade
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
 REPO = Path(__file__).resolve().parents[2]
+# GeoJSON tiles shrink to about a fifth: matters on a phone connection
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.get("/api/health")
@@ -76,6 +79,20 @@ def shadows(x: int, y: int, time: str) -> dict:
     when = _time(time)
     _data()
     return shade.shadow_tile(x, y, when)
+
+
+@app.get("/api/buildings/{x}/{y}")
+def buildings(x: int, y: int) -> Response:
+    """Buildings whose centre lies in grid tile (x, y) of /api/shadows: height, min_height in m."""
+    _data()
+    return Response(shade.buildings_tile(x, y), media_type="application/geo+json")
+
+
+@app.get("/api/danger/{x}/{y}")
+def danger(x: int, y: int) -> Response:
+    """ATRAI danger spots (crit_danger >= 0.5) in grid tile (x, y) of /api/shadows, clipped to it."""
+    _data()
+    return Response(shade.danger_tile(x, y), media_type="application/geo+json")
 
 
 @app.get("/api/geocode")

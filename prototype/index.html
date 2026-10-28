@@ -112,7 +112,8 @@ map.on('load', () => {
     paint: { 'line-color': css('--danger'), 'line-width': 4, 'line-opacity': 0.55 } });
   map.addLayer({ id: 'bld', type: 'fill-extrusion', source: 'bld', minzoom: 13,
     paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'height'], 0, '#e4e2dc', 30, '#b9b6ae'],
-             'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-opacity': 0.82 } });
+             'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['get', 'min_height'],
+             'fill-extrusion-opacity': 0.82 } });
   map.addLayer({ id: 'ref', type: 'line', source: 'ref',
     paint: { 'line-color': css('--ref'), 'line-width': 3, 'line-dasharray': [1.5, 1.5] } });
   map.addLayer({ id: 'fast', type: 'line', source: 'fast', layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -122,17 +123,14 @@ map.on('load', () => {
   map.addLayer({ id: 'sunny', type: 'line', source: 'sunny',
     paint: { 'line-color': css('--sun'), 'line-width': 3, 'line-dasharray': [1, 2] } });
 
-  loadStaticData();
-  drawShadow();
+  checkData();
+  drawTiles();
+  map.on('moveend', drawTiles);  // erst hier: vorher gibt es die Quellen noch nicht
 });
 
 // --- Daten: ganze Stadt (make data) oder die eingecheckte Stichprobe (data/sample) --------
-const STATIC = {
-  full: { buildings: '../data/web/buildings.geojson', graph: '../data/web/mvp/bike_graph.json' },
-  sample: { buildings: '../data/sample/buildings_sample.geojson', graph: '../data/sample/bike_graph_sample.json' },
-};
 function notice(html) { $('notice').innerHTML = html; $('notice').hidden = false; }
-async function loadStaticData() {
+async function checkData() {
   let data = 'full';
   try { data = (await (await fetch('/api/health')).json()).data; } catch (err) { data = 'offline'; }
   if (data === 'sample') notice('<b>Beispieldaten:</b> nur ein Ausschnitt von etwa 600 × 600 m um Marktplatz und Kiliansplatz. ' +
@@ -141,15 +139,6 @@ async function loadStaticData() {
     'und den Server neu starten.');
   else if (data === 'offline') notice('<b>Backend nicht erreichbar.</b> Im Repository <code>make dev</code> starten ' +
     'und <code>http://localhost:8000/prototype/</code> öffnen.');
-  const src = data === 'sample' ? STATIC.sample : STATIC.full;
-  map.getSource('bld').setData(src.buildings);
-  // ATRAI-Gefahrenstellen hängen nicht von der Uhrzeit ab: aus dem statischen Radnetz (optional)
-  fetch(src.graph).then(r => r.json()).then(g => {
-    if (data === 'sample' && g.bbox) map.fitBounds([[g.bbox[0], g.bbox[1]], [g.bbox[2], g.bbox[3]]], { padding: 40 });
-    map.getSource('danger').setData({ type: 'FeatureCollection', features: g.edges
-      .filter(e => (e[7] & 1) && e[4] >= 0.5)
-      .map(e => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: e[9] } })) });
-  }).catch(() => {});
 }
 
 // --- Datum und Uhrzeit -----------------------------------------------------------------
@@ -157,16 +146,49 @@ const pad = n => String(n).padStart(2, '0');
 { const d = new Date(); $('date').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
 const when = () => `${$('date').value}T${$('time').value || '15:00'}`;
 
-// --- Schatten: Kacheln im Raster des Backends (backend/app/shade.py: TILE_LON, TILE_LAT) --
-const TILE_LON = 0.006, TILE_LAT = 0.004, MAX_TILES = 40;
-const tileCache = new Map();
-function drawShadow() {
-  if (!$('show_shadow').checked || map.getZoom() < 15) { map.getSource('shadow').setData(EMPTY); return; }
-  const t = when(), b = map.getBounds();
+// --- Kacheln im Raster des Backends (backend/app/shade.py: TILE_LON, TILE_LAT) -----------
+// Schatten werden pro Kachel berechnet (teuer): höchstens MAX_TILES; Gebäude und Gefahrenstellen
+// sind vorberechnet: die MAX_LAYER_TILES Kacheln, die der Kartenmitte am nächsten liegen
+const TILE_LON = 0.006, TILE_LAT = 0.004, MAX_TILES = 40, MAX_LAYER_TILES = 100, MIN_ZOOM = 15;
+// Kacheln im Bild ("x/y"), die der Kartenmitte nächsten zuerst; [] unter MIN_ZOOM
+function visibleTiles() {
+  if (map.getZoom() < MIN_ZOOM) return [];
+  const b = map.getBounds(), c = map.getCenter();
   const xs = [Math.floor(b.getWest() / TILE_LON), Math.floor(b.getEast() / TILE_LON)];
   const ys = [Math.floor(b.getSouth() / TILE_LAT), Math.floor(b.getNorth() / TILE_LAT)];
-  const keys = [];
-  for (let x = xs[0]; x <= xs[1]; x++) for (let y = ys[0]; y <= ys[1]; y++) keys.push(`${x}/${y}`);
+  const tiles = [];
+  for (let x = xs[0]; x <= xs[1]; x++) for (let y = ys[0]; y <= ys[1]; y++)
+    tiles.push({ key: `${x}/${y}`, d: Math.hypot((x + 0.5) * TILE_LON - c.lng, ((y + 0.5) * TILE_LAT - c.lat) * 1.5) });
+  return tiles.sort((a, b) => a.d - b.d).map(t => t.key);
+}
+const layerTiles = () => visibleTiles().slice(0, MAX_LAYER_TILES);
+function drawTiles() { drawShadow(); drawLayer('bld', 'buildings'); drawLayer('danger', 'danger'); }
+
+// --- Gebäude und ATRAI-Gefahrenstellen: hängen nicht von der Uhrzeit ab, einmal pro Kachel --
+const layerCache = { bld: new Map(), danger: new Map() };
+const layerFrame = {};
+function drawLayer(id, api) {
+  const cache = layerCache[id];
+  // alle Antworten eines Bildausschnitts in einem setData pro Frame, immer für den aktuellen Ausschnitt
+  const show = () => layerFrame[id] ||= requestAnimationFrame(() => {
+    layerFrame[id] = 0;
+    map.getSource(id).setData({ type: 'FeatureCollection', features: layerTiles().flatMap(k => cache.get(k)?.features || []) });
+  });
+  show();
+  for (const k of layerTiles().filter(k => !cache.has(k))) {
+    cache.set(k, null);  // wird geladen
+    fetch(`/api/${api}/${k}`).then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(fc => { cache.set(k, fc); show(); })
+      .catch(() => cache.delete(k));  // beim nächsten Verschieben erneut versuchen
+  }
+}
+
+// --- Schatten ----------------------------------------------------------------------------
+const tileCache = new Map();
+function drawShadow() {
+  const keys = $('show_shadow').checked ? visibleTiles() : [];
+  if (!keys.length) { map.getSource('shadow').setData(EMPTY); return; }
+  const t = when();
   if (keys.length > MAX_TILES) {
     map.getSource('shadow').setData(EMPTY);
     $('status').textContent = 'Für Schatten näher heranzoomen';
@@ -191,7 +213,6 @@ function drawShadow() {
       });
   }
 }
-map.on('moveend', drawShadow);
 
 // --- Routing (Backend) -----------------------------------------------------------------
 function weights() {
