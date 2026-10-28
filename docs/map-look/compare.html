@@ -23,9 +23,40 @@ const dark = theme === "dark";
 // design tokens (frontend/src/styles/tokens.css)
 const T = dark
   ? { ground: "#121211", surface: "#1c1c1a", line: "#34332f", muted: "#a8a69f", ink: "#eceae5",
-      cool: "#6fa0f0", fast: "#f08c45", green: "#5f8f55", water: "#2f6476" }
+      cool: "#6fa0f0", fast: "#f08c45", green: "#5f8f55", water: "#2f6476",
+      bLow: "#3a3936", bHigh: "#5c5a55", tree: "#6db177", trunk: "#6b6156" }
   : { ground: "#f4f3f0", surface: "#ffffff", line: "#e3e1dc", muted: "#5f5e59", ink: "#1d1d1b",
-      cool: "#0d366b", fast: "#e8762b", green: "#9ccf8f", water: "#8cc4d8" };
+      cool: "#0d366b", fast: "#e8762b", green: "#9ccf8f", water: "#8cc4d8",
+      bLow: "#e4e2dc", bHigh: "#b9b6ae", tree: "#3f8f4a", trunk: "#8a7d6c" };
+const view3d = q.get("view3d") === "1";
+
+// a tree as two extruded polygons: a thin trunk and an eight-sided crown (metres -> degrees)
+function treeModels(fc) {
+  const out = [];
+  for (const f of fc.features) {
+    const [lon, lat] = f.geometry.coordinates;
+    const h = f.properties.height || 8, d = f.properties.crown_d || 5;
+    const mLon = 1 / (111320 * Math.cos((lat * Math.PI) / 180)), mLat = 1 / 110540;
+    const ring = (r, n) => {
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const a = (i / n) * 2 * Math.PI;
+        pts.push([lon + Math.cos(a) * r * mLon, lat + Math.sin(a) * r * mLat]);
+      }
+      return [pts];
+    };
+    const crownBase = Math.min(h * 0.35, h - 1);
+    out.push({ type: "Feature", properties: { part: "trunk", base: 0, top: crownBase + 0.5 },
+               geometry: { type: "Polygon", coordinates: ring(Math.max(0.25, h * 0.02), 6) } });
+    // two tiers: wide below, narrower on top, so it reads as a tree and not as a can
+    const mid = crownBase + (h - crownBase) * 0.6;
+    out.push({ type: "Feature", properties: { part: "crown", base: crownBase, top: mid },
+               geometry: { type: "Polygon", coordinates: ring(d / 2, 8) } });
+    out.push({ type: "Feature", properties: { part: "crown", base: mid, top: h },
+               geometry: { type: "Polygon", coordinates: ring(d / 3, 8) } });
+  }
+  return { type: "FeatureCollection", features: out };
+}
 
 const OFM = (name) => `https://tiles.openfreemap.org/styles/${name}`;
 const raster = (tiles, paint = {}, attribution = "© OpenStreetMap") => ({
@@ -72,10 +103,6 @@ function protomaps(flavor) {
 const OPTIONS = {
   "osm-grey": ["Heute: OSM-Raster, grau", () => raster(["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
     { "raster-saturation": -1, "raster-brightness-min": 0.15, "raster-contrast": -0.15, "raster-brightness-max": dark ? 0.35 : 1 })],
-  "carto": ["CARTO Positron / Dark Matter (Raster)", () => raster(
-    [`https://basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}.png`], {}, "© OpenStreetMap © CARTO")],
-  "carto-nolabels": ["CARTO ohne Beschriftung (Raster)", () => raster(
-    [`https://basemaps.cartocdn.com/${dark ? "dark_nolabels" : "light_nolabels"}/{z}/{x}/{y}.png`], {}, "© OpenStreetMap © CARTO")],
   "ofm-positron": ["OpenFreeMap Positron / Dark (Vektor)", () => OFM(dark ? "dark" : "positron")],
   "ofm-bright": ["OpenFreeMap Bright (Vektor, bunt)", () => OFM("bright")],
   "ofm-liberty": ["OpenFreeMap Liberty (Vektor, 3D-Gebäude)", () => OFM("liberty")],
@@ -87,7 +114,7 @@ const OPTIONS = {
 (async () => {
   const [title, make] = OPTIONS[opt];
   document.getElementById("label").textContent = `${title} · ${dark ? "dunkel" : "hell"}`;
-  const map = new maplibregl.Map({ container: "map", style: await make(), center, zoom, pitch: +(q.get("pitch") || 0),
+  const map = new maplibregl.Map({ container: "map", style: await make(), center, zoom, pitch: +(q.get("pitch") || 0), bearing: +(q.get("bearing") || 0), maxPitch: 75,
                                    attributionControl: { compact: false }, fadeDuration: 0 });
   map.on("load", async () => {
     const [green, route] = await Promise.all([fetch("green.json").then((r) => r.json()), fetch("route.json").then((r) => r.json())]);
@@ -102,6 +129,22 @@ const OPTIONS = {
         map.addLayer({ id: k + "-casing", type: "line", source: k, layout, paint: { "line-color": T.surface, "line-width": w + 3 } });
         map.addLayer({ id: k, type: "line", source: k, layout, paint: { "line-color": color, "line-width": w } });
       }
+    }
+    if (view3d) {
+      // the base map's own 3D buildings would double ours
+      for (const l of map.getStyle().layers) if (l.type === "fill-extrusion") map.removeLayer(l.id);
+      const [bld, trees] = await Promise.all([fetch("buildings.json").then((r) => r.json()), fetch("trees.json").then((r) => r.json())]);
+      const before = map.getLayer("fastest-casing") ? "fastest-casing" : undefined;
+      map.addSource("our-buildings", { type: "geojson", data: bld });
+      map.addLayer({ id: "our-buildings", type: "fill-extrusion", source: "our-buildings", paint: {
+        "fill-extrusion-color": ["interpolate", ["linear"], ["get", "height"], 0, T.bLow, 30, T.bHigh],
+        "fill-extrusion-height": ["get", "height"], "fill-extrusion-base": ["get", "min_height"],
+        "fill-extrusion-opacity": 0.82 } }, before);
+      map.addSource("our-trees", { type: "geojson", data: treeModels(trees) });
+      map.addLayer({ id: "our-trees", type: "fill-extrusion", source: "our-trees", paint: {
+        "fill-extrusion-color": ["match", ["get", "part"], "trunk", T.trunk, T.tree],
+        "fill-extrusion-height": ["get", "top"], "fill-extrusion-base": ["get", "base"],
+        "fill-extrusion-opacity": 0.95 } }, before);
     }
     map.once("idle", () => { document.body.dataset.ready = "1"; });
   });
