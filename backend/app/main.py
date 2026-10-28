@@ -109,6 +109,13 @@ def danger(x: TileX, y: TileY) -> Response:
     return Response(shade.danger_tile(x, y), media_type="application/geo+json")
 
 
+@app.get("/api/trees/{x}/{y}")
+def trees(x: TileX, y: TileY) -> Response:
+    """Trees (tree register + OSM) in grid tile (x, y) of /api/shadows: crown_d, height in m."""
+    _data()
+    return Response(shade.trees_tile(x, y), media_type="application/geo+json")
+
+
 @app.get("/api/geocode")
 def search(q: str) -> list[dict]:
     """Places in Heilbronn for an address or place name (Nominatim, © OpenStreetMap contributors)."""
