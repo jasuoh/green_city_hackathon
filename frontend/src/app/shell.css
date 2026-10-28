@@ -1,0 +1,87 @@
+/* The shell (design-system/cool-safe-routes/MASTER.md): the map full size, one panel on the
+   left, no shadow, sections separated by space. Tokens only. */
+
+.panel {
+  /* Room for MapLibre's zoom and compass at top right: 10 px margin + 29 px button + a gap */
+  --map-controls: 48px;
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 1;
+  width: min(
+    var(--panel-width),
+    calc(100% - var(--space-4) - var(--map-controls))
+  );
+  max-height: calc(100% - 2 * var(--space-4));
+  overflow-y: auto;
+  padding: var(--space-5);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  transition:
+    background-color var(--duration) var(--ease),
+    color var(--duration) var(--ease);
+}
+
+.brand {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.mark circle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.mark path {
+  fill: var(--shadow);
+}
+
+.panel h1 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.switches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.field select {
+  width: 100%;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.field select:focus-visible {
+  border-color: var(--accent);
+}

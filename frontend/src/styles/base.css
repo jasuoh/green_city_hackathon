@@ -1,0 +1,103 @@
+/* Base styles on top of tokens.css: one typeface, no shadows, visible focus, reduced motion. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  line-height: var(--leading);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Numbers line up in tables and cards */
+.num,
+table {
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select,
+input[type="checkbox"],
+input[type="radio"] {
+  cursor: pointer;
+}
+
+/* Anything clickable is at least 44 × 44 px */
+button,
+select,
+input:not([type="checkbox"], [type="radio"], [type="range"]) {
+  min-height: var(--touch);
+}
+
+/* The one primary action per view: ink button */
+.button-primary {
+  min-width: var(--touch);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+  transition: opacity var(--duration) var(--ease);
+}
+.button-primary:hover {
+  opacity: 0.88;
+}
+
+/* Secondary action: transparent with a hairline */
+.button-secondary {
+  min-width: var(--touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  transition: border-color var(--duration) var(--ease);
+}
+.button-secondary:hover {
+  border-color: var(--muted);
+}
+
+/* For labels that must exist for screen readers but would repeat what is visible */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

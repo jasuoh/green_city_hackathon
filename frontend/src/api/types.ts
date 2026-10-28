@@ -1,0 +1,57 @@
+// Types of the backend API (docs/decisions/0002-live-shade-and-api.md). Times are local
+// Europe/Berlin as "YYYY-MM-DDTHH:MM"; coordinates are [lon, lat] in WGS84.
+import type { FeatureCollection, LineString } from "geojson";
+
+export type LonLat = [number, number];
+export type Mode = "bike" | "walk";
+export type Season = "summer" | "winter";
+export type Language = "de" | "en";
+
+/** Weights of the cool & safe cost (ADR 0001); walking uses only w_heat. */
+export type Weights = {
+  w_heat: number;
+  w_danger: number;
+  w_pm: number;
+  w_rough: number;
+};
+
+export type RouteVariant = {
+  /** One feature per edge; `danger` is null on foot (no ATRAI data). */
+  geojson: FeatureCollection<
+    LineString,
+    { shade: number; danger: number | null }
+  >;
+  length_m: number;
+  time_s: number;
+  /** Share of the route in shade, 0..1. */
+  shade: number;
+  danger: number | null;
+  measured_share: number | null;
+};
+
+export type RouteResponse = {
+  time: string;
+  mode: Mode;
+  season: Season;
+  sun: { elevation: number; azimuth: number };
+  fastest: RouteVariant;
+  cool_safe: RouteVariant;
+};
+
+export type Place = { label: string; lon: number; lat: number };
+
+/** An important place of Heilbronn (/api/places) for quick start and destination. */
+export type NamedPlace = {
+  id: string;
+  name: Record<Language, string>;
+  category: string;
+  lon: number;
+  lat: number;
+};
+
+export type Maneuver = { instruction: string; length_m: number };
+export type DirectionsResponse = { maneuvers: Maneuver[]; source: string };
+
+/** Map layers served per grid tile (x = floor(lon / 0.006), y = floor(lat / 0.004)). */
+export type TileLayer =
+  "shadows" | "buildings" | "danger" | "trees" | "green" | "air";

@@ -1,0 +1,96 @@
+import { useEffect, useMemo, useReducer } from "react";
+import { t } from "../i18n";
+import { Air } from "../map/layers/Air";
+import { Buildings } from "../map/layers/Buildings";
+import { Danger } from "../map/layers/Danger";
+import { Green } from "../map/layers/Green";
+import { Shadows } from "../map/layers/Shadows";
+import { Trees } from "../map/layers/Trees";
+import { MapView } from "../map/MapView";
+import { PlaceLabels } from "../map/PlaceLabels";
+import { Routes } from "../map/layers/Routes";
+import { START_VIEW } from "../map/style";
+import { AirToggle } from "./AirToggle";
+import { LanguageSwitch } from "./LanguageSwitch";
+import { LayerToggles } from "./LayerToggles";
+import { AppContext, initialState, reducer } from "./state";
+import { sunElevation } from "./sun";
+import { resolveTheme } from "./theme";
+import { MapClick } from "../planner/MapClick";
+import { Planner } from "../planner/Planner";
+import { ThemeSwitch } from "./ThemeSwitch";
+import "./shell.css";
+
+/** Today in Heilbronn as YYYY-MM-DD. */
+const today = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(
+    new Date(),
+  );
+
+/** The mark: a circle half in sun, half in shade. */
+function Mark() {
+  return (
+    <svg className="mark" viewBox="0 0 28 28" aria-hidden="true">
+      <circle cx="14" cy="14" r="12" />
+      <path d="M14 2a12 12 0 0 1 0 24z" />
+    </svg>
+  );
+}
+
+/** The shell: the map full size, the planner panel on the left with the header and switches. */
+function App() {
+  const [state, dispatch] = useReducer(reducer, today(), initialState);
+  const app = useMemo(() => ({ state, dispatch }), [state]);
+  const when = `${state.date}T${state.time}`;
+  // Automatisch follows the sun at the chosen time: from the route, else computed for the Marktplatz
+  const elevation =
+    state.sunElevation ?? sunElevation(when, ...START_VIEW.center);
+  const theme = resolveTheme(state.theme, elevation);
+  const { language, layers } = state;
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.lang = language;
+    document.title = t(language, "documentTitle");
+  }, [theme, language]);
+
+  return (
+    <AppContext value={app}>
+      <MapView theme={theme}>
+        <Green visible={layers.green} theme={theme} />
+        <Shadows visible={layers.shadows} theme={theme} time={when} />
+        <Trees visible={layers.trees} theme={theme} />
+        <Danger visible={layers.danger} theme={theme} />
+        <Air visible={layers.air} language={language} />
+        <Buildings visible={layers.buildings} theme={theme} />
+        <Routes
+          route={state.route}
+          theme={theme}
+          fitKey={`${state.start?.lon},${state.start?.lat}|${state.end?.lon},${state.end?.lat}`}
+        />
+        <MapClick theme={theme} />
+        <PlaceLabels language={language} />
+      </MapView>
+      <aside className="panel" aria-label={t(language, "panelLabel")}>
+        <header className="panel-header">
+          <div className="brand">
+            <Mark />
+            <div>
+              <h1>{t(language, "appTitle")}</h1>
+              <p className="subtitle">{t(language, "appSubtitle")}</p>
+            </div>
+          </div>
+          <div className="switches">
+            <LanguageSwitch />
+            <ThemeSwitch />
+          </div>
+        </header>
+        <Planner />
+        <LayerToggles />
+        <AirToggle />
+      </aside>
+    </AppContext>
+  );
+}
+
+export default App;
