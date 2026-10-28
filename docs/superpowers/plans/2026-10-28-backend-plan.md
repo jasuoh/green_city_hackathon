@@ -16,6 +16,7 @@ track B2 the green areas from the data pipeline plus the deploy. Overview and ti
 | B1-4 | B1 | Support for the frontend (ongoing) | – | – |
 | B1-5 | B1 | Important places of Heilbronn `/api/places` | – | F2-3 planner (quick choices), F1-5 map labels |
 | B1-6 | B1 | Weather forecast `/api/weather` (extra, after B1-1 to B1-5) | – | F2-6 weather line |
+| B1-7 | B1 | Air quality (PM2.5) per tile `/api/air/{x}/{y}` (extra) | – | F1-7 air quality layer |
 | B2-1 | B2 | Extract the green areas | – | B2-3 |
 | B2-2 | B2 | Green areas in the committed sample | B2-1 | – |
 | B2-3 | B2 | Green areas per tile `/api/green/{x}/{y}` | B2-1, B1-1 merged | F1-5 green zones |
@@ -291,6 +292,35 @@ stands for all routes.
 - [ ] **Step 2: Run to verify they fail**
 - [ ] **Step 3: Implement** in the style of `directions.py` (httpx client, timeout, cache, identifying User-Agent).
 - [ ] **Step 4: Run all tests and lint; update ADR 0002 and `data/README.md` (source, licence, attribution); commit** `feat: weather forecast for the chosen time`
+
+---
+
+### B1-7: Air quality (PM2.5) per tile `/api/air/{x}/{y}` (extra)
+
+The sensor bikes (ATRAI) also measure fine dust (PM2.5). The pipeline already turns it into
+`crit_pm` per bike street (percentile rank among measured streets, 0 = cleanest, 1 = most dust)
+and routing uses it (`w_pm`), but the map does not show it. On the full data, 4,792 of 34,982 bike
+streets are measured; unmeasured streets get the neutral 0.5 and must not be drawn.
+**Extra:** start only when B1-1 to B1-5 are merged. Same licence question as the danger layer
+(ATRAI, `IDEA.md`).
+
+**Files:**
+
+- Modify: `pipeline/shademap/export_live.py` (two new columns in `bike_edges.parquet`), `pipeline/tests/test_live.py`
+- Modify: `backend/app/shade.py` (`air_tile()`, `reset()`), `backend/app/main.py` (endpoint)
+- Modify: `docs/decisions/0001-data-contract.md` (new columns), `docs/decisions/0002-live-shade-and-api.md`
+- Test: `backend/tests/test_tiles.py`
+
+**Interfaces:**
+
+- Pipeline: `bike_edges.parquet` gains `has_pm: bool` (≥ 3 readings, the rule in `atrai.py`) and `pm25: float` (median µg/m³, NaN when not measured), taken from the `atrai_pm25` / `atrai_pm25_n` columns `atrai.py` already computes.
+- Produces: `GET /api/air/{x}/{y}` → FeatureCollection of the measured bike streets clipped to the tile, properties `{"pm_rank": float (0..1, 2 decimals), "pm25": float (µg/m³, 1 decimal)}`; `shade.air_tile(x: int, y: int) -> str`. Older live data without `has_pm` → empty tiles, not an error.
+
+- [ ] **Step 1: Write the failing tests**: pipeline: `export_live` output has `has_pm` and `pm25`, and `pm25` is NaN exactly where `has_pm` is False; backend: a measured edge in the test bundle shows in its tile with both properties; an unmeasured edge does not; a bundle without the new columns gives `EMPTY`.
+- [ ] **Step 2: Run to verify they fail** (`cd pipeline && uv run pytest tests/test_live.py -v`, `cd backend && uv run pytest tests/test_tiles.py -k air -v`)
+- [ ] **Step 3: Implement** the export columns, then `air_tile` in the pattern of `danger_tile`; endpoint docstring "Fine dust (PM2.5) measured by the ATRAI sensor bikes in grid tile (x, y) of /api/shadows: rank among measured streets and median µg/m³."
+- [ ] **Step 4: Re-export on the full data** (`cd pipeline && uv run python -m shademap.export_live`) and check the count of measured streets is about 4,800.
+- [ ] **Step 5: Run all tests and lint; update ADR 0001 and 0002; commit** `feat: fine dust (PM2.5) per tile for an air quality layer`
 
 ---
 

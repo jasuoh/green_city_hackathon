@@ -43,6 +43,7 @@ passes the [demo checklist](#demo-checklist-react-replaces-the-prototype).
 9. **Shade strip**: the cool & safe route as a bar of shade, half shade and sun from start to destination
 10. **Important places** as quick choices (Hauptbahnhof, Rathaus, Hochschule, …) and map labels
 11. **Extra: weather** for the chosen time (clouds, rain, "Regen ab 16:00"), optional rain radar
+12. **Extra: air quality** layer: fine dust (PM2.5) measured by the sensor bikes, on about 4,800 streets
 
 **Out until the deadline:** GPS navigation and the walking simulation (stay in the prototype, #17),
 the phone layout (next step), user accounts, saved routes.
@@ -142,6 +143,7 @@ The detailed, step-by-step plans (one GitHub issue per task, with files, interfa
 | F2-3 | F2 | Planner: search, important places, map click, walk/bike, winter | F2-2, F1-2, B1-5 |
 | F2-4 | F2 | Route card and shade strip | F2-3 |
 | F2-5 | F2 | Directions, legend, error and empty states | F2-4, B1-2 |
+| F1-7 | F1 | Air quality layer (PM2.5) (extra) | F1-3, B1-7 |
 | F2-6 | F2 | Weather line and rain radar (extra) | F2-4, B1-6 |
 | F-7 | F1 + F2 | Demo checklist, browser check, deploy | all |
 | B1-1 | B1 | Trees per tile `/api/trees/{x}/{y}` | – |
@@ -150,6 +152,7 @@ The detailed, step-by-step plans (one GitHub issue per task, with files, interfa
 | B1-4 | B1 | Support for the frontend (ongoing) | – |
 | B1-5 | B1 | Important places `/api/places` (Rathaus, Hochschule, Hauptbahnhof, …) | – |
 | B1-6 | B1 | Weather forecast `/api/weather` (extra) | B1-1 to B1-5 |
+| B1-7 | B1 | Air quality (PM2.5) per tile `/api/air/{x}/{y}` (extra) | B1-1 to B1-5 |
 | B2-1 | B2 | Extract the green areas from OSM | – |
 | B2-2 | B2 | Green areas in the committed sample | B2-1 |
 | B2-3 | B2 | Green areas per tile `/api/green/{x}/{y}` | B2-1, B1-1 merged |

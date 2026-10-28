@@ -25,6 +25,7 @@
 | F1-5 | F1 | Green zones: trees and green areas | F1-2, backend B1-1, B2-3 |
 | F1-6 | F1 | Time slider | F1-3, F2-3 (faster with B1-3) |
 | F2-5 | F2 | Directions, legend, error and empty states | F2-4, backend B1-2 |
+| F1-7 | F1 | Air quality layer (PM2.5) (extra) | F1-3, backend B1-7 |
 | F2-6 | F2 | Weather line and rain radar (extra) | F2-4, backend B1-6 |
 | F-7 | F1 + F2 | Demo checklist, browser check, deploy | all |
 
@@ -324,6 +325,27 @@ test("visible tiles are capped and nearest first", () => {
 - [ ] **Step 5: Commit** `feat(frontend): directions, legend and error messages`
 
 ---
+
+
+### F1-7: Air quality layer (PM2.5) (extra)
+
+**Extra:** start only when F1-1 to F1-6 work.
+
+**Files:**
+
+- Create: `frontend/src/map/layers/Air.tsx`
+- Modify: `frontend/src/api/types.ts` (`TileLayer` gains `"air"`), `frontend/src/app/state.ts` (`LayerId` gains `"air"`, default off), `frontend/src/app/Legend.tsx`, `frontend/src/i18n/de.ts`, `en.ts`
+
+**Interfaces:**
+
+- Consumes: `fetchTile("air", x, y)` (backend B1-7), properties `pm_rank`, `pm25`.
+- Produces: layer `air` (line, width 4, colour interpolated on `pm_rank`: 0 `#4c9a8a` (clean), 0.5 `#e3c35a`, 1 `#8e3b8e` (most dust); opacity 0.8), off by default so it does not compete with the route; a click or hover shows "Feinstaub PM2.5: 14,2 µg/m³ (gemessen von Sensor-Rädern)" / "Fine dust PM2.5: 14.2 µg/m³ (measured by sensor bikes)".
+- Legend entry: "Feinstaub (PM2.5), relativ zu anderen gemessenen Straßen" / "Fine dust (PM2.5), relative to other measured streets", and that only streets ridden by the sensor bikes have values. The colours must not reuse the danger red or the route colours.
+
+- [ ] **Step 1: Browser check first (fails)**: no air layer in the legend.
+- [ ] **Step 2: Implement** the layer, the legend entry and the texts in both languages.
+- [ ] **Step 3: Browser check**: switch the layer on at the Allee: measured streets coloured, unmeasured streets not; the popup shows µg/m³ in the chosen language; light and dark readable.
+- [ ] **Step 4: Commit** `feat(frontend): air quality layer from the sensor bikes`
 
 ### F2-6: Weather line and rain radar (extra)
 
