@@ -4,6 +4,9 @@ Status 2026-10-27 evening, after #12. Green City Hackathon Heilbronn (27–29 Oc
 climate adaptation). Feature freeze Wednesday 2026-10-28 evening, pitch Thursday 2026-10-29.
 Issues are the task list; this file explains the plan, who works where and in which order.
 
+**Update 2026-10-28:** the React web app until the deadline (two frontend, two backend) is planned in
+[`frontend-plan.md`](frontend-plan.md) ([ADR 0003](decisions/0003-react-frontend.md), accepted).
+
 ## In short
 
 **The idea:** in summer, people walking or cycling through Heilbronn get an app that shows
