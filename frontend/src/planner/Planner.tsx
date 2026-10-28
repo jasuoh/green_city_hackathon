@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { fetchPlaces } from "../api/client";
 import type { NamedPlace } from "../api/types";
 import { useApp } from "../app/state";
+import { messageFor } from "../errors";
 import { t } from "../i18n";
+import { Directions } from "./Directions";
 import { ModeSwitch } from "./ModeSwitch";
 import { PlaceSearch } from "./PlaceSearch";
 import { TimeControl } from "./TimeControl";
 import { RouteCard } from "./RouteCard";
-import { cardModel } from "./routeCard";
+import { cardModel } from "./cardModel";
 import { useRoute } from "./useRoute";
 import { WinterToggle } from "./WinterToggle";
 import "./planner.css";
@@ -42,9 +44,14 @@ export function Planner() {
             {`: ${cardModel(state.route, lang).finding}`}
           </span>
         )}
-        {route.state === "error" && t(lang, "routeFailed")}
+        {route.state === "error" && messageFor(route.error, lang)}
       </p>
-      {route.state === "ready" && <RouteCard />}
+      {route.state === "ready" && (
+        <>
+          <RouteCard />
+          <Directions />
+        </>
+      )}
     </section>
   );
 }
