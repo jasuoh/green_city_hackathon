@@ -12,7 +12,9 @@ from app.main import app
 client = TestClient(app)
 # Valhalla trace_route for Hauptbahnhof -> Pfühlpark by bike, recorded on 2026-10-28 and trimmed.
 RECORDED = json.loads(
-    (Path(__file__).parent / "data" / "valhalla_trace_route.json").read_text()
+    (Path(__file__).parent / "data" / "valhalla_trace_route.json").read_text(
+        encoding="utf-8"
+    )
 )
 ROUTE = [[9.2073, 49.1425], [9.2080, 49.1418], [9.2100, 49.1420]]
 
@@ -88,6 +90,21 @@ def test_walk_mode_uses_the_pedestrian_profile(valhalla):
     assert json.loads(valhalla[0].content)["costing"] == "pedestrian"
     post(mode="bike")
     assert len(valhalla) == 2  # cached per mode
+
+
+def test_english_instructions_ask_valhalla_in_english(valhalla):
+    assert post(language="en").status_code == 200
+    assert json.loads(valhalla[0].content)["directions_options"]["language"] == "en-US"
+
+
+def test_language_is_part_of_the_cache_key(valhalla):
+    post(language="de")
+    post(language="en")
+    assert len(valhalla) == 2
+
+
+def test_unknown_language_is_422(valhalla):
+    assert post(language="fr").status_code == 422 and valhalla == []
 
 
 def test_slow_valhalla_is_502_and_not_cached(valhalla):

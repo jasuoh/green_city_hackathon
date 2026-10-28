@@ -1,8 +1,8 @@
-"""Turn-by-turn instructions (German) for our own route via Valhalla `trace_route`.
+"""Turn-by-turn instructions (German or English) for our own route via Valhalla `trace_route`.
 
 Valhalla snaps the route shape to its map and describes it. We use the public FOSSGIS server
 (https://valhalla1.openstreetmap.de), which is meant for demos and fair use: answers are cached
-per route shape and mode, requests are spaced at least MIN_INTERVAL apart, and a slow server
+per route shape, mode and language, requests are spaced at least MIN_INTERVAL apart, and a slow server
 fails after TIMEOUT per network step. The route itself never depends on Valhalla; the frontend
 hides the instructions when this fails.
 """
@@ -28,12 +28,13 @@ STEP_M = 15.0  # map matching needs dense points, also on long straight edges
 MAX_POINTS = 2000
 CACHE_SIZE = 256
 COSTING = {"bike": "bicycle", "walk": "pedestrian"}
+LANGUAGES = {"de": "de-DE", "en": "en-US"}
 
 client = httpx.Client(timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
 _lock = threading.Lock()  # cache
 _throttle_lock = threading.Lock()
 _last = 0.0
-_cache = OrderedDict()  # (sha256 of the rounded shape, mode) -> maneuvers
+_cache = OrderedDict()  # (sha256 of the rounded shape, mode, language) -> maneuvers
 
 
 class DirectionsError(RuntimeError):
@@ -72,15 +73,15 @@ def clear_cache():
         _cache.clear()
 
 
-def instructions(coords, mode="bike"):
+def instructions(coords, mode="bike", language="de"):
     """[{instruction, length_m}] for the route coords [(lon, lat), …]; raises DirectionsError."""
     shape = tuple((round(lon, 6), round(lat, 6)) for lon, lat in coords)
-    key = (hashlib.sha256(repr(shape).encode()).hexdigest(), mode)
+    key = (hashlib.sha256(repr(shape).encode()).hexdigest(), mode, language)
     with _lock:
         if key in _cache:
             _cache.move_to_end(key)
             return _cache[key]
-    maneuvers = trace(shape, mode)
+    maneuvers = trace(shape, mode, language)
     with _lock:
         _cache[key] = maneuvers
         while len(_cache) > CACHE_SIZE:
@@ -97,13 +98,13 @@ def _throttle():
         _last = time.monotonic()
 
 
-def trace(shape, mode):
+def trace(shape, mode, language="de"):
     """Ask Valhalla (uncached)."""
     body = {
         "shape": [{"lon": lon, "lat": lat} for lon, lat in densify(shape)],
         "costing": COSTING[mode],
         "shape_match": "map_snap",
-        "directions_options": {"language": "de-DE", "units": "kilometers"},
+        "directions_options": {"language": LANGUAGES[language], "units": "kilometers"},
     }
     _throttle()
     try:
