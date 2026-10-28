@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { resolveTheme } from "./theme";
+import { nextTheme, resolveTheme } from "./theme";
 
 test("auto follows the sun", () => {
   expect(resolveTheme("auto", 30)).toBe("light");
@@ -14,4 +14,10 @@ test("light and dark ignore the sun", () => {
 
 test("the sun exactly on the horizon is still light", () => {
   expect(resolveTheme("auto", 0)).toBe("light");
+});
+
+test("the theme button cycles automatic, light, dark", () => {
+  expect(nextTheme("auto")).toBe("light");
+  expect(nextTheme("light")).toBe("dark");
+  expect(nextTheme("dark")).toBe("auto");
 });

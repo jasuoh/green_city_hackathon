@@ -12,7 +12,7 @@ export function ModeSwitch() {
   ];
   return (
     <fieldset className="segmented">
-      <legend>{t(lang, "modeLabel")}</legend>
+      <legend className="visually-hidden">{t(lang, "modeLabel")}</legend>
       {options.map(([mode, text]) => (
         <label key={mode}>
           <input
