@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { t } from "../i18n";
 import { Air } from "../map/layers/Air";
 import { Buildings } from "../map/layers/Buildings";
@@ -16,8 +16,14 @@ import { LayerToggles } from "./LayerToggles";
 import { AppContext, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
+import { simulation } from "../nav/navMath";
+import { NavMap } from "../nav/NavMap";
+import { NavPanel } from "../nav/NavPanel";
+import { useNavigation } from "../nav/useNavigation";
 import { MapClick } from "../planner/MapClick";
 import { Planner } from "../planner/Planner";
+import { SimulateButton } from "../planner/SimulateButton";
+import { routeRequest } from "../planner/useRoute";
 import { ThemeSwitch } from "./ThemeSwitch";
 import "./shell.css";
 
@@ -47,6 +53,22 @@ function App() {
     state.sunElevation ?? sunElevation(when, ...START_VIEW.center);
   const theme = resolveTheme(state.theme, elevation);
   const { language, layers } = state;
+  // a new place, mode, season or time ends a walk in progress
+  const nav = useNavigation(
+    state.route,
+    JSON.stringify(routeRequest(state)),
+    language,
+  );
+  const navigating = nav.view !== null;
+  const { setFollow } = nav;
+  const stopFollowing = useCallback(() => setFollow(false), [setFollow]);
+  // the nav panel had the focus; when it goes, the button that started the walk gets it back
+  const simulateButton = useRef<HTMLButtonElement>(null);
+  const wasNavigating = useRef(false);
+  useEffect(() => {
+    if (wasNavigating.current && !navigating) simulateButton.current?.focus();
+    wasNavigating.current = navigating;
+  }, [navigating]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -68,10 +90,16 @@ function App() {
           theme={theme}
           fitKey={`${state.start?.lon},${state.start?.lat}|${state.end?.lon},${state.end?.lat}`}
         />
-        <MapClick theme={theme} />
+        <MapClick theme={theme} disabled={navigating} />
+        <NavMap view={nav.view} onDrag={stopFollowing} />
         <PlaceLabels language={language} />
       </MapView>
-      <aside className="panel" aria-label={t(language, "panelLabel")}>
+      {/* hidden, not removed, while navigating: the planner keeps its route request */}
+      <aside
+        className="panel"
+        aria-label={t(language, "panelLabel")}
+        hidden={navigating}
+      >
         <header className="panel-header">
           <div className="brand">
             <Mark />
@@ -85,7 +113,15 @@ function App() {
             <ThemeSwitch />
           </div>
         </header>
-        <Planner />
+        <Planner
+          routeActions={
+            <SimulateButton
+              ref={simulateButton}
+              onSimulate={() => nav.start(simulation, true)}
+              problem={nav.problem}
+            />
+          }
+        />
         {/* folded, so planning and the result fit on one screen (until the legend, #36) */}
         <details className="map-section">
           <summary>{t(language, "mapSection")}</summary>
@@ -93,6 +129,9 @@ function App() {
           <AirToggle />
         </details>
       </aside>
+      {navigating && state.route && (
+        <NavPanel nav={nav} route={state.route} language={language} />
+      )}
     </AppContext>
   );
 }
