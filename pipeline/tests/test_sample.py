@@ -3,7 +3,8 @@ import pytest
 import shapely
 from shapely.geometry import LineString, Point, box
 
-from shademap.export_sample import clip_live
+from shademap import config as C
+from shademap.export_sample import MAX_BYTES, clip_live
 
 
 def wkb(geoms):
@@ -88,3 +89,35 @@ def test_clip_live_stops_on_a_half_written_live_bundle(tmp_path):
     with pytest.raises(SystemExit, match="walk_lines"):
         clip_live(src, tmp_path / "dst", box(0, 0, 100, 100))
     assert not (tmp_path / "dst").exists()
+
+
+def test_clip_live_clips_green_areas_to_the_box(tmp_path):
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    src.mkdir()
+    write_live(src)
+    parks = [box(50, 50, 150, 150), box(800, 800, 900, 900)]  # half inside, far away
+    pd.DataFrame({"geometry": wkb(parks), "kind": ["park", "wood"]}).to_parquet(src / "green.parquet")
+
+    clip_live(src, dst, box(0, 0, 100, 100), margin=50)
+
+    g = pd.read_parquet(dst / "green.parquet")
+    assert g.kind.tolist() == ["park"]
+    assert shapely.from_wkb(g.geometry.iloc[0]).equals(box(50, 50, 100, 100))
+
+
+def test_clip_live_without_green_areas_still_works(tmp_path):
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    src.mkdir()
+    write_live(src)  # a live bundle from before green.parquet existed
+
+    clip_live(src, dst, box(0, 0, 100, 100), margin=50)
+
+    assert (dst / "walk_lines.parquet").exists() and not (dst / "green.parquet").exists()
+
+
+def test_sample_has_green_areas():
+    path = C.SAMPLE / "live" / "green.parquet"
+    g = pd.read_parquet(path)
+    assert len(g) >= 1
+    assert set(g.kind) <= {"park", "meadow", "wood", "garden"}
+    assert path.stat().st_size < MAX_BYTES
