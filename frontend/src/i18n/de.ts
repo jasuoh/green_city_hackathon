@@ -35,4 +35,8 @@ export const de = {
   routeLoading: "Berechne Schatten und Route …",
   routeReady: "Route berechnet",
   routeFailed: "Keine Route gefunden. Bitte einen anderen Punkt wählen.",
+  airLayer: "Feinstaub (PM2.5) zeigen",
+  airLegend:
+    "Relativ zu anderen gemessenen Straßen, von sauber (blaugrün) bis viel Staub (violett). Nur Straßen, die die Sensor-Räder gefahren sind.",
+  airValue: "Feinstaub PM2.5: {value} µg/m³ (gemessen von Sensor-Rädern)",
 };

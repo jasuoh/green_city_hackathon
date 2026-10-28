@@ -10,7 +10,8 @@ import type {
 } from "../api/types";
 import type { ThemeSetting } from "./theme";
 
-export type LayerId = "buildings" | "shadows" | "danger" | "trees" | "green";
+export type LayerId =
+  "buildings" | "shadows" | "danger" | "trees" | "green" | "air";
 
 export type AppState = {
   start: Place | null;
@@ -58,6 +59,7 @@ export function initialState(today: string): AppState {
       danger: true,
       trees: true,
       green: true,
+      air: false, // off at the start, so it does not compete with the route
     },
     route: null,
     sunElevation: null,

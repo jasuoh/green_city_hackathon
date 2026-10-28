@@ -28,6 +28,7 @@ test("the defaults of the shell", () => {
       danger: true,
       trees: true,
       green: true,
+      air: false,
     },
     route: null,
     sunElevation: null,
