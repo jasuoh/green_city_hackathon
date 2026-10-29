@@ -54,7 +54,10 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
         {route.state === "error" && messageFor(route.error, lang)}
       </p>
       {/* always mounted, so the note is announced when play starts */}
-      <p className="hint" aria-live="polite" hidden={!state.playing}>
+      <p
+        className={state.playing ? "hint" : "visually-hidden"}
+        aria-live="polite"
+      >
         {state.playing ? t(lang, "routeAfterPlay") : ""}
       </p>
       {route.state === "ready" && (

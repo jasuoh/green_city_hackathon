@@ -124,6 +124,8 @@ function App() {
               onSimulate={() => {
                 // a running day would move the time under the walk and end it at 21:00
                 dispatch({ type: "setPlaying", playing: false });
+                // the slider goes back to the route's time, so both match after the walk
+                dispatch({ type: "previewTime", time: state.routeTime });
                 nav.start(simulation, true);
               }}
               problem={nav.problem}
