@@ -42,6 +42,13 @@ def test_live_data_dir_wins(live_data):
     assert client.get("/api/health").json()["data"] == "full"
 
 
+def test_a_clipped_demo_area_is_demo(live_data):
+    # the Render deploy (DATA_AREA=demo): shademap.clip marks the bundle with demo.json
+    (live_data / "demo.json").write_text("{}")
+    assert shade.data_source() == ("demo", live_data)
+    assert client.get("/api/health").json()["data"] == "demo"
+
+
 def test_make_data_output_is_full(live_data, monkeypatch):
     monkeypatch.delenv("LIVE_DATA_DIR")
     monkeypatch.setattr(shade, "LIVE_DIR", live_data)

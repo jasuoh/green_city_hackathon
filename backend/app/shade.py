@@ -179,17 +179,22 @@ def _complete(path):
     return all((path / f"{n}.parquet").exists() for n in LIVE_FILES)
 
 
+def _full_or_demo(path):
+    # the Render deploy clips the city to a demo area (shademap.clip, Dockerfile DATA_AREA=demo)
+    return "demo" if (path / "demo.json").exists() else "full"
+
+
 def data_source():
-    """("full" | "sample" | "missing", folder): LIVE_DATA_DIR, else make data, else the sample.
+    """("full" | "demo" | "sample" | "missing", folder): LIVE_DATA_DIR, else make data, else the sample.
 
     An incomplete make data folder (export_live stopped half-way) falls back to the sample;
     an incomplete LIVE_DATA_DIR is "missing", because it was asked for explicitly.
     """
     if os.environ.get("LIVE_DATA_DIR"):
         path = Path(os.environ["LIVE_DATA_DIR"])
-        return ("full" if _complete(path) else "missing"), path
+        return (_full_or_demo(path) if _complete(path) else "missing"), path
     if _complete(LIVE_DIR):
-        return "full", LIVE_DIR
+        return _full_or_demo(LIVE_DIR), LIVE_DIR
     if _complete(SAMPLE_DIR):
         return "sample", SAMPLE_DIR
     return "missing", LIVE_DIR
@@ -444,7 +449,10 @@ def green_all():
 
 @lru_cache(maxsize=2048)
 def shadow_tile(x, y, when):
-    """GeoJSON Feature with the shadow inside one grid tile (EPSG:4326); geometry null if none."""
+    """GeoJSON Feature (text) with the shadow inside one grid tile (EPSG:4326); geometry null if none.
+
+    Text, not a dict: parsed coordinates take several times the memory in the cache.
+    """
     elev, azim = sun_position(when)
     tile = _tile_box(x, y)
     area = geom_to_utm(shapely.segmentize(tile, TILE_LAT / 4))
@@ -453,9 +461,9 @@ def shadow_tile(x, y, when):
         shadow_union(get_data().sources, area, elev, azim, trunks=True), 0.3
     )
     geom = (
-        None
+        "null"
         if union.is_empty
-        else json.loads(shapely.to_geojson(geom_to_lonlat(union).intersection(tile)))
+        else shapely.to_geojson(geom_to_lonlat(union).intersection(tile))
     )
     props = {"time": when, "elevation": round(elev, 2), "azimuth": round(azim, 2)}
-    return {"type": "Feature", "properties": props, "geometry": geom}
+    return _feature(props, geom)

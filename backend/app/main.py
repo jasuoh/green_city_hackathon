@@ -21,7 +21,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 @app.get("/api/health")
 def health() -> dict[str, str]:
-    """`data`: which shade data the API uses ("full", "sample" or "missing")."""
+    """`data`: which shade data the API uses ("full", "demo", "sample" or "missing")."""
     return {"status": "ok", "data": shade.source()[0]}
 
 
@@ -93,11 +93,11 @@ def route(
 
 
 @app.get("/api/shadows/{x}/{y}")
-def shadows(x: TileX, y: TileY, time: str) -> dict:
+def shadows(x: TileX, y: TileY, time: str) -> Response:
     """Shadow in grid tile (x, y) = (floor(lon / 0.006), floor(lat / 0.004)) at local `time`."""
     when = _time(time)
     _data()
-    return shade.shadow_tile(x, y, when)
+    return Response(shade.shadow_tile(x, y, when), media_type="application/geo+json")
 
 
 @app.get("/api/buildings/{x}/{y}")

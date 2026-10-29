@@ -76,6 +76,8 @@ export const en: Messages = {
   errorNoData: "Data not available yet, please try again later",
   dataSample:
     "Demo data: shade and routes are only available for the city centre right now.",
+  dataDemo:
+    "Demo: shade and routes cover the city centre with experimenta, Harmonie and 42 Heilbronn.",
   dataMissing:
     "The city data is not available right now. Routes will work again once it is loaded.",
   errorNoDirections:
