@@ -109,6 +109,8 @@ export const en: Messages = {
   weatherOvercastNight: "Overcast",
   weatherSunny: "Sunny, {cloud}% cloud",
   weatherClearNight: "Clear, {cloud}% cloud",
+  weatherNone: "No forecast for this day (only up to {days} days ahead)",
+  weatherSource: "Data: Deutscher Wetterdienst (via Bright Sky)",
   navSimulateWalk: "Simulate the walk",
   navSimulateBike: "Simulate the ride",
   navTooShort: "This route is too short to simulate.",

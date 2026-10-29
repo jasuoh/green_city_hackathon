@@ -107,6 +107,9 @@ export const de = {
   weatherOvercastNight: "Bedeckt",
   weatherSunny: "Sonnig, {cloud} % Wolken",
   weatherClearNight: "Klar, {cloud} % Wolken",
+  weatherNone:
+    "Keine Wettervorhersage für diesen Tag (nur bis {days} Tage voraus)",
+  weatherSource: "Datenbasis: Deutscher Wetterdienst (via Bright Sky)",
   navSimulateWalk: "Gehen simulieren",
   navSimulateBike: "Fahrt simulieren",
   navTooShort: "Diese Route ist zu kurz für eine Simulation.",

@@ -18,6 +18,7 @@ import { resolveTheme } from "./theme";
 import { simulation } from "../nav/navMath";
 import { NavMap } from "../nav/NavMap";
 import { NavPanel } from "../nav/NavPanel";
+import { today } from "../planner/timeSlots";
 import { useNavigation } from "../nav/useNavigation";
 import { MapClick } from "../planner/MapClick";
 import { Planner } from "../planner/Planner";
@@ -25,12 +26,6 @@ import { SimulateButton } from "../planner/SimulateButton";
 import { routeRequest } from "../planner/useRoute";
 import { ThemeSwitch } from "./ThemeSwitch";
 import "./shell.css";
-
-/** Today in Heilbronn as YYYY-MM-DD. */
-const today = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(
-    new Date(),
-  );
 
 /** The mark: a circle half in sun, half in shade. */
 function Mark() {
