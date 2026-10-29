@@ -51,27 +51,29 @@ signal (the route card states shade in %).
 | Token | Light | Dark | Meaning | Map layer |
 |---|---|---|---|---|
 | `--route-cool` | `#0d366b` | `#6fa0f0` | cool & safe route, width 5.5 | `route-cool` |
-| `--route-fast` | `#e8762b` | `#f08c45` | fastest route, width 4 | `route-fast` |
+| `--route-fast` | `#e8762b` | `#f08c45` | fastest route, width 4, offset 6.5 px beside the cool route | `route-fast` |
 | `--sun` | `#f2b705` | `#f5c533` | sunny parts of the cool route (shady in winter), dashed `[1, 2]` | `route-sunny` |
-| `--shadow` | `#2a4d8f` | `#5b7fc4` | shadow at the chosen time, opacity 0.42 | `shadows` |
+| `--shadow` | `#5c554d` | `#736b60` | shadow at the chosen time, opacity 0.42; warm grey, so the blue route, the water and the violet rain stay apart from it | `shadows` |
 | `--danger` | `#d03b3b` | `#e25b5b` | danger spots (bike), width 4, opacity 0.55 | `danger` |
 | `--green-area` | `#9ccf8f` | `#5f8f55` | parks, meadows, woods, opacity 0.45 | `green` |
 | `--water` | `#8cc4d8` | `#2f6476` | rivers, canals, lakes, opacity 0.8 (kind `water` of `/api/green`) | `green` |
 | `--tree` | `#3f8f4a` | `#6db177` | tree crowns at real size, opacity 0.7 (below zoom 16); crown of the 3D tree model (from zoom 16) | `trees`, `tree-models` |
 | `--tree-trunk` | `#8a7d6c` | `#8c8072` | trunk of the 3D tree model (from zoom 16) | `tree-models` |
 | `--tree-autumn-1`, `-2`, `-3` | `#e0a03a`, `#c96a2b`, `#9a6b34` | `#e8b45a`, `#d98545`, `#b48a55` | autumn crowns (Sep–Nov): amber, rust, brown, no red (kept apart from `--danger`), one of the three per tree (stable `hue` from its position), opacity as `--tree` | `trees`, `tree-models` |
-| `--tree-winter` | `#a89c8c` | `#9a8f80` | bare winter crowns (Dec–Feb or "Winter: Sonne suchen"), opacity 0.45 flat, 0.6 in 3D | `trees`, `tree-models` |
+| `--tree-winter` | `#a89c8c` | `#9a8f80` | bare winter crowns (Dec–Feb or "Winter: Sonne suchen"), opacity 0.25 flat, 0.6 in 3D | `trees`, `tree-models` |
 | `--green-autumn` | `#c9b77a` | `#8a7d4a` | parks, meadows, woods in autumn, opacity 0.45 | `green` |
 | `--green-winter` | `#c7cfc0` | `#5d6a58` | parks, meadows, woods in winter, opacity 0.3 | `green` |
 | `--building-low` → `--building-high` | `#e4e2dc` → `#b9b6ae` | `#3a3936` → `#5c5a55` | 3D buildings by height, 0 → 30 m | `buildings` |
 
 Shade strip and badges use three states with the same thresholds as the map: **sun** (shade
-< 0.3, `--sun`), **half shade** (0.3–0.7, `--ground` with a `--line` border), **shade** (≥ 0.7,
+< 0.3, `--sun`), **half shade** (0.3–0.7, stripes of `--shadow` and `--sun`), **shade** (≥ 0.7,
 `--shadow`).
 
 Layer order, bottom to top: base map, green (with water), shadows, trees (flat below zoom 16, then the 3D tree
 model `public/models/tree.fbx`), danger, buildings, routes.
 Each route line has a `--surface` casing 3 px wider below it, so it stands out on water, green and shadow.
+The fastest route runs 6.5 px beside the cool one, so both show where they share a street. Place labels
+that would overlap an earlier one in the catalogue are hidden.
 Green and water load once for the whole city (`/api/green`), so they show at every zoom.
 Trees and green areas follow the season of the chosen date (`map/season.ts`; spring looks like summer); the winter toggle shows the winter look. Visual only: the shade computation keeps the summer crowns.
 

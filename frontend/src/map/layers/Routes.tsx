@@ -6,6 +6,7 @@ import { useGeoJsonSource } from "../useGeoJsonSource";
 import { useMap } from "../useMap";
 import { highlighted, routeBounds } from "./routeParts";
 import {
+  FAST_OFFSET,
   readTokens,
   routeCasingPaint,
   routeCoolPaint,
@@ -43,7 +44,7 @@ export function Routes({ route, theme, fitKey }: Props) {
       id: "route-fast-casing",
       type: "line",
       source: "route-fast",
-      paint: routeCasingPaint(colors.surface, 4),
+      paint: routeCasingPaint(colors.surface, 4, FAST_OFFSET),
       layout: ROUND,
     },
     true,

@@ -129,9 +129,13 @@ export const buildingsPaint = (c: DataColors) => ({
 
 export type RouteColors = Record<"route-fast" | "route-cool" | "sun", string>;
 
+/** px the fastest route runs beside the cool one: both stay visible where they share a street. */
+export const FAST_OFFSET = 6.5;
+
 export const routeFastPaint = (c: RouteColors) => ({
   "line-color": c["route-fast"],
   "line-width": 4,
+  "line-offset": FAST_OFFSET,
 });
 
 export const routeCoolPaint = (c: RouteColors) => ({
@@ -139,10 +143,11 @@ export const routeCoolPaint = (c: RouteColors) => ({
   "line-width": 5.5,
 });
 
-/** A light outline under a route line of `width`, so it stands out on any background. */
-export const routeCasingPaint = (color: string, width: number) => ({
+/** A light outline under a route line of `width` (and its `offset`), so it stands out on any background. */
+export const routeCasingPaint = (color: string, width: number, offset = 0) => ({
   "line-color": color,
   "line-width": width + 3,
+  "line-offset": offset,
 });
 
 export const routeSunnyPaint = (c: RouteColors) => ({
@@ -160,7 +165,7 @@ export function seasonLook(c: DataColors, season: MapSeason) {
   if (season === "autumn")
     return {
       crowns: c.treeAutumn,
-      crownOpacity: 0.7,
+      crownOpacity: 0.4,
       modelOpacity: 1,
       greenArea: c.greenAutumn,
       greenOpacity: 0.45,
@@ -168,14 +173,14 @@ export function seasonLook(c: DataColors, season: MapSeason) {
   if (season === "winter")
     return {
       crowns: [c.treeWinter],
-      crownOpacity: 0.45,
+      crownOpacity: 0.25,
       modelOpacity: 0.6,
       greenArea: c.greenWinter,
       greenOpacity: 0.3,
     };
   return {
     crowns: [c.tree],
-    crownOpacity: 0.7,
+    crownOpacity: 0.4, // flat crowns (zoom 15) stay behind the routes (#110)
     modelOpacity: 1,
     greenArea: c.greenArea,
     greenOpacity: 0.45,

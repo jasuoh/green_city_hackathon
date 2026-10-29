@@ -11,6 +11,15 @@ export const DEFAULT_CROWN_D = 5; // m
 export const CROWN_BOTTOM = 0.4;
 
 /**
+ * Trunk diameter at the foot (m): 4 % of the height, so big trees get thick trunks and young ones
+ * thin ones, 0.2 to 1 m, and at most a quarter of the crown (a poplar). Visual only: the shade
+ * model has no trunks.
+ */
+export function trunkDiameter(height: number, crownD: number): number {
+  return Math.min(1, Math.max(0.2, Math.min(0.04 * height, crownD / 4)));
+}
+
+/**
  * One tree in metres east and north of the layer's origin, turned by `turn` radians; `hue` (0..2)
  * picks its autumn colour (style.ts seasonLook).
  */
@@ -19,6 +28,7 @@ export type TreePlacement = {
   north: number;
   crownD: number;
   height: number;
+  trunkD: number;
   turn: number;
   hue: number;
 };
@@ -62,11 +72,14 @@ export function treePlacements(
     metresPerDegreeLat * Math.cos((lat0 * Math.PI) / 180);
   return points(fc).map((f) => {
     const [lon, lat] = f.geometry.coordinates;
+    const crownD = size(f.properties?.crown_d, DEFAULT_CROWN_D);
+    const height = size(f.properties?.height, DEFAULT_HEIGHT);
     return {
       east: (lon - lon0) * metresPerDegreeLon,
       north: (lat - lat0) * metresPerDegreeLat,
-      crownD: size(f.properties?.crown_d, DEFAULT_CROWN_D),
-      height: size(f.properties?.height, DEFAULT_HEIGHT),
+      crownD,
+      height,
+      trunkD: trunkDiameter(height, crownD),
       turn: turnOf(lon, lat),
       hue: hueOf(lon, lat),
     };
