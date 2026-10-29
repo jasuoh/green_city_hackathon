@@ -55,8 +55,8 @@ export function TimeControl() {
             {clockText(state.time, lang)}
           </output>
         </label>
-        {/* the native field shows the browser's date format: our text on top, the field under it
-            (invisible) still takes clicks, keys and the phone's picker */}
+        {/* the native field shows the browser's date format: our text underneath, the invisible
+            native field on top still takes clicks, keys and the phone's picker */}
         <label className="date">
           <span className="visually-hidden">{t(lang, "dateLabel")}</span>
           <span className="date-text num" aria-hidden="true">
@@ -68,7 +68,13 @@ export function TimeControl() {
             value={state.date}
             {...dateLimits(today())}
             required
-            onClick={(e) => e.currentTarget.showPicker?.()}
+            onClick={(e) => {
+              try {
+                e.currentTarget.showPicker?.();
+              } catch {
+                // e.g. in a cross-origin frame: the native field opens it itself
+              }
+            }}
             onChange={(e) => {
               if (e.target.value)
                 dispatch({ type: "setDate", date: e.target.value });
