@@ -20,7 +20,7 @@ export const en: Messages = {
     "Enter searches the address; important places appear as suggestions.",
   searching: "Searching …",
   noPlaceFound:
-    "Nothing found in Heilbronn. Try a street and house number, or pick an important place below.",
+    "Nothing found in Heilbronn. Try a street and house number, or pick an important place from the suggestions.",
   searchFailed: "Search is not available right now",
   quickChoice: "Important places",
   categoryTransport: "Transport",
@@ -46,6 +46,8 @@ export const en: Messages = {
   pauseDay: "Pause",
   routeAfterPlay: "The route follows when playback stops.",
   timeHint: "Shadows follow at once, the route after you let go.",
+  samePlace:
+    "Start and destination are the same. Please choose another destination.",
   routeLoading: "Computing shade and route …",
   routeReady: "Route ready",
   mapSection: "Map and layers",

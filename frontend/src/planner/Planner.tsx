@@ -7,6 +7,7 @@ import { t } from "../i18n";
 import { RainLine } from "../rain/RainLine";
 import { Directions } from "./Directions";
 import { ModeSwitch } from "./ModeSwitch";
+import { samePlace } from "./places";
 import { PlaceSearch } from "./PlaceSearch";
 import { TimeControl } from "./TimeControl";
 import { RouteCard } from "./RouteCard";
@@ -46,6 +47,7 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
       <WeatherLine />
       {/* always mounted, so screen readers announce changes; "ready" is only heard, the card shows it */}
       <p className="route-status" aria-live="polite">
+        {samePlace(state.start, state.end) && t(lang, "samePlace")}
         {route.state === "loading" && t(lang, "routeLoading")}
         {route.state === "ready" && state.route && (
           <span className="visually-hidden">

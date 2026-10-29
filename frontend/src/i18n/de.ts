@@ -18,7 +18,7 @@ export const de = {
     "Enter sucht die Adresse; wichtige Orte erscheinen als Vorschläge.",
   searching: "Suche …",
   noPlaceFound:
-    "Nichts in Heilbronn gefunden. Mit Straße und Hausnummer versuchen oder unten einen wichtigen Ort wählen.",
+    "Nichts in Heilbronn gefunden. Mit Straße und Hausnummer versuchen oder einen wichtigen Ort aus den Vorschlägen wählen.",
   searchFailed: "Suche gerade nicht möglich",
   quickChoice: "Wichtige Orte",
   categoryTransport: "Verkehr",
@@ -44,6 +44,7 @@ export const de = {
   pauseDay: "Anhalten",
   routeAfterPlay: "Die Route folgt, wenn das Abspielen endet.",
   timeHint: "Schatten folgen sofort, die Route nach dem Loslassen.",
+  samePlace: "Start und Ziel sind gleich. Bitte ein anderes Ziel wählen.",
   routeLoading: "Berechne Schatten und Route …",
   routeReady: "Route berechnet",
   mapSection: "Karte und Ebenen",

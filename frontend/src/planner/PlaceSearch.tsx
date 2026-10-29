@@ -97,6 +97,7 @@ export function PlaceSearch({ which, places }: Props) {
           id={`${id}-q`}
           type="search"
           enterKeyHint="search"
+          maxLength={200} // the backend refuses longer queries
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);

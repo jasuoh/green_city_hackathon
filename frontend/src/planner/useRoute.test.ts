@@ -72,3 +72,7 @@ test("rain on the way when leaving: the route asks for cover", () => {
     routeRequest({ ...base, start: hbf, end: park, radar: radar(4) }),
   ).toEqual(routeRequest({ ...base, start: hbf, end: park }));
 });
+
+test("no request when start and destination are the same spot", () => {
+  expect(routeRequest({ ...base, start: hbf, end: { ...hbf } })).toBeNull();
+});

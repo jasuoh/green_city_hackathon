@@ -153,6 +153,8 @@ def search(q: str, lang: Literal["de", "en"] = "de") -> list[dict]:
     query = geocode.normalise(q)
     if not query:
         raise ApiError(422, "q is empty")
+    if len(query) > geocode.MAX_QUERY:
+        raise ApiError(422, f"q is longer than {geocode.MAX_QUERY} characters")
     if known := places.find(query, lang):
         return known
     try:
