@@ -160,3 +160,78 @@
     padding: var(--space-4);
   }
 }
+
+/* The bottom sheet's handle: phones only */
+.sheet-toggle {
+  display: none;
+}
+
+/* Phones: the planner is a bottom sheet, so the map above it stays visible and tappable.
+   Collapsed it shows start, destination and the finding (40dvh, as map/padding.ts), the header
+   with the switches only when open; open it leaves a strip of map at the top. */
+@media (max-width: 600px) {
+  .planner-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 40dvh;
+    padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .planner-panel.sheet-open {
+    max-height: calc(100dvh - 72px);
+  }
+  .sheet-toggle {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--touch);
+    margin-bottom: var(--space-2);
+    padding: var(--space-2) 0;
+    border: 0;
+    background: var(--surface);
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+    /* the handle is swiped, the sheet must not scroll with it */
+    touch-action: none;
+  }
+  .sheet-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  /* open, the sheet covers the attribution instead of pushing it off the top (nav.css lifts it) */
+  :root:has(.planner-panel.sheet-open:not([hidden]))
+    :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) {
+    bottom: 0;
+  }
+  .planner-panel:not(.sheet-open)
+    :is(
+      .panel-header,
+      .planner > .hint,
+      .trip-row,
+      .time-control,
+      .weather-line,
+      .route-card table,
+      .simulate,
+      .directions,
+      .map-section
+    ) {
+    display: none;
+  }
+}

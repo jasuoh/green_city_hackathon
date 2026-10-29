@@ -6,6 +6,8 @@ export const en: Messages = {
   appSubtitle: "Shady and safe routes through Heilbronn",
   documentTitle: "Cool & Safe Routes Heilbronn",
   panelLabel: "Route planner",
+  sheetMore: "Show more",
+  sheetLess: "Show less",
   languageLabel: "Language",
   languageDe: "Deutsch",
   languageEn: "English",

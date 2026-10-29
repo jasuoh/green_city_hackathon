@@ -4,6 +4,8 @@ export const de = {
   appSubtitle: "Schattige und sichere Wege durch Heilbronn",
   documentTitle: "Cool & Safe Routes Heilbronn",
   panelLabel: "Routenplaner",
+  sheetMore: "Mehr anzeigen",
+  sheetLess: "Weniger anzeigen",
   languageLabel: "Sprache",
   languageDe: "Deutsch",
   languageEn: "English",

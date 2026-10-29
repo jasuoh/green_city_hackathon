@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { t } from "../i18n";
 import { Air } from "../map/layers/Air";
 import { Buildings } from "../map/layers/Buildings";
@@ -12,6 +19,7 @@ import { Routes } from "../map/layers/Routes";
 import { START_VIEW } from "../map/style";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Legend } from "./Legend";
+import { SheetToggle } from "./Sheet";
 import { AppContext, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
@@ -24,6 +32,7 @@ import { Planner } from "../planner/Planner";
 import { SimulateButton } from "../planner/SimulateButton";
 import { routeRequest } from "../planner/useRoute";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { useSheetHeight } from "./useSheetHeight";
 import "./shell.css";
 
 /** Today in Heilbronn as YYYY-MM-DD. */
@@ -42,7 +51,10 @@ function Mark() {
   );
 }
 
-/** The shell: the map full size, the planner panel on the left with the header and switches. */
+/**
+ * The shell: the map full size, the planner panel on the left with the header and switches.
+ * On phones the panel is a bottom sheet, collapsed to start, destination and the finding.
+ */
 function App() {
   const [state, dispatch] = useReducer(reducer, today(), initialState);
   const app = useMemo(() => ({ state, dispatch }), [state]);
@@ -69,6 +81,25 @@ function App() {
     wasNavigating.current = navigating;
   }, [navigating]);
 
+  const fitKey = `${state.start?.lon},${state.start?.lat}|${state.end?.lon},${state.end?.lat}`;
+  const panel = useRef<HTMLElement>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  useSheetHeight(panel);
+  // a route for a new start and destination: close the sheet, so the map shows the route
+  const shownKey = useRef("");
+  useEffect(() => {
+    if (!state.route || shownKey.current === fitKey) return;
+    shownKey.current = fitKey;
+    setSheetOpen(false);
+    // collapsed, the sheet is too short for the fields and the card: scroll to the finding
+    if (window.matchMedia("(max-width: 600px)").matches)
+      requestAnimationFrame(() =>
+        panel.current
+          ?.querySelector(".route-card")
+          ?.scrollIntoView({ block: "nearest" }),
+      );
+  }, [state.route, fitKey]);
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.lang = language;
@@ -89,21 +120,25 @@ function App() {
         <Danger visible={layers.danger} theme={theme} />
         <Air visible={layers.air} language={language} />
         <Buildings visible={layers.buildings} theme={theme} />
-        <Routes
-          route={state.route}
-          theme={theme}
-          fitKey={`${state.start?.lon},${state.start?.lat}|${state.end?.lon},${state.end?.lat}`}
-        />
+        <Routes route={state.route} theme={theme} fitKey={fitKey} />
         <MapClick theme={theme} disabled={navigating} />
         <NavMap view={nav.view} onDrag={stopFollowing} />
         <PlaceLabels language={language} />
       </MapView>
       {/* hidden, not removed, while navigating: the planner keeps its route request */}
       <aside
-        className="panel"
+        ref={panel}
+        id="planner-sheet"
+        className={`panel planner-panel${sheetOpen ? " sheet-open" : ""}`}
         aria-label={t(language, "panelLabel")}
         hidden={navigating}
       >
+        <SheetToggle
+          open={sheetOpen}
+          onChange={setSheetOpen}
+          controls="planner-sheet"
+          language={language}
+        />
         <header className="panel-header">
           <div className="brand">
             <Mark />
