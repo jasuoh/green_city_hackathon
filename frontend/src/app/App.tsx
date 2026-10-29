@@ -160,7 +160,7 @@ function App() {
         <Routes route={state.route} theme={theme} fitKey={fitKey} />
         <MapClick theme={theme} disabled={navigating} />
         <NavMap view={nav.view} onDrag={stopFollowing} />
-        <PlaceLabels language={language} />
+        <PlaceLabels language={language} disabled={navigating} />
       </MapView>
       {/* hidden, not removed, while navigating: the planner keeps its route request */}
       <aside

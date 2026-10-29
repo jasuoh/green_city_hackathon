@@ -2,9 +2,11 @@ import { expect, test } from "vitest";
 import type { NamedPlace } from "../api/types";
 import { initialState } from "../app/state";
 import {
+  catalogPlace,
   clickTarget,
   hiddenLabels,
   labelledPlaces,
+  pickActions,
   placeText,
   samePlace,
   shortLabel,
@@ -137,6 +139,37 @@ test("samePlace: closer than 20 m counts as the same spot", () => {
   expect(samePlace(hbf, { ...hbf, lon: 9.2074 })).toBe(true); // about 7 m east
   expect(samePlace(hbf, { ...hbf, lat: 49.1427 })).toBe(false); // about 22 m north
   expect(samePlace(hbf, null)).toBe(false);
+});
+
+test("a tap on the map or on a place name: start, then destination, then a new start", () => {
+  const s = initialState("2026-07-15");
+  const p = { label: "x", lon: 9.2, lat: 49.1 };
+  const q = { label: "y", lon: 9.21, lat: 49.11 };
+  expect(pickActions(s, p)).toEqual([{ type: "setStart", place: p }]);
+  expect(pickActions({ ...s, start: p }, q)).toEqual([
+    { type: "setEnd", place: q },
+  ]);
+  expect(pickActions({ ...s, start: p, end: q }, q)).toEqual([
+    { type: "setEnd", place: null },
+    { type: "setStart", place: q },
+  ]);
+});
+
+test("an important place chosen keeps its id and both names", () => {
+  const rathaus: NamedPlace = {
+    id: "rathaus",
+    name: { de: "Rathaus", en: "Town hall" },
+    category: "city",
+    lon: 9.2195,
+    lat: 49.1421,
+  };
+  expect(catalogPlace(rathaus, "en")).toEqual({
+    label: "Town hall",
+    lon: 9.2195,
+    lat: 49.1421,
+    catalogueId: "rathaus",
+    catalogueNames: { de: "Rathaus", en: "Town hall" },
+  });
 });
 
 test("labels that would overlap a label before them are hidden, with a little air between", () => {

@@ -1,5 +1,12 @@
-/* Names of the important places on the map: ink on a halo of the surface colour, both themes. */
+/* Names of the important places on the map: ink on a halo of the surface colour, both themes.
+   Buttons (#114): a tap chooses the place; the padding makes the tap area 44 px high. */
 .place-label {
+  min-height: var(--touch);
+  padding: var(--space-2);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--font);
   color: var(--ink);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -8,5 +15,12 @@
     0 0 2px var(--surface),
     0 0 4px var(--surface),
     0 0 6px var(--surface);
-  pointer-events: none;
+}
+.place-label:hover {
+  text-decoration: underline;
+}
+.place-label:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }

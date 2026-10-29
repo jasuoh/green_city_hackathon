@@ -83,6 +83,7 @@ export const en: Messages = {
   directionsLoading: "Loading directions …",
   directionsNone: "No directions for this route",
   directionsSource: "Navigation: {source}, snapped to our route",
+  placeLabelPick: "Choose as start or destination",
   legendLabel: "Legend and layers",
   legendFast: "Fastest route",
   legendCool: "Cool & safe route",

@@ -6,7 +6,7 @@ import { t } from "../i18n";
 import { readTokens } from "../map/layers/style";
 import { mapPadding } from "../map/padding";
 import { useMap } from "../map/useMap";
-import { clickTarget } from "./places";
+import { pickActions } from "./places";
 
 type Theme = "light" | "dark";
 
@@ -54,18 +54,9 @@ export function MapClick({
     if (!map) return;
     const onClick = (e: { lngLat: { lng: number; lat: number } }) => {
       if (disabled) return;
-      const target = clickTarget(state);
-      if (target === "setStart" && state.end)
-        dispatch({ type: "setEnd", place: null });
-      dispatch({
-        type: target,
-        // no label: shown as "Punkt auf der Karte" / "Point on the map" (placeText)
-        place: {
-          label: "",
-          lon: e.lngLat.lng,
-          lat: e.lngLat.lat,
-        },
-      });
+      // no label: shown as "Punkt auf der Karte" / "Point on the map" (placeText)
+      const place = { label: "", lon: e.lngLat.lng, lat: e.lngLat.lat };
+      for (const action of pickActions(state, place)) dispatch(action);
     };
     map.on("click", onClick);
     return () => {

@@ -80,6 +80,7 @@ export const de = {
   directionsLoading: "Abbiegehinweise werden geladen …",
   directionsNone: "Keine Abbiegehinweise für diese Route",
   directionsSource: "Navigation: {source}, auf unsere Route eingeschnappt",
+  placeLabelPick: "Als Start oder Ziel wählen",
   legendLabel: "Legende und Ebenen",
   legendFast: "Schnellste Route",
   legendCool: "Kühle & sichere Route",

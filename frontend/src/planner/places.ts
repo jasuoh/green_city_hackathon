@@ -1,6 +1,6 @@
 // Small pure helpers of the planner.
 import type { Language, NamedPlace, Place } from "../api/types";
-import type { AppState } from "../app/state";
+import type { Action, AppState } from "../app/state";
 import { t } from "../i18n";
 
 export type DisplayPlace = Place & {
@@ -22,6 +22,28 @@ export function samePlace(a: Place | null, b: Place | null): boolean {
 /** A map click sets the start, then the destination, then starts over (as in the prototype). */
 export function clickTarget(state: AppState): "setStart" | "setEnd" {
   return state.start && !state.end ? "setEnd" : "setStart";
+}
+
+/** What a tap on the map or on a place name does: a new start also clears the old destination. */
+export function pickActions(state: AppState, place: DisplayPlace): Action[] {
+  const target = clickTarget(state);
+  return target === "setStart" && state.end
+    ? [
+        { type: "setEnd", place: null },
+        { type: "setStart", place },
+      ]
+    : [{ type: target, place }];
+}
+
+/** An important place as start or destination: its id and both names come along. */
+export function catalogPlace(p: NamedPlace, lang: Language): DisplayPlace {
+  return {
+    label: p.name[lang],
+    lon: p.lon,
+    lat: p.lat,
+    catalogueId: p.id,
+    catalogueNames: p.name,
+  };
 }
 
 /** Nominatim labels are long ("Name, number, street, district, city, …"): keep the first two parts. */
