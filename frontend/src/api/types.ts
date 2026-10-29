@@ -40,7 +40,12 @@ export type RouteResponse = {
   cool_safe: RouteVariant;
 };
 
-export type Place = { label: string; lon: number; lat: number };
+export type Place = {
+  label: string;
+  lon: number;
+  lat: number;
+  gps?: boolean; // the phone's own position (the real walk, #65): never put into a link
+};
 
 /** An important place of Heilbronn (/api/places) for quick start and destination. */
 export type NamedPlace = {

@@ -23,7 +23,10 @@ const WHERE = {
 
 type Props = { nav: Navigation; route: RouteResponse; language: Language };
 
-/** While navigating: distance and time left, shade here and now, the next turn, stop and follow. */
+/**
+ * While navigating: distance and time left, shade here and now, the next turn, stop and follow.
+ * The real walk shows "Finding your location" until the first position arrives.
+ */
 export function NavPanel({ nav, route, language: lang }: Props) {
   const panel = useRef<HTMLElement>(null);
   const stopButton = useRef<HTMLButtonElement>(null);
@@ -46,7 +49,28 @@ export function NavPanel({ nav, route, language: lang }: Props) {
   const { state } = useApp();
   const track = useMemo(() => buildTrack(route.cool_safe), [route]);
   const v = nav.view;
-  if (!v) return null;
+  if (!v)
+    return (
+      <section
+        ref={panel}
+        className="panel nav-panel"
+        aria-label={t(lang, "navLabel")}
+      >
+        <p className="nav-turn" role="status">
+          {t(lang, nav.waiting ?? "navLocating")}
+        </p>
+        <div className="nav-actions">
+          <button
+            ref={stopButton}
+            type="button"
+            className="button-primary"
+            onClick={nav.stop}
+          >
+            {t(lang, "navStop")}
+          </button>
+        </div>
+      </section>
+    );
 
   // rain ahead on the route's clock: the walk left at the route's time and keeps its pace
   // (the simulation is a time-lapse of it); a real walk (GPS, #65) needs the wall clock instead
@@ -108,6 +132,9 @@ export function NavPanel({ nav, route, language: lang }: Props) {
             </p>
           )}
           {turn && <p className="nav-turn">{turn}</p>}
+          {v.rerouteFailed && (
+            <p className="hint">{t(lang, "navRerouteFailed")}</p>
+          )}
         </>
       )}
       <p className="hint">

@@ -67,9 +67,14 @@ export function MapClick({
   useMarker(start, "accent", theme, t(state.language, "startLabel"));
   useMarker(end, "ink", theme, t(state.language, "endLabel"));
 
+  // while walking, a new start is where you are (#65): the camera follows you, not the points
+  const walking = useRef(disabled);
+  useEffect(() => {
+    walking.current = disabled;
+  });
   // Show the chosen points, keeping them clear of the panel or the bottom sheet
   useEffect(() => {
-    if (!map || (!start && !end)) return;
+    if (!map || (!start && !end) || walking.current) return;
     if (start && end) {
       const bounds = new LngLatBounds()
         .extend([start.lon, start.lat])

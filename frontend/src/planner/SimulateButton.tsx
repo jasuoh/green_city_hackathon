@@ -1,15 +1,17 @@
 import type { Ref } from "react";
+import type { NavProblem } from "../nav/useNavigation";
 import { useApp } from "../app/state";
 import { t } from "../i18n";
 
 type Props = {
   onSimulate: () => void;
-  problem: "navTooShort" | null; // why the last start failed
+  onStart: () => void; // the real walk with GPS (#65)
+  problem: NavProblem | null; // why the last start failed
   ref?: Ref<HTMLButtonElement>; // App puts the focus back here when navigation ends
 };
 
-/** Starts the time-lapse walk (or ride) along the cool & safe route. */
-export function SimulateButton({ onSimulate, problem, ref }: Props) {
+/** Starts the real walk (or ride) with GPS, or the time-lapse along the cool & safe route. */
+export function SimulateButton({ onSimulate, onStart, problem, ref }: Props) {
   const { state } = useApp();
   const lang = state.language;
   return (
@@ -18,8 +20,11 @@ export function SimulateButton({ onSimulate, problem, ref }: Props) {
         ref={ref}
         type="button"
         className="button-primary"
-        onClick={onSimulate}
+        onClick={onStart}
       >
+        {t(lang, "navStart")}
+      </button>
+      <button type="button" className="button-secondary" onClick={onSimulate}>
         {t(
           lang,
           state.route?.mode === "walk" ? "navSimulateWalk" : "navSimulateBike",
