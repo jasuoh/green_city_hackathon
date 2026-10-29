@@ -33,3 +33,12 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* The 2D/3D button: text instead of an icon, in the controls' size */
+.route-map .view-toggle {
+  /* MapLibre's buttons stay white in both themes, so not --ink */
+  color: var(--map-control-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

@@ -38,6 +38,7 @@ const TEXT_PAIRS: [string, string][] = [
   ["muted", "ground"],
   ["accent", "surface"],
   ["on-ink", "ink"], // text on the primary (ink) button
+  ["map-control-ink", "map-control"], // text on MapLibre's white buttons, both themes
 ];
 const NAMES = [
   "ground",

@@ -38,6 +38,8 @@ export const en: Messages = {
   dangerNeedsBike:
     "Shows with a bike route: the sensor bikes measured bike streets only.",
   mapLabel: "Map",
+  map2dView: "2D view",
+  map3dView: "3D view",
   mapZoomIn: "Zoom in",
   mapZoomOut: "Zoom out",
   mapResetBearing: "Drag to rotate map, click to reset north",

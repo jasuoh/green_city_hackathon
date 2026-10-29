@@ -13,6 +13,8 @@
   --muted: #5f5e59; /* secondary text, hints */
   --line: #e3e1dc; /* hairlines, input borders (not text) */
   --accent: #0d366b; /* focus ring, selection, links: the cool route's blue */
+  --map-control: #ffffff; /* MapLibre's control buttons: white in both themes */
+  --map-control-ink: #333333; /* text on them, as MapLibre's own icons */
 
   /* Data colours (map layers, legend, shade strip) */
   --route-cool: #0d366b;
@@ -74,6 +76,8 @@
   --muted: #a8a69f;
   --line: #34332f;
   --accent: #8fb3ec;
+  --map-control: #ffffff;
+  --map-control-ink: #333333;
 
   /* Same meanings, tuned for the dimmed base map */
   --route-cool: #6fa0f0;
