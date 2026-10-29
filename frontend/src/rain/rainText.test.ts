@@ -61,24 +61,25 @@ test("the radar overrides the hourly forecast for the weather line while it sees
     rain_from: null,
     source: "DWD",
   };
-  expect(withRadar(w, null)).toBe(w);
+  const dry = { now: false, from: null };
+  expect(withRadar(w, null, "12:00")).toBe(w);
   expect(
-    withRadar(w, { now: true, from: null }).precipitation_mm,
+    withRadar(w, { now: true, from: null }, "12:00").precipitation_mm,
   ).toBeGreaterThan(0.2);
-  expect(
-    withRadar(w, { now: false, from: Date.parse("2026-10-29T09:35:00Z") })
-      .rain_from,
-  ).toBe("10:35");
+  const later = { now: false, from: Date.parse("2026-10-29T09:35:00Z") };
+  expect(withRadar(w, later, "12:00").rain_from).toBe("10:35");
   const wet = { ...w, precipitation_mm: 2, precipitation_probability: 80 };
-  expect(withRadar(wet, { now: false, from: null })).toMatchObject({
+  expect(withRadar(wet, dry, "12:00")).toMatchObject({
     precipitation_mm: 0,
     precipitation_probability: null,
   });
-  // the radar sees two hours at most; rain the hourly forecast has after that stays
+  // the radar sees two hours at most: the hourly forecast's rain after that stays, inside it goes
+  expect(withRadar({ ...w, rain_from: "13:00" }, dry, "12:00").rain_from).toBe(
+    "13:00",
+  );
   expect(
-    withRadar({ ...w, rain_from: "13:00" }, { now: false, from: null })
-      .rain_from,
-  ).toBe("13:00");
+    withRadar({ ...w, rain_from: "11:00" }, dry, "12:00").rain_from,
+  ).toBeNull();
 });
 
 test("the rain note while walking: here, or how far and how soon", () => {

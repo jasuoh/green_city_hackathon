@@ -49,15 +49,18 @@ export function slotChips(slots: Departure[]): Chip[] {
 export function withRadar(
   w: Weather,
   soon: { now: boolean; from: number | null } | null,
+  radarEnd: string, // "HH:MM" in Heilbronn where the radar's last frame ends
 ): Weather {
   if (!soon) return w;
   if (soon.now) return { ...w, precipitation_mm: 1, rain_from: null };
-  // dry now; rain later: the radar's start, else the hourly forecast's, which looks further ahead
+  // dry now; rain later: the radar's start, else the hourly forecast's beyond the radar's sight
+  const hourly =
+    w.rain_from !== null && w.rain_from >= radarEnd ? w.rain_from : null;
   return {
     ...w,
     precipitation_mm: 0,
     precipitation_probability: null,
-    rain_from: soon.from === null ? w.rain_from : berlinClock(soon.from),
+    rain_from: soon.from === null ? hourly : berlinClock(soon.from),
   };
 }
 

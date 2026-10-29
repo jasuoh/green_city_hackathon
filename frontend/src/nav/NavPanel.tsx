@@ -49,9 +49,9 @@ export function NavPanel({ nav, route, language: lang }: Props) {
   if (!v) return null;
 
   // rain ahead on the route's clock: the walk left at the route's time and keeps its pace
-  // (the simulation is a time-lapse of it)
+  // (the simulation is a time-lapse of it); a real walk (GPS, #65) needs the wall clock instead
   const ahead =
-    state.radar && !v.arrived
+    state.radar && v.simulated && !v.arrived
       ? rainAhead(
           state.radar,
           track,

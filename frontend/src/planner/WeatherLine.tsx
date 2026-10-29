@@ -6,7 +6,7 @@ import { berlinToUtc, sunElevation } from "../app/sun";
 import { t } from "../i18n";
 import { START_VIEW } from "../map/style";
 import { rainSoon } from "../rain/rainMath";
-import { withRadar } from "../rain/rainText";
+import { berlinClock, withRadar } from "../rain/rainText";
 import { weatherAt, weatherText } from "./weatherText";
 
 /** One line on the weather at the chosen time; hidden when the weather is not available. */
@@ -27,7 +27,12 @@ export function WeatherLine() {
   const hourly = day && day.date === date ? weatherAt(day, time) : null;
   const soon =
     radar && rainSoon(radar, berlinToUtc(`${date}T${time}`), START_VIEW.center);
-  const w = hourly && withRadar(hourly, soon);
+  // where the radar's sight ends: the hourly forecast's rain after that still counts
+  const last = radar?.frames.at(-1);
+  const radarEnd = last
+    ? berlinClock(Date.parse(last.time) + 5 * 60_000)
+    : "24:00";
+  const w = hourly && withRadar(hourly, soon, radarEnd);
   const night = sunElevation(`${date}T${time}`, ...START_VIEW.center) < 0;
   const text = w && weatherText(w, language, night);
   if (!day || !text) return null;
