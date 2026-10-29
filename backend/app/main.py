@@ -1,8 +1,10 @@
 import os
+from contextlib import asynccontextmanager
 from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
+from anyio import to_thread
 from fastapi import FastAPI, Query, Response
 from fastapi import HTTPException as ApiError
 from fastapi import Path as PathParam
@@ -13,7 +15,18 @@ from starlette.exceptions import HTTPException
 
 from . import directions, geocode, places, radar, routing, shade, weather
 
-app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # requests computing at once (default 40); every one holds its shade geometry in memory, so the
+    # Render free plan (512 MB, render.yaml) allows fewer
+    if os.environ.get("WORKER_THREADS"):
+        limiter = to_thread.current_default_thread_limiter()
+        limiter.total_tokens = int(os.environ["WORKER_THREADS"])
+    yield
+
+
+app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
 REPO = Path(__file__).resolve().parents[2]
 # GeoJSON tiles shrink to about a fifth: matters on a phone connection
 app.add_middleware(GZipMiddleware, minimum_size=1000)

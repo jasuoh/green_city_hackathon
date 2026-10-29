@@ -7,8 +7,8 @@ services:
     runtime: docker
     # the full city data needs about 1.8 GB RAM after the first routes (docker stats, 2026-10-29);
     # standard (2 GB) leaves no room for the tile caches. free (512 MB, sleeps after 15 min without
-    # traffic) runs the demo area instead: about 400 MB (peak 445 MB) after 720 routes and 1560
-    # shadow tiles in a container limited to 512 MB without swap (2026-10-29)
+    # traffic) runs the demo area instead: peak about 355 MB when a page opens and the time slider
+    # moves (all requests at once), in a container limited to 512 MB without swap (2026-10-29)
     plan: free
     region: frankfurt
     branch: main
@@ -21,3 +21,6 @@ services:
       # routes kept for the time slider (backend/app/routing.py, ~0.2 MB each, default 512)
       - key: ROUTE_CACHE_SIZE
         value: "128"
+      # requests computing at once (backend/app/main.py, default 40): 4 peaks at about 400 MB
+      - key: WORKER_THREADS
+        value: "2"

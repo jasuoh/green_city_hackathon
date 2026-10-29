@@ -44,5 +44,9 @@ RUN --mount=type=bind,from=data,source=/live,target=/live mkdir -p /app/data/pro
 
 # Hosting platforms set PORT; 8000 is the local default.
 ENV PORT=8000
+# Less memory (measured in a 512 MB container, 2026-10-29): pyarrow's default pool keeps what
+# reading the parquet files took (about 150 MB), and glibc gives every request thread its own heap.
+ENV ARROW_DEFAULT_MEMORY_POOL=system MALLOC_ARENA_MAX=2
 EXPOSE 8000
-CMD ["sh", "-c", "exec uv run --no-sync fastapi run app/main.py --host 0.0.0.0 --port \"$PORT\""]
+# The venv's own fastapi, not `uv run`: one process less, no extra start-up peak.
+CMD ["sh", "-c", "exec .venv/bin/fastapi run app/main.py --host 0.0.0.0 --port \"$PORT\""]
