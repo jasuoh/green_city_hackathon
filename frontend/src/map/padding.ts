@@ -26,7 +26,7 @@ export function fitPadding(
     top: 60,
     bottom: Math.round(height * SHEET_SHARE) + attribution + AIR,
     left: 40,
-    right: 40,
+    right: 60, // clear of the map controls (44 px and their 10 px margin)
   };
 }
 

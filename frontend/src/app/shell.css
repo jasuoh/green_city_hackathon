@@ -168,7 +168,8 @@
 
 /* Phones: the planner is a bottom sheet, so the map above it stays visible and tappable.
    Collapsed it shows start, destination and the finding (40dvh, as map/padding.ts), the header
-   with the switches only when open; open it leaves a strip of map at the top. */
+   with the switches only when open. Open it stops below the map controls and the attribution,
+   which stay visible and usable above it. */
 @media (max-width: 600px) {
   .planner-panel {
     top: auto;
@@ -177,11 +178,17 @@
     left: 0;
     width: auto;
     max-height: 40dvh;
+    /* the sticky handle must not cover what is scrolled into view */
+    scroll-padding-top: calc(var(--touch) + var(--space-2));
     padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
     border-radius: var(--radius) var(--radius) 0 0;
   }
   .planner-panel.sheet-open {
-    max-height: calc(100dvh - 72px);
+    /* the controls (3 × 44 px, 10 px margin), the attribution (MapView measures it) and air */
+    max-height: calc(
+      100dvh - 3 * var(--touch) - 10px -
+        var(--map-attribution-height, var(--touch)) - 2 * var(--space-2)
+    );
   }
   .sheet-toggle {
     position: sticky;
@@ -215,15 +222,9 @@
     border-radius: 2px;
     background: var(--line);
   }
-  /* open, the sheet covers the attribution instead of pushing it off the top (nav.css lifts it) */
-  :root:has(.planner-panel.sheet-open:not([hidden]))
-    :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) {
-    bottom: 0;
-  }
   .planner-panel:not(.sheet-open)
     :is(
       .panel-header,
-      .planner > .hint,
       .trip-row,
       .time-control,
       .weather-line,

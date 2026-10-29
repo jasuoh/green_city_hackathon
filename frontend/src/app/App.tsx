@@ -85,20 +85,28 @@ function App() {
   const panel = useRef<HTMLElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   useSheetHeight(panel);
-  // a route for a new start and destination: close the sheet, so the map shows the route
-  const shownKey = useRef("");
+  // the first route for a new start and destination: close the sheet, so the map shows the
+  // route. Only a new route counts: right after a new start or end the old one is still there.
+  const latestKey = useRef(fitKey);
   useEffect(() => {
-    if (!state.route || shownKey.current === fitKey) return;
-    shownKey.current = fitKey;
+    latestKey.current = fitKey;
+  }, [fitKey]);
+  const shownKey = useRef("");
+  const [newTrip, setNewTrip] = useState(0);
+  useEffect(() => {
+    if (!state.route || shownKey.current === latestKey.current) return;
+    shownKey.current = latestKey.current;
     setSheetOpen(false);
-    // collapsed, the sheet is too short for the fields and the card: scroll to the finding
-    if (window.matchMedia("(max-width: 600px)").matches)
-      requestAnimationFrame(() =>
-        panel.current
-          ?.querySelector(".route-card")
-          ?.scrollIntoView({ block: "nearest" }),
-      );
-  }, [state.route, fitKey]);
+    setNewTrip((n) => n + 1);
+  }, [state.route]);
+  // collapsed, the sheet is too short for the fields and the card: scroll to the finding
+  // (after the commit that closed the sheet, so it scrolls in the collapsed layout)
+  useEffect(() => {
+    if (newTrip && window.matchMedia("(max-width: 600px)").matches)
+      panel.current
+        ?.querySelector(".route-card")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [newTrip]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

@@ -14,7 +14,8 @@ test("phones keep the points above the collapsed bottom sheet", () => {
   const p = fitPadding(390, 844);
   expect(p.bottom).toBeGreaterThanOrEqual(Math.round(844 * 0.4));
   expect(p.left).toBe(40);
-  expect(p.right).toBe(40);
+  // the routes stay clear of the 44 px map controls on the right
+  expect(p.right).toBeGreaterThanOrEqual(44 + 10);
   // the visible part above the sheet still has room for the route
   expect(844 - p.top - p.bottom).toBeGreaterThan(300);
 });

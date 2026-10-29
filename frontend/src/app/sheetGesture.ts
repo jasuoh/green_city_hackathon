@@ -7,3 +7,9 @@ export function afterSwipe(dy: number): boolean | null {
   if (Math.abs(dy) < SWIPE) return null;
   return dy < 0;
 }
+
+/** Whether a click on the handle toggles: not the click that ends a swipe; Enter and Space
+ * (`detail` 0) always do. */
+export function clickToggles(detail: number, swiped: boolean): boolean {
+  return detail === 0 || !swiped;
+}

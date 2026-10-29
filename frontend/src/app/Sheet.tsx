@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import type { Language } from "../api/types";
 import { t } from "../i18n";
-import { afterSwipe } from "./sheetGesture";
+import { afterSwipe, clickToggles } from "./sheetGesture";
 
 type Props = {
   open: boolean;
@@ -36,9 +36,8 @@ export function SheetToggle({ open, onChange, controls, language }: Props) {
         onChange(next);
       }}
       onClick={(e) => {
-        // detail 0: Enter or Space, never part of a swipe
-        if (e.detail !== 0 && swiped.current) swiped.current = false;
-        else onChange(!open);
+        if (clickToggles(e.detail, swiped.current)) onChange(!open);
+        swiped.current = false;
       }}
     >
       <span className="sheet-handle" aria-hidden="true" />
