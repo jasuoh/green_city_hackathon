@@ -34,7 +34,13 @@ COPY data/sample /app/data/sample
 RUN uv sync --locked --no-dev
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 # Empty without the secret: the backend then falls back to data/sample (app/shade.py).
-COPY --from=data /live /app/data/processed/live
+# DATA_AREA=demo (render.yaml, free plan with 512 MB RAM) keeps only the demo area around the
+# Marktplatz, experimenta, Harmonie and 42 (shademap/clip.py); /api/health then says "demo".
+ARG DATA_AREA=city
+RUN --mount=type=bind,from=data,source=/live,target=/live mkdir -p /app/data/processed && \
+    if [ -z "$(ls /live)" ]; then mkdir /app/data/processed/live; \
+    elif [ "$DATA_AREA" = demo ]; then cd /app/pipeline && /app/backend/.venv/bin/python -m shademap.clip demo /live /app/data/processed/live; \
+    else cp -r /live /app/data/processed/live; fi
 
 # Hosting platforms set PORT; 8000 is the local default.
 ENV PORT=8000

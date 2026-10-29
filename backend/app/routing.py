@@ -9,6 +9,7 @@ Walking has no ATRAI data, so only heat counts (crit_* = 0).
 
 import heapq
 import json
+import os
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -20,7 +21,9 @@ from .shade import Graph, LiveData, geom_to_lonlat, get_data, sun_position, to_u
 MAX_SNAP = 300.0  # m from the nearest network node
 MIN_MARGIN = 400.0  # m around start and destination; the route may not leave this box
 MARGIN_SHARE = 0.3  # of the straight-line distance, for longer trips
-ROUTE_CACHE_SIZE = 512  # answers kept, so the time slider can revisit a time instantly
+# answers kept, so the time slider can revisit a time instantly (~0.2 MB each); the Render
+# free plan sets fewer (render.yaml)
+ROUTE_CACHE_SIZE = int(os.environ.get("ROUTE_CACHE_SIZE", "512"))
 RAIN_ELEV = (
     89.9  # degrees: a sun at the zenith, whose shadow is the cover straight overhead
 )

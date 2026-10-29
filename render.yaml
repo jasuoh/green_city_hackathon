@@ -6,10 +6,18 @@ services:
     name: cool-safe-routes
     runtime: docker
     # the full city data needs about 1.8 GB RAM after the first routes (docker stats, 2026-10-29);
-    # standard (2 GB) leaves no room for the tile caches. free (512 MB) runs the sample only,
-    # and the service sleeps after 15 min without traffic
+    # standard (2 GB) leaves no room for the tile caches. free (512 MB, sleeps after 15 min without
+    # traffic) runs the demo area instead: about 400 MB (peak 445 MB) after 720 routes and 1560
+    # shadow tiles in a container limited to 512 MB without swap (2026-10-29)
     plan: free
     region: frankfurt
     branch: main
     autoDeploy: true
     healthCheckPath: /api/health
+    envVars:
+      # Render passes it to the Docker build: only the demo area of the city data (Dockerfile)
+      - key: DATA_AREA
+        value: demo
+      # routes kept for the time slider (backend/app/routing.py, ~0.2 MB each, default 512)
+      - key: ROUTE_CACHE_SIZE
+        value: "128"

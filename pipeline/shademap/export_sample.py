@@ -9,83 +9,27 @@ prototype fall back to these files when the full data is missing.
 import json
 
 import geopandas as gpd
-import numpy as np
 import pandas as pd
 import pyogrio
-import shapely
 
+from . import clip
 from . import config as C
+from .clip import SHADOW_MARGIN, require_live
 from .export_mvp import build_graph, write_graph
 from .export_web import ATTRIBUTION
 from .maps import center_box
 
 MAX_BYTES = 1_000_000
-# Shadow sources up to this far outside the box still shade it (30 m building, sun at 17°: ~100 m).
-SHADOW_MARGIN = 100.0
-
-
-def _hits(df, area):
-    return shapely.intersects(shapely.from_wkb(df.geometry.to_numpy()), area)
-
-
-NETWORKS = ("bike", "walk")
-# export_live writes them in this order
-LIVE_FILES = ("faces", "blocks", "trees") + tuple(f"{n}_{p}" for n in NETWORKS for p in ("edges", "points", "lines"))
-
-
-def _require_live(src):
-    missing = [n for n in LIVE_FILES if not (src / f"{n}.parquet").exists()]
-    if missing:
-        raise SystemExit(f"{src} lacks {', '.join(missing)}: run `python -m shademap.export_live` first")
 
 
 def clip_live(src, dst, box, margin=SHADOW_MARGIN):
-    """The live bundle of `src` reduced to the edges in `box` and the shadow sources near it."""
-    _require_live(src)
-    dst.mkdir(parents=True, exist_ok=True)
-    near = box.buffer(margin)
-    for name in ("faces", "blocks", "trees"):
-        df = pd.read_parquet(src / f"{name}.parquet")
-        df[_hits(df, near)].to_parquet(dst / f"{name}.parquet", index=False)
-    for net in NETWORKS:
-        _clip_network(src, dst, box, net)
-    if (src / "green.parquet").exists():  # optional: live bundles from before green areas lack it
-        _clip_green(src, dst, box)
+    """shademap.clip.clip_live, each file under 1 MB (they are committed)."""
+    clip.clip_live(src, dst, box, margin)
     for f in sorted(dst.glob("*.parquet")):
         size = f.stat().st_size
         print(f"  data/sample/live/{f.name}: {size / 1e3:.0f} kB")
         if size > MAX_BYTES:
             raise SystemExit(f"{f} is larger than 1 MB; shrink the sample box")
-
-
-def _clip_network(src, dst, box, net):
-    """Edges of one network in `box`, with their sample lines and points renumbered."""
-    edges = pd.read_parquet(src / f"{net}_edges.parquet")
-    keep = np.flatnonzero(_hits(edges, box))
-    edge_new = np.full(len(edges), -1)
-    edge_new[keep] = np.arange(len(keep))
-    lines = pd.read_parquet(src / f"{net}_lines.parquet")
-    kept_lines = np.flatnonzero(edge_new[lines.edge.to_numpy()] >= 0)
-    line_new = np.full(len(lines), -1)
-    line_new[kept_lines] = np.arange(len(kept_lines))
-    points = pd.read_parquet(src / f"{net}_points.parquet")
-    points = points[line_new[points.line.to_numpy()] >= 0].copy()
-    points["line"] = line_new[points.line.to_numpy()].astype(np.int32)
-    edges.iloc[keep].to_parquet(dst / f"{net}_edges.parquet", index=False)
-    pd.DataFrame({"edge": edge_new[lines.edge.to_numpy()[kept_lines]].astype(np.int32)}).to_parquet(
-        dst / f"{net}_lines.parquet", index=False
-    )
-    points.to_parquet(dst / f"{net}_points.parquet", index=False)
-
-
-def _clip_green(src, dst, box):
-    """Green areas cut to `box` (a wood can be far larger than the sample)."""
-    g = pd.read_parquet(src / "green.parquet")
-    geom = shapely.intersection(shapely.from_wkb(g.geometry.to_numpy()), box)
-    keep = shapely.area(geom) > 0
-    pd.DataFrame({"geometry": shapely.to_wkb(geom[keep]), "kind": g.kind.to_numpy()[keep]}).to_parquet(
-        dst / "green.parquet", index=False
-    )
 
 
 def _write(gdf, name):
@@ -102,7 +46,7 @@ def _write(gdf, name):
 
 
 def main(out=C.OUT, half=300):
-    _require_live(out / "live")  # before any sample file is rewritten
+    require_live(out / "live")  # before any sample file is rewritten
     box = center_box(half)
     bounds = tuple(box.bounds)
     for net, f in (("walk", "edges_shade.gpkg"), ("bike", "edges_bike.gpkg")):
