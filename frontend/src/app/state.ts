@@ -13,13 +13,7 @@ import { isRainDemo, nextSlot } from "../rain/demo";
 import type { ThemeSetting } from "./theme";
 
 export type LayerId =
-  | "buildings"
-  | "shadows"
-  | "danger"
-  | "trees"
-  | "green"
-  | "air"
-  | "rain";
+  "buildings" | "shadows" | "danger" | "trees" | "green" | "air" | "rain";
 
 export type AppState = {
   start: Place | null;
