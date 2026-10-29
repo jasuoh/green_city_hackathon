@@ -38,8 +38,12 @@
   background: var(--shadow);
 }
 .nav-swatch.half {
-  border: 1px solid var(--muted);
-  background: var(--surface);
+  /* as the shade strip (MASTER.md): stripes of shade and sun */
+  background: repeating-linear-gradient(
+    to right,
+    var(--shadow) 0 2px,
+    var(--sun) 2px 4px
+  );
 }
 .nav-swatch.sun {
   background: var(--sun);

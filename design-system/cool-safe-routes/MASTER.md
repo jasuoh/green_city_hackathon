@@ -53,7 +53,7 @@ signal (the route card states shade in %).
 | `--route-cool` | `#0d366b` | `#6fa0f0` | cool & safe route, width 5.5 | `route-cool` |
 | `--route-fast` | `#e8762b` | `#f08c45` | fastest route, width 4, offset 6.5 px beside the cool route | `route-fast` |
 | `--sun` | `#f2b705` | `#f5c533` | sunny parts of the cool route (shady in winter), dashed `[1, 2]` | `route-sunny` |
-| `--shadow` | `#4f4866` | `#8a80a8` | shadow at the chosen time, opacity 0.42; grey-violet, so the blue route and water stay apart from it | `shadows` |
+| `--shadow` | `#5c554d` | `#736b60` | shadow at the chosen time, opacity 0.42; warm grey, so the blue route, the water and the violet rain stay apart from it | `shadows` |
 | `--danger` | `#d03b3b` | `#e25b5b` | danger spots (bike), width 4, opacity 0.55 | `danger` |
 | `--green-area` | `#9ccf8f` | `#5f8f55` | parks, meadows, woods, opacity 0.45 | `green` |
 | `--water` | `#8cc4d8` | `#2f6476` | rivers, canals, lakes, opacity 0.8 (kind `water` of `/api/green`) | `green` |

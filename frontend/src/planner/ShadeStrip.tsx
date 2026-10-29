@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Language, RouteVariant } from "../api/types";
 import { t } from "../i18n";
 import { shadeSegments, stripRects, stripSummary } from "./shadeSegments";
@@ -5,7 +6,6 @@ import { shadeSegments, stripRects, stripSummary } from "./shadeSegments";
 // as MASTER.md: half shade is stripes of shade and sun, so it stands out on the card
 const FILL = {
   shade: "var(--shadow)",
-  half: "url(#strip-half)",
   sun: "var(--sun)",
 } as const;
 
@@ -17,6 +17,7 @@ export function ShadeStrip({
   variant: RouteVariant;
   language: Language;
 }) {
+  const pattern = useId(); // unique, so a second strip on the page cannot borrow a hidden one's
   const segments = shadeSegments(variant.geojson);
   const rects = stripRects(segments);
   if (!rects.length) return null;
@@ -31,15 +32,15 @@ export function ShadeStrip({
         aria-label={summary}
       >
         <defs>
-          {/* in strip units: 100 wide, so a stripe pair is about 1/50 of the strip */}
+          {/* in strip units (100 wide): a stripe pair per 1 %, so a short part still shows both */}
           <pattern
-            id="strip-half"
-            width="2"
+            id={pattern}
+            width="1"
             height="4"
             patternUnits="userSpaceOnUse"
           >
-            <rect width="1" height="4" fill="var(--shadow)" />
-            <rect x="1" width="1" height="4" fill="var(--sun)" />
+            <rect width="0.5" height="4" fill="var(--shadow)" />
+            <rect x="0.5" width="0.5" height="4" fill="var(--sun)" />
           </pattern>
         </defs>
         {rects.map((r) => (
@@ -48,7 +49,7 @@ export function ShadeStrip({
             x={r.x}
             width={r.width}
             height={4}
-            fill={FILL[r.kind]}
+            fill={r.kind === "half" ? `url(#${pattern})` : FILL[r.kind]}
           />
         ))}
       </svg>
