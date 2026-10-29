@@ -1,0 +1,62 @@
+/* The share dialog (#83): QR code, link, copy. A modal, so it may lift off the page. */
+.share {
+  width: min(360px, calc(100% - 2 * var(--space-4)));
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+.share::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.share h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.share label {
+  display: block;
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.share input {
+  width: 100%;
+  min-height: var(--touch);
+  margin-top: var(--space-1);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+/* Always dark on white, also in the dark theme: scanners expect it */
+.qr {
+  display: block;
+  width: 100%;
+  max-width: 240px;
+  margin: var(--space-4) auto 0;
+  shape-rendering: crispEdges;
+}
+.qr rect {
+  fill: #fff;
+}
+.qr path {
+  fill: #000;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.share .hint:empty {
+  display: none;
+}
+.share .hint[role="status"] {
+  margin-top: var(--space-2);
+}

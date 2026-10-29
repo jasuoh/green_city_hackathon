@@ -10,6 +10,7 @@ import { samePlace } from "./places";
 import { PlaceSearch } from "./PlaceSearch";
 import { TimeControl } from "./TimeControl";
 import { RouteCard } from "./RouteCard";
+import { ShareButton } from "./ShareButton";
 import { cardModel } from "./routeCardModel";
 import { useRoute } from "./useRoute";
 import { WeatherLine } from "./WeatherLine";
@@ -68,6 +69,7 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
             <RouteCard />
           </div>
           {routeActions}
+          <ShareButton />
           <Directions />
         </>
       )}

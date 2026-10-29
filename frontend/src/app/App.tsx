@@ -12,6 +12,7 @@ import { Routes } from "../map/layers/Routes";
 import { START_VIEW } from "../map/style";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Legend } from "./Legend";
+import { fromQuery, toQuery } from "./share";
 import { AppContext, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
@@ -44,7 +45,15 @@ function Mark() {
 
 /** The shell: the map full size, the planner panel on the left with the header and switches. */
 function App() {
-  const [state, dispatch] = useReducer(reducer, today(), initialState);
+  // a shared link (#83) sets start, destination and settings; anything invalid keeps the default
+  const [state, dispatch] = useReducer(reducer, today(), (day) =>
+    fromQuery(window.location.search, initialState(day)),
+  );
+  const query = toQuery(state);
+  useEffect(() => {
+    // replace, not push: the back button leaves the app instead of stepping through every change
+    window.history.replaceState(null, "", `?${query}`);
+  }, [query]);
   const app = useMemo(() => ({ state, dispatch }), [state]);
   const when = `${state.date}T${state.time}`;
   // Automatisch follows the sun at the chosen time: from the route, else computed for the Marktplatz

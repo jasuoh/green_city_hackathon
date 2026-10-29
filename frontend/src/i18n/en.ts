@@ -48,6 +48,16 @@ export const en: Messages = {
   timeHint: "Shadows follow at once, the route after you let go.",
   samePlace:
     "Start and destination are the same. Please choose another destination.",
+  shareButton: "Share route",
+  shareHint: "Scan with a phone or send the link.",
+  shareQrLabel: "QR code of the link to this route",
+  shareLinkLabel: "Link to the route",
+  shareCopy: "Copy link",
+  shareNative: "Share …",
+  shareClose: "Close",
+  shareCopied: "Link copied",
+  shareCopyFailed:
+    "Copying is not possible. Please select the link and copy it.",
   routeLoading: "Computing shade and route …",
   routeReady: "Route ready",
   mapSection: "Map and layers",
