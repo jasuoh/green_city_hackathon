@@ -32,21 +32,26 @@ export function usePlayback() {
     return () => clearInterval(timer);
   }, [playing, time, dispatch]);
 
+  /** Stops play and asks for the route at the time shown (no request if it is the same). */
+  const stop = useCallback(() => {
+    if (!playing) return;
+    dispatch({ type: "setPlaying", playing: false });
+    dispatch({ type: "commitTime", time });
+  }, [playing, time, dispatch]);
+
   const toggle = useCallback(() => {
-    if (playing) {
-      dispatch({ type: "setPlaying", playing: false });
-      dispatch({ type: "commitTime", time });
-      return;
-    }
-    const from = playStart(slotIndex(time), LAST);
+    if (playing) return stop();
+    const at = slotIndex(time);
     if (reducedMotion()) {
-      const { index } = playStep(from, LAST);
+      // one slot per press; from the evening back to the morning
+      const index = at >= LAST ? 0 : playStep(at, LAST).index;
       dispatch({ type: "setTime", time: SLOTS[index] });
       return;
     }
+    const from = playStart(at, LAST);
     dispatch({ type: "previewTime", time: SLOTS[from] });
     dispatch({ type: "setPlaying", playing: true });
-  }, [playing, time, dispatch]);
+  }, [playing, time, dispatch, stop]);
 
-  return { playing, toggle };
+  return { playing, toggle, stop };
 }

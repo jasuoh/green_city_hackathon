@@ -121,7 +121,11 @@ function App() {
           routeActions={
             <SimulateButton
               ref={simulateButton}
-              onSimulate={() => nav.start(simulation, true)}
+              onSimulate={() => {
+                // a running day would move the time under the walk and end it at 21:00
+                dispatch({ type: "setPlaying", playing: false });
+                nav.start(simulation, true);
+              }}
               problem={nav.problem}
             />
           }

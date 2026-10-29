@@ -66,7 +66,8 @@ export function TimeControl() {
           type="button"
           className="play-button"
           aria-pressed={play.playing}
-          aria-label={t(lang, play.playing ? "pauseDay" : "playDay")}
+          // one name with aria-pressed: "Tag abspielen, pressed" while it runs
+          aria-label={t(lang, "playDay")}
           title={t(lang, play.playing ? "pauseDay" : "playDay")}
           onClick={play.toggle}
         >
@@ -88,11 +89,9 @@ export function TimeControl() {
           value={slotIndex(state.time)}
           aria-valuetext={clockText(state.time, lang)}
           aria-describedby={`${id}-hint`}
-          onPointerDown={() => {
-            if (play.playing) dispatch({ type: "setPlaying", playing: false });
-          }}
+          onPointerDown={play.stop}
           onChange={(e) => {
-            if (play.playing) dispatch({ type: "setPlaying", playing: false });
+            play.stop();
             dispatch({
               type: "previewTime",
               time: SLOTS[Number(e.target.value)],
