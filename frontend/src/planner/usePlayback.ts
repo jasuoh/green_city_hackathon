@@ -86,5 +86,6 @@ export function usePlayback() {
     dispatch({ type: "setPlaying", playing: true });
   }, [playing, time, dispatch, stop, rainMode, frames, rainFrame]);
 
-  return { playing, rain: rainMode, toggle, stop };
+  // while playing, what plays; else what a press would start
+  return { playing, rain: playing ? rain : rainMode, toggle, stop };
 }

@@ -85,6 +85,12 @@ export function initialState(today: string): AppState {
   };
 }
 
+/** A new time or date shows the radar at that time again, and ends the radar's play. */
+function endRainPlay(state: AppState): Partial<AppState> {
+  if (state.rainFrame === null) return {};
+  return { rainFrame: null, playing: false };
+}
+
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "setStart":
@@ -100,7 +106,7 @@ export function reducer(state: AppState, action: Action): AppState {
         time: action.time,
         routeTime: action.time,
         sunElevation: null,
-        rainFrame: null,
+        ...endRainPlay(state),
       };
     // the slider moves: the map shows the radar at its time again
     case "previewTime":
@@ -108,7 +114,7 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         time: action.time,
         sunElevation: null,
-        rainFrame: null,
+        ...endRainPlay(state),
       };
     // The slider was released: only the route follows, so a late commit cannot move the slider
     case "commitTime":
@@ -120,7 +126,12 @@ export function reducer(state: AppState, action: Action): AppState {
     case "setRainFrame":
       return { ...state, rainFrame: action.frame };
     case "setDate":
-      return { ...state, date: action.date, sunElevation: null };
+      return {
+        ...state,
+        date: action.date,
+        sunElevation: null,
+        ...endRainPlay(state),
+      };
     case "toggleWinter":
       return {
         ...state,

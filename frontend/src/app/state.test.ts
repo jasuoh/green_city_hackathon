@@ -158,3 +158,26 @@ test("switching the rain layer off ends the radar's play", () => {
     true,
   );
 });
+
+test("a new time or date during the radar's play ends it; the day's play goes on", () => {
+  const rainPlay = reducer(
+    reducer(initialState("2026-10-29"), { type: "setRainFrame", frame: 3 }),
+    { type: "setPlaying", playing: true },
+  );
+  for (const action of [
+    { type: "setTime", time: "11:00" },
+    { type: "previewTime", time: "11:00" },
+    { type: "setDate", date: "2026-10-30" },
+  ] as const)
+    expect(reducer(rainPlay, action)).toMatchObject({
+      playing: false,
+      rainFrame: null,
+    });
+  const dayPlay = reducer(initialState("2026-10-29"), {
+    type: "setPlaying",
+    playing: true,
+  });
+  expect(reducer(dayPlay, { type: "previewTime", time: "11:00" }).playing).toBe(
+    true,
+  );
+});
