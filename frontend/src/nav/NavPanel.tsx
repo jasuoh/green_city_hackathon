@@ -1,7 +1,17 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { Language, RouteResponse } from "../api/types";
+import { useApp } from "../app/state";
+import { berlinToUtc } from "../app/sun";
 import { t } from "../i18n";
-import { distanceText, pillKind, sunSummary, turnText } from "./navMath";
+import { rainAhead } from "../rain/rainAhead";
+import { navRainText } from "../rain/rainText";
+import {
+  buildTrack,
+  distanceText,
+  pillKind,
+  sunSummary,
+  turnText,
+} from "./navMath";
 import type { Navigation } from "./useNavigation";
 import "./nav.css";
 
@@ -33,8 +43,23 @@ export function NavPanel({ nav, route, language: lang }: Props) {
       root.style.removeProperty("--nav-sheet");
     };
   }, []);
+  const { state } = useApp();
+  const track = useMemo(() => buildTrack(route.cool_safe), [route]);
   const v = nav.view;
   if (!v) return null;
+
+  // rain ahead on the route's clock: the walk left at the route's time and keeps its pace
+  // (the simulation is a time-lapse of it)
+  const ahead =
+    state.radar && !v.arrived
+      ? rainAhead(
+          state.radar,
+          track,
+          route.cool_safe.time_s,
+          berlinToUtc(`${state.date}T${state.routeTime}`),
+          Math.max(0, track.total - v.left),
+        )
+      : null;
 
   const sun = sunSummary(route, lang);
   const turn = turnText(v.turn, lang);
@@ -74,6 +99,12 @@ export function NavPanel({ nav, route, language: lang }: Props) {
               <span className={`nav-swatch ${pill}`} aria-hidden="true" />
               {t(lang, route.mode === "walk" ? "navWalking" : "navRiding")}{" "}
               {t(lang, WHERE[pill])}
+            </p>
+          )}
+          {ahead && (
+            <p className="nav-pill nav-rain">
+              <span className="nav-swatch rain" aria-hidden="true" />
+              {navRainText(ahead, lang)}
             </p>
           )}
           {turn && <p className="nav-turn">{turn}</p>}
