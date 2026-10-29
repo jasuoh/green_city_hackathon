@@ -2,11 +2,13 @@
 import type { Feature, FeatureCollection } from "geojson";
 import type {
   DirectionsResponse,
+  Health,
   Language,
   LonLat,
   Mode,
   NamedPlace,
   Place,
+  Radar,
   RouteResponse,
   Season,
   TileLayer,
@@ -56,6 +58,8 @@ export type RouteQuery = {
   season: Season;
   mode: Mode;
   weights?: Weights;
+  /** It rains on the way: the cool route looks for cover instead of shade. */
+  rain?: boolean;
 };
 
 /** Fastest and cool & safe route, shade computed for `time`. */
@@ -75,6 +79,7 @@ export function fetchRoute(
     w_pm: String(w.w_pm),
     w_rough: String(w.w_rough),
   });
+  if (q.rain) params.set("rain", "true");
   return request(`/api/route?${params}`, { signal });
 }
 
@@ -114,12 +119,25 @@ export function fetchGreen(signal?: AbortSignal): Promise<FeatureCollection> {
   return request("/api/green", { signal });
 }
 
+/** Which data the backend runs on. */
+export function fetchHealth(signal?: AbortSignal): Promise<Health> {
+  return request("/api/health", { signal });
+}
+
 /** Hourly weather of one day (YYYY-MM-DD); 404 when there is no data for that day. */
 export function fetchWeather(
   date: string,
   signal?: AbortSignal,
 ): Promise<WeatherDay> {
   return request(`/api/weather?${new URLSearchParams({ date })}`, { signal });
+}
+
+/** The rain nowcast for the next two hours; `demo` asks for the made-up rain front. */
+export function fetchRadar(
+  demo: boolean,
+  signal?: AbortSignal,
+): Promise<Radar> {
+  return request(`/api/radar${demo ? "?demo=1" : ""}`, { signal });
 }
 
 /** One grid tile of a map layer as a FeatureCollection; `time` is needed for shadows only. */

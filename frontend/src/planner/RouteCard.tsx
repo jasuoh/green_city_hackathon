@@ -21,7 +21,9 @@ export function RouteCard() {
             <th scope="col">{t(language, "colRoute")}</th>
             <th scope="col">{t(language, "colLength")}</th>
             <th scope="col">{t(language, "colTime")}</th>
-            <th scope="col">{t(language, "colShade")}</th>
+            <th scope="col">
+              {t(language, route.rain ? "colCover" : "colShade")}
+            </th>
             <th scope="col">{t(language, "colDanger")}</th>
           </tr>
         </thead>
@@ -51,7 +53,11 @@ export function RouteCard() {
           ))}
         </tbody>
       </table>
-      <ShadeStrip variant={route.cool_safe} language={language} />
+      <ShadeStrip
+        variant={route.cool_safe}
+        language={language}
+        cover={!!route.rain}
+      />
     </section>
   );
 }

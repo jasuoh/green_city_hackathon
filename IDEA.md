@@ -68,5 +68,5 @@ of day 2; the proposed split by area is in [`docs/plan.md`](docs/plan.md#areas).
 | Lockfile (one owner per lockfile, e.g. backend and frontend) |  | `backend/uv.lock`, `frontend/pnpm-lock.yaml`, `pipeline/uv.lock` |
 | Migrations / generated files |  | no database; generated data in `data/processed/`, `data/web/` (pipeline) |
 | Data fetch script and data schema (if external data) |  | `pipeline/` and [`data/README.md`](data/README.md) |
-| Deployment (platform, environment variables) |  | `Dockerfile`; platform to pick (Render, Fly.io, Railway or Cloud Run); #6 |
+| Deployment (platform, environment variables) |  | `Dockerfile`, Render ([`render.yaml`](render.yaml)), secret file `gh_token` for the city data; [deploy](docs/workflow.md#platform-and-city-data-this-project); #78 |
 | Design system (if UI) |  | `design-system/<project>/MASTER.md` (does not exist yet) |

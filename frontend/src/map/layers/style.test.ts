@@ -174,3 +174,8 @@ test("the shadow stays clear of the blues and violets (cool route, water, rain)"
     ).toBe(true);
   }
 });
+
+test("the rain lies under every other data layer, so water and parks stay readable", () => {
+  expect(beforeIdFor("rain", ["osm", "green", "danger"])).toBe("green");
+  expect(beforeIdFor("air", ["osm", "rain", "buildings"])).toBe("buildings");
+});

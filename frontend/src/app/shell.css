@@ -160,3 +160,82 @@
     padding: var(--space-4);
   }
 }
+
+/* The bottom sheet's handle: phones only */
+.sheet-toggle {
+  display: none;
+}
+
+/* Phones: the planner is a bottom sheet, so the map above it stays visible and tappable.
+   Collapsed it shows start, destination and the finding (40dvh, as map/padding.ts), the header
+   with the switches only when open. Open it stops below the map controls and the attribution,
+   which stay visible and usable above it. */
+@media (max-width: 600px) {
+  .planner-panel {
+    /* open: below the controls (3 × 44 px, 10 px margin), the attribution (MapView measures it)
+       and air */
+    --sheet-open-height: calc(
+      100dvh - 3 * var(--touch) - 10px -
+        var(--map-attribution-height, var(--touch)) - 2 * var(--space-2)
+    );
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    /* never taller than open: on very short screens (landscape) both are the open height */
+    max-height: min(40dvh, var(--sheet-open-height));
+    /* the sticky handle must not cover what is scrolled into view */
+    scroll-padding-top: calc(var(--touch) + var(--space-2));
+    padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .planner-panel.sheet-open {
+    max-height: var(--sheet-open-height);
+  }
+  .sheet-toggle {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--touch);
+    margin-bottom: var(--space-2);
+    padding: var(--space-2) 0;
+    border: 0;
+    background: var(--surface);
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+    /* the handle is swiped, the sheet must not scroll with it */
+    touch-action: none;
+  }
+  .sheet-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .planner-panel:not(.sheet-open)
+    :is(
+      .panel-header,
+      .trip-row,
+      .time-control,
+      .weather-line,
+      .route-card table,
+      .simulate,
+      .directions,
+      .map-section
+    ) {
+    display: none;
+  }
+}

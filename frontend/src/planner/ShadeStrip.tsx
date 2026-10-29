@@ -13,9 +13,11 @@ const FILL = {
 export function ShadeStrip({
   variant,
   language,
+  cover = false,
 }: {
   variant: RouteVariant;
   language: Language;
+  cover?: boolean; // in rain the shade is the cover overhead
 }) {
   const pattern = useId(); // unique, so a second strip on the page cannot borrow a hidden one's
   const segments = shadeSegments(variant.geojson);
@@ -24,7 +26,9 @@ export function ShadeStrip({
   const summary = stripSummary(segments, variant.shade, language);
   return (
     <figure className="shade-strip">
-      <figcaption>{t(language, "stripLabel")}</figcaption>
+      <figcaption>
+        {t(language, cover ? "stripLabelCover" : "stripLabel")}
+      </figcaption>
       <svg
         viewBox="0 0 100 4"
         preserveAspectRatio="none"

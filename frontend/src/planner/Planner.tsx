@@ -4,12 +4,15 @@ import type { NamedPlace } from "../api/types";
 import { useApp } from "../app/state";
 import { messageFor } from "../errors";
 import { t } from "../i18n";
+import { RainLine } from "../rain/RainLine";
+import { DataNotice } from "./DataNotice";
 import { Directions } from "./Directions";
 import { ModeSwitch } from "./ModeSwitch";
 import { samePlace } from "./places";
 import { PlaceSearch } from "./PlaceSearch";
 import { TimeControl } from "./TimeControl";
 import { RouteCard } from "./RouteCard";
+import { ShareButton } from "./ShareButton";
 import { cardModel } from "./routeCardModel";
 import { useRoute } from "./useRoute";
 import { WeatherLine } from "./WeatherLine";
@@ -23,6 +26,8 @@ import "./planner.css";
 export function Planner({ routeActions }: { routeActions?: ReactNode }) {
   const { state } = useApp();
   const lang = state.language;
+  // the day plays (the route follows when it stops); the rain radar plays without the route
+  const dayPlaying = state.playing && state.rainFrame === null;
   const route = useRoute();
   const [places, setPlaces] = useState<NamedPlace[]>([]);
 
@@ -35,6 +40,7 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
 
   return (
     <section className="planner" aria-label={t(lang, "panelLabel")}>
+      <DataNotice />
       <PlaceSearch which="start" places={places} />
       <PlaceSearch which="end" places={places} />
       <p className="hint">{t(lang, "mapHint")}</p>
@@ -56,18 +62,17 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
         {route.state === "error" && messageFor(route.error, lang)}
       </p>
       {/* always mounted, so the note is announced when play starts */}
-      <p
-        className={state.playing ? "hint" : "visually-hidden"}
-        aria-live="polite"
-      >
-        {state.playing ? t(lang, "routeAfterPlay") : ""}
+      <p className={dayPlaying ? "hint" : "visually-hidden"} aria-live="polite">
+        {dayPlaying ? t(lang, "routeAfterPlay") : ""}
       </p>
       {route.state === "ready" && (
         <>
-          <div className={state.playing ? "route-stale" : undefined}>
+          <div className={dayPlaying ? "route-stale" : undefined}>
             <RouteCard />
+            <RainLine />
           </div>
           {routeActions}
+          <ShareButton />
           <Directions />
         </>
       )}

@@ -1,0 +1,81 @@
+/* Rain on the route (#82): one line under the route card, and the departure chips. */
+.rain-line {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+}
+.rain-text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+.rain-text.wet {
+  font-weight: 600;
+}
+.rain-fast {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+}
+.rain-demo {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--rain);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+.rain-when {
+  margin-top: var(--space-2);
+}
+.rain-when-label {
+  color: var(--muted);
+}
+.rain-when ul {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0 0 var(--space-1);
+  overflow-x: auto;
+  list-style: none;
+}
+.rain-when .chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rain-when .chip.wet {
+  border-style: dashed;
+  border-color: var(--rain);
+}
+.rain-when .chip.best {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+.rain-when .chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.rain-when .chip-note {
+  font-size: var(--text-xs);
+}
+.rain-when .chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.rain-source {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}

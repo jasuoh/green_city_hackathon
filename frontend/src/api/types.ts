@@ -33,6 +33,8 @@ export type RouteResponse = {
   time: string;
   mode: Mode;
   season: Season;
+  /** Asked for in rain: `shade` is then the cover overhead (tree crowns, passages). */
+  rain?: boolean;
   sun: { elevation: number; azimuth: number };
   fastest: RouteVariant;
   cool_safe: RouteVariant;
@@ -74,10 +76,28 @@ export type WeatherHour = {
   observed: boolean;
 };
 
+/** /api/health: which shade data the backend runs on (the whole city, the sample, none). */
+export type Health = { status: string; data: "full" | "sample" | "missing" };
+
 /** /api/weather?date=…: every hour of one day in Heilbronn (DWD data via Bright Sky). */
 export type WeatherDay = {
   date: string;
   source: string;
   attribution: string;
   hours: WeatherHour[];
+};
+
+/** One radar frame: rain in mm/h per grid cell, rows from north to south, columns west to east. */
+export type RadarFrame = { time: string; mm_h: number[][] };
+
+/** /api/radar: the rain nowcast for the next two hours in 5-minute frames (DWD via Bright Sky);
+ * `corners` in the order of a MapLibre image source (top left, top right, bottom right, bottom
+ * left). `demo` marks the made-up rain front. */
+export type Radar = {
+  frames: RadarFrame[];
+  corners: LonLat[];
+  rows: number;
+  cols: number;
+  attribution: string;
+  demo: boolean;
 };
