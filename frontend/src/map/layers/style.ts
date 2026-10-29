@@ -114,9 +114,13 @@ export const buildingsPaint = (c: DataColors) => ({
 
 export type RouteColors = Record<"route-fast" | "route-cool" | "sun", string>;
 
+/** px the fastest route runs beside the cool one: both stay visible where they share a street. */
+export const FAST_OFFSET = 6.5;
+
 export const routeFastPaint = (c: RouteColors) => ({
   "line-color": c["route-fast"],
   "line-width": 4,
+  "line-offset": FAST_OFFSET,
 });
 
 export const routeCoolPaint = (c: RouteColors) => ({
@@ -124,10 +128,11 @@ export const routeCoolPaint = (c: RouteColors) => ({
   "line-width": 5.5,
 });
 
-/** A light outline under a route line of `width`, so it stands out on any background. */
-export const routeCasingPaint = (color: string, width: number) => ({
+/** A light outline under a route line of `width` (and its `offset`), so it stands out on any background. */
+export const routeCasingPaint = (color: string, width: number, offset = 0) => ({
   "line-color": color,
   "line-width": width + 3,
+  "line-offset": offset,
 });
 
 export const routeSunnyPaint = (c: RouteColors) => ({

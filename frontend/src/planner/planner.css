@@ -420,8 +420,11 @@
 }
 
 .strip-legend .half {
-  background: var(--ground);
-  border: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    to right,
+    var(--shadow) 0 2px,
+    var(--sun) 2px 4px
+  );
 }
 
 .strip-legend .sun {

@@ -58,6 +58,27 @@ export function labelledPlaces(
   }));
 }
 
+export type Box = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Which labels to hide so that no two shown ones overlap or come closer than `gap` px: in order,
+ * a label is shown unless it hits one already shown (the catalogue's order is the priority).
+ */
+export function hiddenLabels(boxes: Box[], gap: number): boolean[] {
+  const shown: Box[] = [];
+  return boxes.map((b) => {
+    const hits = shown.some(
+      (s) =>
+        b.left < s.right + gap &&
+        s.left < b.right + gap &&
+        b.top < s.bottom + gap &&
+        s.top < b.bottom + gap,
+    );
+    if (!hits) shown.push(b);
+    return hits;
+  });
+}
+
 /**
  * Important places for the place field: all of them (up to `max`) while it is empty, else the
  * ones whose name in either language contains the text, those starting with it first.

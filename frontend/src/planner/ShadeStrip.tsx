@@ -1,11 +1,11 @@
+import { useId } from "react";
 import type { Language, RouteVariant } from "../api/types";
 import { t } from "../i18n";
 import { shadeSegments, stripRects, stripSummary } from "./shadeSegments";
 
-// as MASTER.md: half shade is --ground with a --line border
+// as MASTER.md: half shade is stripes of shade and sun, so it stands out on the card
 const FILL = {
   shade: "var(--shadow)",
-  half: "var(--ground)",
   sun: "var(--sun)",
 } as const;
 
@@ -19,6 +19,7 @@ export function ShadeStrip({
   language: Language;
   cover?: boolean; // in rain the shade is the cover overhead
 }) {
+  const pattern = useId(); // unique, so a second strip on the page cannot borrow a hidden one's
   const segments = shadeSegments(variant.geojson);
   const rects = stripRects(segments);
   if (!rects.length) return null;
@@ -34,17 +35,25 @@ export function ShadeStrip({
         role="img"
         aria-label={summary}
       >
+        <defs>
+          {/* in strip units (100 wide): a stripe pair per 1 %, so a short part still shows both */}
+          <pattern
+            id={pattern}
+            width="1"
+            height="4"
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width="0.5" height="4" fill="var(--shadow)" />
+            <rect x="0.5" width="0.5" height="4" fill="var(--sun)" />
+          </pattern>
+        </defs>
         {rects.map((r) => (
           <rect
             key={r.key}
             x={r.x}
             width={r.width}
-            // half shade is inset so its border stays inside the strip
-            y={r.kind === "half" ? 0.5 : 0}
-            height={r.kind === "half" ? 3 : 4}
-            fill={FILL[r.kind]}
-            stroke={r.kind === "half" ? "var(--line)" : undefined}
-            vectorEffect="non-scaling-stroke"
+            height={4}
+            fill={r.kind === "half" ? `url(#${pattern})` : FILL[r.kind]}
           />
         ))}
       </svg>
