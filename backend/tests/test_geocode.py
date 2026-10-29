@@ -23,7 +23,12 @@ def fake_nominatim(monkeypatch, handler):
 
 
 def test_search_returns_places_in_heilbronn(monkeypatch):
-    hit = {"display_name": "Kiliansplatz, Heilbronn", "lon": "9.2193", "lat": "49.1417"}
+    hit = {
+        "display_name": "Kiliansplatz, Heilbronn",
+        "lon": "9.2193",
+        "lat": "49.1417",
+        "address": {"city": "Heilbronn"},
+    }
     calls = fake_nominatim(monkeypatch, lambda req: httpx.Response(200, json=[hit]))
     r = client.get("/api/geocode", params={"q": "Kiliansplatz"})
     assert r.status_code == 200
@@ -32,6 +37,7 @@ def test_search_returns_places_in_heilbronn(monkeypatch):
     ]
     q = calls[0].url.params
     assert q["q"] == "kiliansplatz" and q["bounded"] == "1" and q["viewbox"]
+    assert q["addressdetails"] == "1"
     assert "User-Agent" in calls[0].headers
     client.get("/api/geocode", params={"q": "kiliansplatz "})
     assert len(calls) == 1  # cached, same query after normalising
@@ -86,6 +92,7 @@ CITY = {
     "display_name": "Heilbronn, Baden-Württemberg, Deutschland",
     "name": "Heilbronn",
     "addresstype": "city",
+    "address": {"city": "Heilbronn"},
     "lon": "9.218655",
     "lat": "49.142291",
 }
@@ -102,3 +109,45 @@ def test_the_city_is_a_hit_when_asked_for(monkeypatch):
     fake_nominatim(monkeypatch, lambda req: httpx.Response(200, json=[CITY]))
     hits = client.get("/api/geocode", params={"q": "Heilbronn"}).json()
     assert [h["label"] for h in hits] == [CITY["display_name"]]
+
+
+# Nominatim's answer to "bahnhofstraße 10" (2026-10-29, trimmed): the view box reaches Weinsberg
+WEINSBERG = {
+    "display_name": "10, Bahnhofstraße, Weinsberg (Kernstadt), Weinsberg, Landkreis Heilbronn",
+    "addresstype": "building",
+    "address": {"town": "Weinsberg (Kernstadt)", "county": "Landkreis Heilbronn"},
+    "lon": "9.2882183",
+    "lat": "49.1510621",
+}
+# and to "frankenbacher straße 10, heilbronn": an outer district is in the city too
+NECKARGARTACH = {
+    "display_name": "10, Frankenbacher Straße, Neckargartach, Heilbronn, Baden-Württemberg",
+    "addresstype": "building",
+    "address": {"suburb": "Neckargartach", "city": "Heilbronn"},
+    "lon": "9.2019297",
+    "lat": "49.1689939",
+}
+
+
+def test_hits_outside_the_city_are_dropped(monkeypatch):
+    fake_nominatim(
+        monkeypatch, lambda req: httpx.Response(200, json=[WEINSBERG, NECKARGARTACH])
+    )
+    hits = client.get("/api/geocode", params={"q": "Bahnhofstraße 10"}).json()
+    assert [h["label"] for h in hits] == [NECKARGARTACH["display_name"]]
+
+
+def test_a_long_query_is_422_without_nominatim(monkeypatch):
+    calls = no_nominatim(monkeypatch)
+    r = client.get("/api/geocode", params={"q": "a" * 201})
+    assert r.status_code == 422
+    assert calls == []
+    assert (
+        client.get("/api/geocode", params={"q": "Hbf" + " " * 300}).status_code == 200
+    )
+
+
+def test_a_query_of_200_characters_is_searched(monkeypatch):
+    calls = fake_nominatim(monkeypatch, lambda req: httpx.Response(200, json=[]))
+    assert client.get("/api/geocode", params={"q": "a" * 200}).status_code == 200
+    assert len(calls) == 1

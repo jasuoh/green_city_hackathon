@@ -8,6 +8,17 @@ export type DisplayPlace = Place & {
   catalogueNames?: NamedPlace["name"];
 };
 
+const SAME_SPOT_M = 20;
+
+/** True when both places are set and closer than 20 m: no route to ask for. */
+export function samePlace(a: Place | null, b: Place | null): boolean {
+  if (!a || !b) return false;
+  const m = 111_320; // metres per degree of latitude
+  const dx = (a.lon - b.lon) * m * Math.cos((a.lat * Math.PI) / 180);
+  const dy = (a.lat - b.lat) * m;
+  return Math.hypot(dx, dy) < SAME_SPOT_M;
+}
+
 /** A map click sets the start, then the destination, then starts over (as in the prototype). */
 export function clickTarget(state: AppState): "setStart" | "setEnd" {
   return state.start && !state.end ? "setEnd" : "setStart";
