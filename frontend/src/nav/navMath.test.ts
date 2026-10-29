@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import type { LonLat, RouteVariant } from "../api/types";
+import type { LonLat, RouteResponse, RouteVariant } from "../api/types";
 import {
   buildTrack,
   distanceText,
@@ -15,7 +15,10 @@ import {
   shadeAt,
   simulation,
   SIM_SECONDS,
+  sunSummary,
 } from "./navMath";
+import { de } from "../i18n/de";
+import { en } from "../i18n/en";
 
 // Points given in metres east / north of a corner in Heilbronn
 const O: LonLat = [9.2, 49.14];
@@ -172,4 +175,50 @@ test("next-turn text per language; none without a turn", () => {
     "In 120 m: Turn left.",
   );
   expect(turnText(null, "de")).toBe("");
+});
+
+function routeAt(
+  time: string,
+  elevation: number,
+  season: RouteResponse["season"] = "summer",
+): RouteResponse {
+  const v = { ...variant([]), shade: 0.75 };
+  return {
+    time,
+    mode: "walk",
+    season,
+    sun: { elevation, azimuth: 270 },
+    fastest: v,
+    cool_safe: v,
+  };
+}
+
+test("by day the summary line gives the route's shade share and the shadows' time", () => {
+  expect(sunSummary(routeAt("2026-07-01T15:00", 45), "de")).toEqual({
+    night: false,
+    line: "75 % der Route im Schatten · Schatten für 15:00 Uhr",
+  });
+});
+
+test("in winter by day it gives the share in sun instead", () => {
+  expect(sunSummary(routeAt("2026-01-10T13:00", 15, "winter"), "en")).toEqual({
+    night: false,
+    line: "25% of the route in sun · Shadows for 1:00 pm",
+  });
+});
+
+test("after sunset it says night, with no shade share", () => {
+  expect(sunSummary(routeAt("2026-07-01T23:00", -12), "de")).toEqual({
+    night: true,
+    line: "Nachts · 23:00 Uhr",
+  });
+  expect(sunSummary(routeAt("2026-01-10T21:00", -40, "winter"), "en")).toEqual({
+    night: true,
+    line: "Night · 9:00 pm",
+  });
+});
+
+test("the night pill is translated", () => {
+  expect(de.navNight).toBe("Nachts: kein Sonnenschutz nötig");
+  expect(en.navNight).toBe("At night: no sun to avoid");
 });
