@@ -3,6 +3,11 @@ import type { Language, NamedPlace, Place } from "../api/types";
 import type { AppState } from "../app/state";
 import { t } from "../i18n";
 
+export type DisplayPlace = Place & {
+  catalogueId?: string;
+  catalogueNames?: NamedPlace["name"];
+};
+
 /** A map click sets the start, then the destination, then starts over (as in the prototype). */
 export function clickTarget(state: AppState): "setStart" | "setEnd" {
   return state.start && !state.end ? "setEnd" : "setStart";
@@ -14,8 +19,10 @@ export function shortLabel(label: string): string {
 }
 
 /** The name to show; a map point (empty label) gets the text of the current language. */
-export function placeText(place: Place | null, lang: Language): string {
+export function placeText(place: DisplayPlace | null, lang: Language): string {
   if (!place) return "";
+  const catalogueNames = place.catalogueNames;
+  if (catalogueNames?.[lang]) return catalogueNames[lang];
   return place.label || t(lang, "mapPoint");
 }
 

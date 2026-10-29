@@ -108,3 +108,23 @@ test("suggestions match either language, ignore case, prefix matches first", () 
   ]);
   expect(suggestPlaces(PLACES, "Allee 12", "de")).toEqual([]);
 });
+
+test("selected catalogue places follow language even while the catalogue reloads", () => {
+  const place = {
+    label: "Rathaus",
+    lon: 9.2,
+    lat: 49.1,
+    catalogueId: "rathaus",
+    catalogueNames: { de: "Rathaus", en: "Town hall" },
+  };
+  expect(placeText(place, "en")).toBe("Town hall");
+  expect(placeText(place, "de")).toBe("Rathaus");
+});
+
+test("external labels are never inferred to be catalogue selections", () => {
+  const external = { label: "Rathaus", lon: 9.2, lat: 49.1 };
+  expect(placeText(external, "en")).toBe("Rathaus");
+  expect(placeText({ ...external, catalogueId: "missing" }, "en")).toBe(
+    "Rathaus",
+  );
+});
