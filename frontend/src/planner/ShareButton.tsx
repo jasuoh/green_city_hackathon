@@ -11,7 +11,7 @@ type Copy = "idle" | "copied" | "failed";
  * the link itself, copy, and the phone's share sheet where the browser has one.
  */
 export function ShareButton() {
-  const { state } = useApp();
+  const { state, dispatch } = useApp();
   const lang = state.language;
   const dialog = useRef<HTMLDialogElement>(null);
   const [link, setLink] = useState("");
@@ -19,22 +19,30 @@ export function ShareButton() {
   const canShare = typeof navigator.share === "function";
 
   const open = () => {
+    // a running day would change the time (and the link) under the open dialog, as for the walk
+    if (state.playing) {
+      dispatch({ type: "setPlaying", playing: false });
+      dispatch({ type: "previewTime", time: state.routeTime });
+    }
     setLink(window.location.href); // App keeps it current with history.replaceState
     setCopy("idle");
     dialog.current?.showModal();
   };
-  const copyLink = () =>
+  const copyLink = () => {
+    setCopy("idle"); // a second copy is announced again
     // no clipboard API outside https and localhost: say so instead of failing silently
     (navigator.clipboard?.writeText(link) ?? Promise.reject()).then(
       () => setCopy("copied"),
       () => setCopy("failed"),
     );
+  };
   const shareLink = () =>
     // a closed share sheet rejects; nothing to tell the user then
     navigator
       .share({ title: t(lang, "documentTitle"), url: link })
       .catch(() => {});
 
+  // a link too long for a QR code (very long names) still shows as text
   const qr = link ? qrPath(link) : null;
   return (
     <>

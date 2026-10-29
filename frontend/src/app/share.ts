@@ -11,8 +11,13 @@ const MAX_NAME = 200;
 
 const coord = (x: number) => String(Math.round(x * 1e5) / 1e5);
 
-/** The query (without "?") for the start, destination and settings of `state`. */
+/**
+ * The query (without "?") for the start, destination and settings of `state`; empty before a
+ * place is chosen, so a reloaded or bookmarked start page keeps today's date and the browser's
+ * language.
+ */
 export function toQuery(state: AppState): string {
+  if (!state.start && !state.end) return "";
   const q = new URLSearchParams();
   const put = (key: "from" | "to", place: DisplayPlace | null) => {
     if (!place) return;
@@ -34,7 +39,8 @@ function place(q: URLSearchParams, key: "from" | "to"): Place | null {
   const [lon, lat, ...rest] = (q.get(key) ?? "").split(",").map(Number);
   if (rest.length || !(lon >= W && lon <= E && lat >= S && lat <= N))
     return null;
-  return { label: (q.get(`${key}Name`) ?? "").slice(0, MAX_NAME), lon, lat };
+  const label = (q.get(`${key}Name`) ?? "").trim().slice(0, MAX_NAME);
+  return { label, lon, lat };
 }
 
 function isDate(s: string | null): s is string {

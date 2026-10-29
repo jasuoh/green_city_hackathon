@@ -64,11 +64,23 @@ test("coordinates are rounded to 5 decimals (about 1 m)", () => {
   expect(new URLSearchParams(q).get("from")).toBe("9.24219,49.14128");
 });
 
-test("without places only the settings are written", () => {
-  const q = new URLSearchParams(toQuery(base));
+test("nothing is written before a place is chosen", () => {
+  expect(toQuery(base)).toBe("");
+  const q = new URLSearchParams(toQuery({ ...base, end: park }));
   expect(q.has("from")).toBe(false);
   expect(q.has("winter")).toBe(false);
   expect(q.get("lang")).toBe("de");
+});
+
+test("names stay plain text, whatever they contain", () => {
+  const odd = { ...park, label: 'A & B #1 = <script>"x"</script>' };
+  expect(fromQuery(toQuery({ ...base, end: odd }), base).end).toEqual(odd);
+});
+
+test("a name of only spaces is a map point", () => {
+  expect(
+    fromQuery("?from=9.2073,49.1425&fromName=%20%20", base).start?.label,
+  ).toBe("");
 });
 
 test("an empty query keeps the defaults", () => {

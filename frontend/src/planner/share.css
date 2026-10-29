@@ -8,7 +8,10 @@
   color: var(--ink);
 }
 .share::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  background: var(
+    --backdrop,
+    rgb(0 0 0 / 0.4)
+  ); /* older browsers: ::backdrop does not inherit */
 }
 .share h2 {
   margin: 0 0 var(--space-1);
@@ -42,10 +45,10 @@
   shape-rendering: crispEdges;
 }
 .qr rect {
-  fill: #fff;
+  fill: var(--qr-light);
 }
 .qr path {
-  fill: #000;
+  fill: var(--qr-dark);
 }
 
 .share-actions {
@@ -54,9 +57,8 @@
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
-.share .hint:empty {
-  display: none;
-}
+/* the status line stays in the page, so screen readers announce what appears in it */
 .share .hint[role="status"] {
-  margin-top: var(--space-2);
+  min-height: 1.5em;
+  margin: var(--space-2) 0 0;
 }

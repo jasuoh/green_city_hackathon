@@ -52,7 +52,12 @@ function App() {
   const query = toQuery(state);
   useEffect(() => {
     // replace, not push: the back button leaves the app instead of stepping through every change
-    window.history.replaceState(null, "", `?${query}`);
+    const { pathname, hash } = window.location;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${pathname}${query && `?${query}`}${hash}`,
+    );
   }, [query]);
   const app = useMemo(() => ({ state, dispatch }), [state]);
   const when = `${state.date}T${state.time}`;
