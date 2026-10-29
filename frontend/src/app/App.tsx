@@ -17,7 +17,7 @@ import { Trees } from "../map/layers/Trees";
 import { MapView } from "../map/MapView";
 import { PlaceLabels } from "../map/PlaceLabels";
 import { Routes } from "../map/layers/Routes";
-import { mapSeason } from "../map/season";
+import { seasonOf } from "../map/season";
 import { START_VIEW } from "../map/style";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Legend } from "./Legend";
@@ -83,7 +83,8 @@ function App() {
   const elevation =
     state.sunElevation ?? sunElevation(when, ...START_VIEW.center);
   const theme = resolveTheme(state.theme, elevation);
-  const season = mapSeason(state.date, state.season);
+  // the map looks like the date's season; the winter toggle changes only the route (#122)
+  const season = seasonOf(state.date);
   const { language, layers } = state;
   // a new place, mode, season or time ends a walk in progress
   const nav = useNavigation(

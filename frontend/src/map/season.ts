@@ -1,6 +1,6 @@
-// The season of the map's look (trees and green areas). Visual only: the shade computation
-// does not change with it (bare trees in winter would also mean less tree shade).
-import type { Season } from "../api/types";
+// The season of the map's look (trees and green areas), from the chosen date only: "Winter: Sonne
+// suchen" changes the route, not the look (#122). Visual only: the shade computation does not
+// change with it (bare trees in winter would also mean less tree shade).
 
 export type MapSeason = "spring" | "summer" | "autumn" | "winter";
 
@@ -12,9 +12,4 @@ export function seasonOf(date: string): MapSeason {
   if (month >= 9 && month <= 11) return "autumn";
   if (month === 12 || month === 1 || month === 2) return "winter";
   return "summer";
-}
-
-/** The map's season: "Winter: Sonne suchen" shows the winter look, else the season of the date. */
-export function mapSeason(date: string, routing: Season): MapSeason {
-  return routing === "winter" ? "winter" : seasonOf(date);
 }
