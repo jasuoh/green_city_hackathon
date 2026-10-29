@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fetchRoute, type RouteQuery } from "../api/client";
-import type { RouteResponse } from "../api/types";
+import type { Radar, RouteResponse } from "../api/types";
 import { type AppState, useApp } from "../app/state";
+import { berlinToUtc } from "../app/sun";
 import { latest, STALE } from "../latest";
+import { rainOnTheWay } from "../rain/rainMath";
+import { samePlace } from "./places";
 
-/** The route request for the current state; null until start and destination are set. */
+/** The route request for the current state; null until start and destination are two places. */
 export function routeRequest(state: AppState): RouteQuery | null {
   const { start, end } = state;
-  if (!start || !end) return null;
+  if (!start || !end || samePlace(start, end)) return null;
   return {
     from: [start.lon, start.lat],
     to: [end.lon, end.lat],
@@ -15,6 +18,14 @@ export function routeRequest(state: AppState): RouteQuery | null {
     season: state.season,
     mode: state.mode,
   };
+}
+
+/**
+ * Does the route of `q` look for cover? When the radar sees rain on the straight line from start to
+ * destination at the time you would get there (the route itself is not known yet).
+ */
+export function rainRequest(q: RouteQuery, radar: Radar): boolean {
+  return rainOnTheWay(radar, berlinToUtc(q.time), q.from, q.to, q.mode);
 }
 
 export type RouteStatus =
@@ -27,8 +38,17 @@ export type RouteStatus =
  */
 export function useRoute(): RouteStatus {
   const { state, dispatch } = useApp();
-  const query = routeRequest(state);
-  const key = query && JSON.stringify(query);
+  const base = routeRequest(state);
+  const baseKey = base && JSON.stringify(base);
+  const { radar } = state;
+  // rain is decided once per request (and when the radar first arrives), not at each radar
+  // refresh: the route, and a walk along it, stay as they are while the front moves on
+  const rain = useMemo(
+    () => !!base && !!radar && rainRequest(base, radar),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [baseKey, !!radar],
+  );
+  const key = base && JSON.stringify(rain ? { ...base, rain: true } : base);
   const [answered, setAnswered] = useState<{ key: string; error?: unknown }>();
   const [newest] = useState(latest<RouteResponse>);
 

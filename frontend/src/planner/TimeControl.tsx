@@ -87,9 +87,13 @@ export function TimeControl() {
           type="button"
           className="play-button"
           aria-pressed={play.playing}
-          // one name with aria-pressed: "Tag abspielen, pressed" while it runs
-          aria-label={t(lang, "playDay")}
-          title={t(lang, play.playing ? "pauseDay" : "playDay")}
+          // one name with aria-pressed: "Tag abspielen, pressed" while it runs (the rain radar
+          // plays instead when its layer is on today)
+          aria-label={t(lang, play.rain ? "playRain" : "playDay")}
+          title={t(
+            lang,
+            play.playing ? "pauseDay" : play.rain ? "playRain" : "playDay",
+          )}
           onClick={play.toggle}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">

@@ -3,6 +3,7 @@
 Cost (docs/decisions/0001-data-contract.md):
     cost = time_s × (1 + w_heat·heat + w_danger·crit_danger + w_pm·crit_pm + w_rough·crit_rough)
     heat = 1 − shade in summer, shade in winter (look for sun)
+    in rain: heat = 1 − cover, the shade with the sun straight overhead (tree crowns, passages)
 Walking has no ATRAI data, so only heat counts (crit_* = 0).
 """
 
@@ -20,6 +21,9 @@ MAX_SNAP = 300.0  # m from the nearest network node
 MIN_MARGIN = 400.0  # m around start and destination; the route may not leave this box
 MARGIN_SHARE = 0.3  # of the straight-line distance, for longer trips
 ROUTE_CACHE_SIZE = 512  # answers kept, so the time slider can revisit a time instantly
+RAIN_ELEV = (
+    89.9  # degrees: a sun at the zenith, whose shadow is the cover straight overhead
+)
 
 
 class RoutingError(ValueError):
@@ -109,6 +113,7 @@ def route(
     season="summer",
     w: Weights | None = None,
     mode="bike",
+    rain=False,
 ):
     w = w or Weights()
     g = data.graph(mode)
@@ -119,9 +124,12 @@ def route(
         margin, join_style="mitre"
     )
     elev, azim = sun_position(when)
-    sel, shade = g.shade(data.sources, area, elev, azim)
+    # in rain the "shade" is the cover overhead: the shadow of a sun at the zenith
+    sel, shade = g.shade(
+        data.sources, area, *((RAIN_ELEV, 180.0) if rain else (elev, azim))
+    )
     e = g.edges.iloc[sel]
-    heat = shade if season == "winter" else 1.0 - shade
+    heat = shade if season == "winter" and not rain else 1.0 - shade
     crit = (
         w.danger * e.crit_danger.to_numpy()
         + w.pm * e.crit_pm.to_numpy()
@@ -138,6 +146,7 @@ def route(
         "time": when,
         "mode": mode,
         "season": season,
+        "rain": rain,
         "sun": {"elevation": round(elev, 2), "azimuth": round(azim, 2)},
         "area": json.loads(shapely.to_geojson(geom_to_lonlat(area))),
         "fastest": summary(g, fastest, shade_of),
@@ -146,11 +155,13 @@ def route(
 
 
 @lru_cache(maxsize=ROUTE_CACHE_SIZE)
-def _cached_route(frm, to, when, season, mode, weights):
-    return route(get_data(), frm, to, when, season, Weights(*weights), mode)
+def _cached_route(frm, to, when, season, mode, weights, rain):
+    return route(get_data(), frm, to, when, season, Weights(*weights), mode, rain)
 
 
-def cached_route(frm, to, when, season="summer", w: Weights | None = None, mode="bike"):
+def cached_route(
+    frm, to, when, season="summer", w: Weights | None = None, mode="bike", rain=False
+):
     """route() on the loaded data, remembered per request; errors are not cached.
 
     Coordinates are rounded to 6 decimals (about 0.1 m) for the cache key and the computation.
@@ -164,4 +175,5 @@ def cached_route(frm, to, when, season="summer", w: Weights | None = None, mode=
         season,
         mode,
         (w.heat, w.danger, w.pm, w.rough),
+        rain,
     )

@@ -20,10 +20,10 @@ const dry: Weather = {
 test("rain at the chosen time", () => {
   const w = { ...dry, precipitation_mm: 0.4 };
   expect(weatherText(w, "de")).toBe(
-    "Regen erwartet – Schatten spielt gerade kaum eine Rolle",
+    "Regen erwartet – Schutz zählt jetzt mehr als Schatten",
   );
   expect(weatherText(w, "en")).toBe(
-    "Rain expected – shade hardly matters right now",
+    "Rain expected – cover matters more than shade now",
   );
   // a high probability counts too, even with no amount yet
   expect(weatherText({ ...dry, precipitation_probability: 50 }, "en")).toMatch(

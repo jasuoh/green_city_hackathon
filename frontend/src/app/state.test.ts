@@ -30,10 +30,13 @@ test("the defaults of the shell", () => {
       trees: true,
       green: true,
       air: false,
+      rain: false,
     },
     route: null,
     sunElevation: null,
     playing: false,
+    radar: null,
+    rainFrame: null,
   });
 });
 
@@ -121,5 +124,60 @@ test("the play button's state is on or off, nothing else changes", () => {
   expect({ ...on, playing: false }).toEqual(s);
   expect(reducer(on, { type: "setPlaying", playing: false }).playing).toBe(
     false,
+  );
+});
+
+test("a radar frame played stays until the slider moves", () => {
+  const s = reducer(initialState("2026-10-29"), {
+    type: "setRainFrame",
+    frame: 4,
+  });
+  expect(s.rainFrame).toBe(4);
+  expect(reducer(s, { type: "setPlaying", playing: false }).rainFrame).toBe(4);
+  expect(
+    reducer(s, { type: "previewTime", time: "10:00" }).rainFrame,
+  ).toBeNull();
+  expect(reducer(s, { type: "setTime", time: "10:00" }).rainFrame).toBeNull();
+});
+
+test("switching the rain layer off ends the radar's play", () => {
+  let s = reducer(initialState("2026-10-29"), {
+    type: "toggleLayer",
+    layer: "rain",
+  });
+  s = reducer(s, { type: "setRainFrame", frame: 3 });
+  s = reducer(s, { type: "setPlaying", playing: true });
+  s = reducer(s, { type: "toggleLayer", layer: "rain" });
+  expect(s).toMatchObject({ playing: false, rainFrame: null });
+  // the day's play goes on when another layer is switched
+  const day = reducer(initialState("2026-10-29"), {
+    type: "setPlaying",
+    playing: true,
+  });
+  expect(reducer(day, { type: "toggleLayer", layer: "rain" }).playing).toBe(
+    true,
+  );
+});
+
+test("a new time or date during the radar's play ends it; the day's play goes on", () => {
+  const rainPlay = reducer(
+    reducer(initialState("2026-10-29"), { type: "setRainFrame", frame: 3 }),
+    { type: "setPlaying", playing: true },
+  );
+  for (const action of [
+    { type: "setTime", time: "11:00" },
+    { type: "previewTime", time: "11:00" },
+    { type: "setDate", date: "2026-10-30" },
+  ] as const)
+    expect(reducer(rainPlay, action)).toMatchObject({
+      playing: false,
+      rainFrame: null,
+    });
+  const dayPlay = reducer(initialState("2026-10-29"), {
+    type: "setPlaying",
+    playing: true,
+  });
+  expect(reducer(dayPlay, { type: "previewTime", time: "11:00" }).playing).toBe(
+    true,
   );
 });
