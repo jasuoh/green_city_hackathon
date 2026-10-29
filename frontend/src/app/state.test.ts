@@ -36,6 +36,7 @@ test("the defaults of the shell", () => {
     sunElevation: null,
     playing: false,
     radar: null,
+    rainFrame: null,
   });
 });
 
@@ -123,5 +124,37 @@ test("the play button's state is on or off, nothing else changes", () => {
   expect({ ...on, playing: false }).toEqual(s);
   expect(reducer(on, { type: "setPlaying", playing: false }).playing).toBe(
     false,
+  );
+});
+
+test("a radar frame played stays until the slider moves", () => {
+  const s = reducer(initialState("2026-10-29"), {
+    type: "setRainFrame",
+    frame: 4,
+  });
+  expect(s.rainFrame).toBe(4);
+  expect(reducer(s, { type: "setPlaying", playing: false }).rainFrame).toBe(4);
+  expect(
+    reducer(s, { type: "previewTime", time: "10:00" }).rainFrame,
+  ).toBeNull();
+  expect(reducer(s, { type: "setTime", time: "10:00" }).rainFrame).toBeNull();
+});
+
+test("switching the rain layer off ends the radar's play", () => {
+  let s = reducer(initialState("2026-10-29"), {
+    type: "toggleLayer",
+    layer: "rain",
+  });
+  s = reducer(s, { type: "setRainFrame", frame: 3 });
+  s = reducer(s, { type: "setPlaying", playing: true });
+  s = reducer(s, { type: "toggleLayer", layer: "rain" });
+  expect(s).toMatchObject({ playing: false, rainFrame: null });
+  // the day's play goes on when another layer is switched
+  const day = reducer(initialState("2026-10-29"), {
+    type: "setPlaying",
+    playing: true,
+  });
+  expect(reducer(day, { type: "toggleLayer", layer: "rain" }).playing).toBe(
+    true,
   );
 });

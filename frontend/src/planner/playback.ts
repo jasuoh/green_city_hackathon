@@ -23,3 +23,20 @@ export function aheadSlots(
 ): string[] {
   return slots.slice(index + 1, index + 1 + count);
 }
+
+/**
+ * The play button plays the rain radar (its frames, now to two hours ahead) instead of the day when
+ * the rain layer is on, a radar is loaded and the chosen date is `today` (#84).
+ */
+export function playsRain(
+  state: {
+    layers: { rain: boolean };
+    radar: { frames: unknown[] } | null;
+    date: string;
+  },
+  today: string,
+): boolean {
+  return (
+    state.layers.rain && !!state.radar?.frames.length && state.date === today
+  );
+}

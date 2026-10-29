@@ -43,6 +43,7 @@ export const en: Messages = {
   dateLabel: "Date",
   timeLabel: "Time",
   playDay: "Play the day",
+  playRain: "Play the rain radar",
   pauseDay: "Pause",
   routeAfterPlay: "The route follows when playback stops.",
   timeHint: "Shadows follow at once, the route after you let go.",

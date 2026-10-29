@@ -92,7 +92,7 @@ function App() {
           visible={layers.shadows}
           theme={theme}
           time={when}
-          playing={state.playing}
+          playing={state.playing && state.rainFrame === null}
         />
         <Trees visible={layers.trees} theme={theme} />
         <Danger visible={layers.danger} theme={theme} />
@@ -102,6 +102,7 @@ function App() {
           theme={theme}
           time={when}
           radar={state.radar}
+          frame={state.rainFrame}
           language={language}
         />
         <Buildings visible={layers.buildings} theme={theme} />

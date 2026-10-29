@@ -16,6 +16,7 @@ type Props = {
   theme: "light" | "dark";
   time: string; // local "YYYY-MM-DDTHH:MM" the slider shows
   radar: Radar | null;
+  frame: number | null; // the frame the play button shows, else the slider's time
   language: Language;
 };
 
@@ -52,10 +53,21 @@ function drawFrame(mm: number[][], color: string): string {
  * The rain radar (#82) at the slider's time, as long as that is in the radar's two hours; the
  * frames move with the slider and the play button.
  */
-export function Rain({ visible, theme, time, radar, language }: Props) {
+export function Rain({
+  visible,
+  theme,
+  time,
+  radar,
+  frame: played,
+  language,
+}: Props) {
   const map = useMap();
   const color = useMemo(() => readTokens(theme, ["rain"]).rain, [theme]);
-  const frame = radar ? frameIndex(radar, berlinToUtc(time)) : -1;
+  const frame = !radar
+    ? -1
+    : played !== null && played < radar.frames.length
+      ? played
+      : frameIndex(radar, berlinToUtc(time));
   const url = useMemo(
     () =>
       radar && frame >= 0

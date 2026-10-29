@@ -33,6 +33,8 @@ export type AppState = {
   playing: boolean;
   /** The rain nowcast (#82); null until it is loaded or when it is not available. */
   radar: Radar | null;
+  /** The radar frame the play button shows (#84); null: the frame of the slider's time. */
+  rainFrame: number | null;
 };
 
 export type Action =
@@ -46,7 +48,8 @@ export type Action =
   | { type: "toggleLayer"; layer: LayerId }
   | { type: "setRoute"; route: RouteResponse | null }
   | { type: "setPlaying"; playing: boolean }
-  | { type: "setRadar"; radar: Radar | null };
+  | { type: "setRadar"; radar: Radar | null }
+  | { type: "setRainFrame"; frame: number | null };
 
 /** English if the browser asks for it, else German (the default). */
 const browserLanguage = (): Language =>
@@ -78,6 +81,7 @@ export function initialState(today: string): AppState {
     sunElevation: null,
     playing: false,
     radar: null,
+    rainFrame: null,
   };
 }
 
@@ -96,9 +100,16 @@ export function reducer(state: AppState, action: Action): AppState {
         time: action.time,
         routeTime: action.time,
         sunElevation: null,
+        rainFrame: null,
       };
+    // the slider moves: the map shows the radar at its time again
     case "previewTime":
-      return { ...state, time: action.time, sunElevation: null };
+      return {
+        ...state,
+        time: action.time,
+        sunElevation: null,
+        rainFrame: null,
+      };
     // The slider was released: only the route follows, so a late commit cannot move the slider
     case "commitTime":
       return { ...state, routeTime: action.time };
@@ -106,6 +117,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, playing: action.playing };
     case "setRadar":
       return { ...state, radar: action.radar };
+    case "setRainFrame":
+      return { ...state, rainFrame: action.frame };
     case "setDate":
       return { ...state, date: action.date, sunElevation: null };
     case "toggleWinter":
@@ -118,6 +131,14 @@ export function reducer(state: AppState, action: Action): AppState {
     case "setLanguage":
       return { ...state, language: action.language };
     case "toggleLayer":
+      // the rain radar's play ends with its layer
+      if (action.layer === "rain" && state.rainFrame !== null)
+        return {
+          ...state,
+          layers: { ...state.layers, rain: !state.layers.rain },
+          playing: false,
+          rainFrame: null,
+        };
       return {
         ...state,
         layers: {

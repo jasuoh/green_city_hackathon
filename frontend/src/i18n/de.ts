@@ -41,6 +41,7 @@ export const de = {
   dateLabel: "Datum",
   timeLabel: "Uhrzeit",
   playDay: "Tag abspielen",
+  playRain: "Regenradar abspielen",
   pauseDay: "Anhalten",
   routeAfterPlay: "Die Route folgt, wenn das Abspielen endet.",
   timeHint: "Schatten folgen sofort, die Route nach dem Loslassen.",

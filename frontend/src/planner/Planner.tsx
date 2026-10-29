@@ -24,6 +24,8 @@ import "./planner.css";
 export function Planner({ routeActions }: { routeActions?: ReactNode }) {
   const { state } = useApp();
   const lang = state.language;
+  // the day plays (the route follows when it stops); the rain radar plays without the route
+  const dayPlaying = state.playing && state.rainFrame === null;
   const route = useRoute();
   const [places, setPlaces] = useState<NamedPlace[]>([]);
 
@@ -57,15 +59,12 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
         {route.state === "error" && messageFor(route.error, lang)}
       </p>
       {/* always mounted, so the note is announced when play starts */}
-      <p
-        className={state.playing ? "hint" : "visually-hidden"}
-        aria-live="polite"
-      >
-        {state.playing ? t(lang, "routeAfterPlay") : ""}
+      <p className={dayPlaying ? "hint" : "visually-hidden"} aria-live="polite">
+        {dayPlaying ? t(lang, "routeAfterPlay") : ""}
       </p>
       {route.state === "ready" && (
         <>
-          <div className={state.playing ? "route-stale" : undefined}>
+          <div className={dayPlaying ? "route-stale" : undefined}>
             <RouteCard />
             <RainLine />
           </div>
