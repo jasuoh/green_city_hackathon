@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { aheadSlots, playStart, playStep } from "./playback";
+import { aheadSlots, playsRain, playStart, playStep } from "./playback";
 
 const LAST = 60; // 06:00 … 21:00 in 15-minute slots
 
@@ -20,4 +20,21 @@ test("the next slots are fetched ahead while playing, never past the evening", (
   expect(aheadSlots(slots, 1, 3)).toEqual(["06:30", "06:45", "07:00"]);
   expect(aheadSlots(slots, 3, 3)).toEqual(["07:00"]);
   expect(aheadSlots(slots, 4, 3)).toEqual([]);
+});
+
+test("play runs the rain radar when its layer is on, a radar is loaded and the day is today", () => {
+  const base = {
+    layers: { rain: true },
+    radar: { frames: [{}, {}] },
+    date: "2026-10-29",
+  };
+  expect(playsRain(base, "2026-10-29")).toBe(true);
+  expect(playsRain({ ...base, layers: { rain: false } }, "2026-10-29")).toBe(
+    false,
+  );
+  expect(playsRain({ ...base, radar: null }, "2026-10-29")).toBe(false);
+  expect(playsRain({ ...base, radar: { frames: [] } }, "2026-10-29")).toBe(
+    false,
+  );
+  expect(playsRain(base, "2026-10-30")).toBe(false);
 });

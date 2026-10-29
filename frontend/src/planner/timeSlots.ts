@@ -38,3 +38,33 @@ export function clockText(time: string, lang: Language): string {
   const [h, m] = time.split(":").map(Number);
   return `${h % 12 || 12}:${pad(m)} ${h < 12 ? "am" : "pm"}`;
 }
+
+/** The date in the app's language ("Do., 29. Okt. 2026"); the native field follows the browser. */
+export function dateText(date: string, lang: Language): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-US", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+export const FORECAST_DAYS = 10; // the weather reaches this far (backend/app/weather.py)
+
+/** The date picker's range: a year back (shade works for any day) to the end of the forecast. */
+export function dateLimits(today: string): { min: string; max: string } {
+  const [y, m, d] = today.split("-").map(Number);
+  const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+  return {
+    min: iso(Date.UTC(y - 1, m - 1, d)),
+    max: iso(Date.UTC(y, m - 1, d + FORECAST_DAYS)),
+  };
+}
+
+/** Today in Heilbronn as YYYY-MM-DD. */
+export const today = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(
+    new Date(),
+  );

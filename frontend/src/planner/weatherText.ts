@@ -1,7 +1,7 @@
 // The weather line: one sentence on what the weather means for shade at the chosen time.
 import type { Language, WeatherDay, WeatherHour } from "../api/types";
 import { t } from "../i18n";
-import { clockText } from "./timeSlots";
+import { clockText, FORECAST_DAYS } from "./timeSlots";
 
 /** The weather at the chosen time, with the start of rain coming soon (if any). */
 export type Weather = {
@@ -90,4 +90,23 @@ export function weatherText(
     "{cloud}",
     String(Math.round(w.cloud_cover)),
   );
+}
+
+/**
+ * What the line shows for `date`: its weather once loaded, a note when the service has no data
+ * for it (404, remembered as `noData`), else nothing (still loading, or the service failed).
+ */
+export function weatherLineState(
+  day: WeatherDay | null,
+  noData: string | null,
+  date: string,
+): "weather" | "none" | "hidden" {
+  if (day?.date === date) return "weather";
+  return noData === date ? "none" : "hidden";
+}
+
+/** The note for a day without data: beyond the forecast it says how far that reaches. */
+export function noWeatherText(date: string, today: string, lang: Language) {
+  if (date <= today) return t(lang, "weatherNoneDay");
+  return t(lang, "weatherNone").replace("{days}", String(FORECAST_DAYS));
 }

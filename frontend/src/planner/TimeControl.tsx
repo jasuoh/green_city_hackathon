@@ -1,7 +1,14 @@
 import { useEffect, useId, useRef } from "react";
 import { useApp } from "../app/state";
 import { t } from "../i18n";
-import { clockText, slotIndex, timeSlots } from "./timeSlots";
+import {
+  clockText,
+  dateLimits,
+  dateText,
+  slotIndex,
+  timeSlots,
+  today,
+} from "./timeSlots";
 import { usePlayback } from "./usePlayback";
 
 const SLOTS = timeSlots();
@@ -48,12 +55,26 @@ export function TimeControl() {
             {clockText(state.time, lang)}
           </output>
         </label>
+        {/* the native field shows the browser's date format: our text underneath, the invisible
+            native field on top still takes clicks, keys and the phone's picker */}
         <label className="date">
           <span className="visually-hidden">{t(lang, "dateLabel")}</span>
+          <span className="date-text num" aria-hidden="true">
+            {dateText(state.date, lang)}
+          </span>
           <input
             type="date"
+            lang={lang}
             value={state.date}
+            {...dateLimits(today())}
             required
+            onClick={(e) => {
+              try {
+                e.currentTarget.showPicker?.();
+              } catch {
+                // e.g. in a cross-origin frame: the native field opens it itself
+              }
+            }}
             onChange={(e) => {
               if (e.target.value)
                 dispatch({ type: "setDate", date: e.target.value });
@@ -66,9 +87,13 @@ export function TimeControl() {
           type="button"
           className="play-button"
           aria-pressed={play.playing}
-          // one name with aria-pressed: "Tag abspielen, pressed" while it runs
-          aria-label={t(lang, "playDay")}
-          title={t(lang, play.playing ? "pauseDay" : "playDay")}
+          // one name with aria-pressed: "Tag abspielen, pressed" while it runs (the rain radar
+          // plays instead when its layer is on today)
+          aria-label={t(lang, play.rain ? "playRain" : "playDay")}
+          title={t(
+            lang,
+            play.playing ? "pauseDay" : play.rain ? "playRain" : "playDay",
+          )}
           onClick={play.toggle}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
