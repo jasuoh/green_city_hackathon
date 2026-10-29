@@ -36,6 +36,7 @@ export const de = {
   dangerNeedsBike:
     "Erscheint mit einer Radroute: die Sensor-Räder haben nur Radwege gemessen.",
   mapLabel: "Karte",
+  map3dView: "3D-Ansicht",
   mapZoomIn: "Vergrößern",
   mapZoomOut: "Verkleinern",
   mapResetBearing: "Ziehen zum Drehen, klicken für Norden",

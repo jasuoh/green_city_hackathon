@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { localizeMapControls, mapControlLocale } from "./controls";
+import { t } from "../i18n";
+import {
+  is3d,
+  localizeMapControls,
+  mapControlLocale,
+  toggledView,
+  viewToggleText,
+} from "./controls";
 
 // MapLibre ignores unknown locale keys silently, so a typo would leave its English text
 const bundle = readFileSync(
@@ -33,4 +40,25 @@ test("switching language updates existing controls without replacing them", () =
   expect(attributes.get("title")).toBe("Zoom in");
   expect(attributes.get("aria-label")).toBe("Zoom in");
   expect(attributes.get("data-existing")).toBe("kept");
+});
+
+test("tilted more than 10° counts as 3D, so the button never shows the wrong label", () => {
+  expect(is3d(0)).toBe(false);
+  expect(is3d(10)).toBe(false);
+  expect(is3d(11)).toBe(true);
+  expect(is3d(55)).toBe(true);
+});
+
+test("to 3D: tilt to 55°, and come close enough for buildings and trees; to 2D: flat", () => {
+  expect(toggledView(0, 14)).toEqual({ pitch: 55, zoom: 16 });
+  expect(toggledView(0, 15.5)).toEqual({ pitch: 55 });
+  expect(toggledView(55, 17)).toEqual({ pitch: 0 }); // the bearing stays
+  expect(toggledView(30, 12)).toEqual({ pitch: 0 });
+});
+
+test("the button names what it switches to, in the app's language", () => {
+  expect(viewToggleText(false)).toBe("3D");
+  expect(viewToggleText(true)).toBe("2D");
+  expect(t("de", "map3dView")).toBe("3D-Ansicht");
+  expect(t("en", "map3dView")).toBe("3D view");
 });

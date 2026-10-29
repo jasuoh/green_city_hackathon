@@ -7,7 +7,11 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Language } from "../api/types";
-import { localizeMapControls, mapControlLocale } from "./controls";
+import {
+  localizeMapControls,
+  mapControlLocale,
+  ViewToggleControl,
+} from "./controls";
 import { baseStyle, brightnessMax, START_VIEW } from "./style";
 import { MapContext } from "./useMap";
 import "./controls.css";
@@ -27,6 +31,8 @@ export function MapView({ theme, language, children }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const initialTheme = useRef(theme);
   const initialLocale = useRef(mapControlLocale(language));
+  const initialLanguage = useRef(language);
+  const viewToggle = useRef<ViewToggleControl | null>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
   useEffect(() => {
@@ -39,6 +45,8 @@ export function MapView({ theme, language, children }: Props) {
       locale: initialLocale.current,
     });
     m.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
+    viewToggle.current = new ViewToggleControl(initialLanguage.current);
+    m.addControl(viewToggle.current, "top-right");
     // Layers and moveend handlers only after load (the prototype crashed before #15)
     m.on("load", () => setMap(m));
     return () => {
@@ -54,6 +62,7 @@ export function MapView({ theme, language, children }: Props) {
   // MapLibre labels its controls at once (constructor, addControl), so the language is enough
   useEffect(() => {
     if (container.current) localizeMapControls(container.current, language);
+    viewToggle.current?.setLanguage(language);
   }, [language]);
 
   useEffect(() => {
