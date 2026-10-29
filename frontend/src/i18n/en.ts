@@ -123,4 +123,6 @@ export const en: Messages = {
   navShareShade: "{share} of the route in shade",
   navShareSun: "{share} of the route in sun",
   navShadowsFor: "Shadows for {time}",
+  navNight: "At night: no sun to avoid",
+  navNightAt: "Night · {time}",
 };

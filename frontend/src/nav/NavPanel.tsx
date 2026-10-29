@@ -1,9 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Language, RouteResponse } from "../api/types";
-import { formatShare } from "../format";
 import { t } from "../i18n";
-import { clockText } from "../planner/timeSlots";
-import { distanceText, turnText } from "./navMath";
+import { distanceText, pillKind, sunSummary, turnText } from "./navMath";
 import type { Navigation } from "./useNavigation";
 import "./nav.css";
 
@@ -38,19 +36,9 @@ export function NavPanel({ nav, route, language: lang }: Props) {
   const v = nav.view;
   if (!v) return null;
 
-  const winter = route.season === "winter";
-  const share = t(lang, winter ? "navShareSun" : "navShareShade").replace(
-    "{share}",
-    formatShare(
-      winter ? 1 - route.cool_safe.shade : route.cool_safe.shade,
-      lang,
-    ),
-  );
-  const shadowsFor = t(lang, "navShadowsFor").replace(
-    "{time}",
-    clockText(route.time.slice(11, 16), lang),
-  );
+  const sun = sunSummary(route, lang);
   const turn = turnText(v.turn, lang);
+  const pill = pillKind(v.offRoute, sun.night, v.kind);
 
   return (
     <section
@@ -71,26 +59,28 @@ export function NavPanel({ nav, route, language: lang }: Props) {
           <p className="nav-big num">
             {distanceText(v.left, lang)} · {v.minutesLeft} min
           </p>
-          {v.offRoute !== null ? (
+          {pill === "off" ? (
             <p className="nav-pill">
               <span className="nav-swatch off" aria-hidden="true" />
               {t(lang, "navOffRoute").replace(
                 "{dist}",
-                distanceText(v.offRoute, lang),
+                distanceText(v.offRoute!, lang),
               )}
             </p>
+          ) : pill === "night" ? (
+            <p className="nav-pill">{t(lang, "navNight")}</p>
           ) : (
             <p className="nav-pill">
-              <span className={`nav-swatch ${v.kind}`} aria-hidden="true" />
+              <span className={`nav-swatch ${pill}`} aria-hidden="true" />
               {t(lang, route.mode === "walk" ? "navWalking" : "navRiding")}{" "}
-              {t(lang, WHERE[v.kind])}
+              {t(lang, WHERE[pill])}
             </p>
           )}
           {turn && <p className="nav-turn">{turn}</p>}
         </>
       )}
       <p className="hint">
-        {share} · {shadowsFor}
+        {sun.line}
         {v.simulated && ` · ${t(lang, "navSimulation")}`}
       </p>
       <div className="nav-actions">

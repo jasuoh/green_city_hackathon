@@ -1,10 +1,17 @@
 // Walking along a route: where on it a position is, what lies ahead, and a simulated walk
 // (as the prototype's navigation, prototype/index.html). Positions come from a PositionSource, so
 // the panel, the camera and this maths do not care whether they are simulated or from GPS (#65).
-import type { Language, LonLat, Maneuver, RouteVariant } from "../api/types";
-import { formatDistance } from "../format";
+import type {
+  Language,
+  LonLat,
+  Maneuver,
+  RouteResponse,
+  RouteVariant,
+} from "../api/types";
+import { formatDistance, formatShare } from "../format";
 import { t as text } from "../i18n";
 import { kindOf, type ShadeKind } from "../planner/shadeSegments";
+import { clockText } from "../planner/timeSlots";
 
 // Metres per degree near Heilbronn (49.14° N); plenty for a city
 export const M_PER_DEG_LAT = 111_195;
@@ -156,6 +163,44 @@ export function turnText(turn: Turn | null, lang: Language): string {
   return text(lang, "navTurn")
     .replace("{dist}", distanceText(turn.inM, lang))
     .replace("{instruction}", turn.instruction);
+}
+
+/**
+ * The line under the navigation: by day the route's shade share (sun share in winter) and the
+ * shadows' time; at night (sun below the horizon) only that it is night, as the route card does.
+ */
+export function sunSummary(
+  route: RouteResponse,
+  lang: Language,
+): { night: boolean; line: string } {
+  const time = clockText(route.time.slice(11, 16), lang);
+  if (route.sun.elevation < 0)
+    return {
+      night: true,
+      line: text(lang, "navNightAt").replace("{time}", time),
+    };
+  const winter = route.season === "winter";
+  const share = text(lang, winter ? "navShareSun" : "navShareShade").replace(
+    "{share}",
+    formatShare(
+      winter ? 1 - route.cool_safe.shade : route.cool_safe.shade,
+      lang,
+    ),
+  );
+  return {
+    night: false,
+    line: `${share} · ${text(lang, "navShadowsFor").replace("{time}", time)}`,
+  };
+}
+
+/** What the pill says: off the route wins, then night (no shade to follow), else shade here. */
+export function pillKind(
+  offRoute: number | null,
+  night: boolean,
+  kind: ShadeKind,
+): "off" | "night" | ShadeKind {
+  if (offRoute !== null) return "off";
+  return night ? "night" : kind;
 }
 
 /** Gives positions along a track until the returned function is called. */

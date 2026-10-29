@@ -121,4 +121,6 @@ export const de = {
   navShareShade: "{share} der Route im Schatten",
   navShareSun: "{share} der Route in der Sonne",
   navShadowsFor: "Schatten für {time}",
+  navNight: "Nachts: kein Sonnenschutz nötig",
+  navNightAt: "Nachts · {time}",
 };
