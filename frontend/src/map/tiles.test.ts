@@ -130,3 +130,12 @@ test("a queued task whose load was aborted never starts and frees no slot it nev
   await expect(result).resolves.toBe(3);
   expect(started).toEqual([1, 3]);
 });
+
+test("a task that throws before it returns a promise still frees its slot", async () => {
+  const run = createLimiter(1);
+  const broken = run<number>(() => {
+    throw new Error("broken");
+  });
+  await expect(broken).rejects.toThrow("broken");
+  await expect(run(async () => 2)).resolves.toBe(2);
+});

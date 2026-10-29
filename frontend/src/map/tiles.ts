@@ -94,7 +94,9 @@ export function createLimiter(max: number) {
       const start = () => {
         signal?.removeEventListener("abort", onAbort);
         running++;
-        task()
+        // through a promise, so a task that throws at once frees its slot too
+        Promise.resolve()
+          .then(task)
           .then(resolve, reject)
           .finally(() => {
             running--;
@@ -102,7 +104,8 @@ export function createLimiter(max: number) {
           });
       };
       const onAbort = () => {
-        waiting.splice(waiting.indexOf(start), 1);
+        const i = waiting.indexOf(start);
+        if (i >= 0) waiting.splice(i, 1);
         aborted();
       };
       if (running < max) return start();
