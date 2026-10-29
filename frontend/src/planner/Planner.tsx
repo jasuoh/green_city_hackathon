@@ -41,6 +41,10 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
   return (
     <section className="planner" aria-label={t(lang, "panelLabel")}>
       <DataNotice />
+      {/* the empty start screen says what the app does; gone once a point is chosen */}
+      {!state.start && !state.end && (
+        <p className="intro">{t(lang, "introLine")}</p>
+      )}
       <PlaceSearch which="start" places={places} />
       <PlaceSearch which="end" places={places} />
       <p className="hint">{t(lang, "mapHint")}</p>

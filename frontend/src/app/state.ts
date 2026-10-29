@@ -55,6 +55,14 @@ export type Action =
 const browserLanguage = (): Language =>
   globalThis.navigator?.language?.toLowerCase().startsWith("en") ? "en" : "de";
 
+/**
+ * Danger spots on the map: only with a bike route, because the sensor bikes measured bike
+ * streets only; the start screen stays calm. The legend switch still turns them off.
+ */
+export function dangerShown(state: AppState): boolean {
+  return state.layers.danger && state.route?.mode === "bike";
+}
+
 export function initialState(today: string): AppState {
   // the rain demo starts now, inside the radar's two hours
   const time = isRainDemo() ? nextSlot() : "15:00";

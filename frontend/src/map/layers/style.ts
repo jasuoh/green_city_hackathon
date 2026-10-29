@@ -145,7 +145,7 @@ export const greenPaint = (c: DataColors) => ({
 /** Tree crowns at their real size around `lat` (circles grow with the zoom). */
 export const treesPaint = (c: DataColors, lat: number) => ({
   "circle-color": c.tree,
-  "circle-opacity": 0.7,
+  "circle-opacity": 0.4, // flat crowns (zoom 15) stay behind the routes; 3D trees from zoom 16
   "circle-radius": crownRadius(lat),
 });
 
