@@ -8,6 +8,7 @@ import {
   Box3,
   type BufferGeometry,
   Camera,
+  Color,
   DirectionalLight,
   InstancedMesh,
   Matrix4,
@@ -25,7 +26,8 @@ const MODEL_URL = `${import.meta.env.BASE_URL}models/tree.fbx`;
 
 export type TreeLayer = CustomLayerInterface & {
   setTrees(trees: TreePlacement[]): void;
-  setColors(crown: string, trunk: string): void;
+  /** Crown colours (each tree takes `crowns[hue]`, or the only one), trunk, crown opacity. */
+  setColors(crowns: string[], trunk: string, opacity: number): void;
   setVisible(visible: boolean): void;
 };
 
@@ -130,7 +132,18 @@ export function createTreeLayer(
   let model: { trunk: BufferGeometry; crown: BufferGeometry } | undefined;
   let meshes: InstancedMesh[] = [];
   let trees: TreePlacement[] = [];
+  let crownColors = [new Color(0x3f8f4a)];
   let visible = true;
+
+  // the crown material stays white: the instance colour is the crown's colour
+  const paintCrowns = () => {
+    const crowns = meshes[1];
+    if (!crowns) return;
+    trees.forEach((t, i) =>
+      crowns.setColorAt(i, crownColors[t.hue % crownColors.length]),
+    );
+    if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
+  };
 
   const rebuild = () => {
     for (const m of meshes) {
@@ -158,6 +171,7 @@ export function createTreeLayer(
       scene.add(mesh);
       meshes.push(mesh);
     }
+    paintCrowns();
     map?.triggerRepaint();
   };
 
@@ -207,8 +221,11 @@ export function createTreeLayer(
       rebuild();
     },
 
-    setColors(crown, trunk) {
-      materials.crown.color.set(crown);
+    setColors(crowns, trunk, opacity) {
+      crownColors = crowns.map((c) => new Color(c));
+      paintCrowns();
+      materials.crown.opacity = opacity;
+      materials.crown.transparent = opacity < 1;
       materials.trunk.color.set(trunk);
       map?.triggerRepaint();
     },

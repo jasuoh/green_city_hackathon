@@ -59,6 +59,10 @@ signal (the route card states shade in %).
 | `--water` | `#8cc4d8` | `#2f6476` | rivers, canals, lakes, opacity 0.8 (kind `water` of `/api/green`) | `green` |
 | `--tree` | `#3f8f4a` | `#6db177` | tree crowns at real size, opacity 0.7 (below zoom 16); crown of the 3D tree model (from zoom 16) | `trees`, `tree-models` |
 | `--tree-trunk` | `#8a7d6c` | `#8c8072` | trunk of the 3D tree model (from zoom 16) | `tree-models` |
+| `--tree-autumn-1`, `-2`, `-3` | `#e0a03a`, `#c96a2b`, `#9a6b34` | `#e8b45a`, `#d98545`, `#b48a55` | autumn crowns (Sep–Nov): amber, rust, brown, no red (kept apart from `--danger`), one of the three per tree (stable `hue` from its position), opacity as `--tree` | `trees`, `tree-models` |
+| `--tree-winter` | `#a89c8c` | `#9a8f80` | bare winter crowns (Dec–Feb or "Winter: Sonne suchen"), opacity 0.25 flat, 0.6 in 3D | `trees`, `tree-models` |
+| `--green-autumn` | `#c9b77a` | `#8a7d4a` | parks, meadows, woods in autumn, opacity 0.45 | `green` |
+| `--green-winter` | `#c7cfc0` | `#5d6a58` | parks, meadows, woods in winter, opacity 0.3 | `green` |
 | `--building-low` → `--building-high` | `#e4e2dc` → `#b9b6ae` | `#3a3936` → `#5c5a55` | 3D buildings by height, 0 → 30 m | `buildings` |
 
 Shade strip and badges use three states with the same thresholds as the map: **sun** (shade
@@ -71,6 +75,7 @@ Each route line has a `--surface` casing 3 px wider below it, so it stands out o
 The fastest route runs 6.5 px beside the cool one, so both show where they share a street. Place labels
 that would overlap an earlier one in the catalogue are hidden.
 Green and water load once for the whole city (`/api/green`), so they show at every zoom.
+Trees and green areas follow the season of the chosen date (`map/season.ts`; spring looks like summer); the winter toggle shows the winter look. Visual only: the shade computation keeps the summer crowns.
 
 Base map (OSM raster): `raster-saturation: -1`, `raster-brightness-min: 0.15`,
 `raster-contrast: -0.15`; dark adds `raster-brightness-max: 0.35`. Attribution as in the

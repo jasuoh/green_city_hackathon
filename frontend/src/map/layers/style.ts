@@ -1,4 +1,5 @@
 // Order and paint of the data layers (design-system/cool-safe-routes/MASTER.md, "Data colours").
+import type { MapSeason } from "../season";
 import { crownRadius } from "./crown";
 
 /** Bottom to top; the base map ("osm") is below all of them. */
@@ -35,6 +36,10 @@ export type DataColors = {
   water: string;
   tree: string;
   treeTrunk: string;
+  treeAutumn: [string, string, string];
+  treeWinter: string;
+  greenAutumn: string;
+  greenWinter: string;
   shadow: string;
   danger: string;
   buildingLow: string;
@@ -69,6 +74,12 @@ export function readDataColors(theme: "light" | "dark"): DataColors {
     "water",
     "tree",
     "tree-trunk",
+    "tree-autumn-1",
+    "tree-autumn-2",
+    "tree-autumn-3",
+    "tree-winter",
+    "green-autumn",
+    "green-winter",
     "shadow",
     "danger",
     "building-low",
@@ -79,6 +90,10 @@ export function readDataColors(theme: "light" | "dark"): DataColors {
     water: v.water,
     tree: v.tree,
     treeTrunk: v["tree-trunk"],
+    treeAutumn: [v["tree-autumn-1"], v["tree-autumn-2"], v["tree-autumn-3"]],
+    treeWinter: v["tree-winter"],
+    greenAutumn: v["green-autumn"],
+    greenWinter: v["green-winter"],
     shadow: v.shadow,
     danger: v.danger,
     buildingLow: v["building-low"],
@@ -141,18 +156,61 @@ export const routeSunnyPaint = (c: RouteColors) => ({
   "line-dasharray": [1, 2],
 });
 
+/**
+ * Crown colours (one per tree by its `hue` 0..2 when there are three) and green areas of `season`:
+ * autumn warm at the summer opacity, winter bare and muted (the 3D crowns at `modelOpacity`).
+ * Spring looks like summer.
+ */
+export function seasonLook(c: DataColors, season: MapSeason) {
+  if (season === "autumn")
+    return {
+      crowns: c.treeAutumn,
+      crownOpacity: 0.4,
+      modelOpacity: 1,
+      greenArea: c.greenAutumn,
+      greenOpacity: 0.45,
+    };
+  if (season === "winter")
+    return {
+      crowns: [c.treeWinter],
+      crownOpacity: 0.25,
+      modelOpacity: 0.6,
+      greenArea: c.greenWinter,
+      greenOpacity: 0.3,
+    };
+  return {
+    crowns: [c.tree],
+    crownOpacity: 0.4, // flat crowns (zoom 15) stay behind the routes (#110)
+    modelOpacity: 1,
+    greenArea: c.greenArea,
+    greenOpacity: 0.45,
+  };
+}
+
 /** Green areas by kind; water (rivers, canals, lakes) in its own colour and more opaque. */
-export const greenPaint = (c: DataColors) => ({
-  "fill-color": ["match", ["get", "kind"], "water", c.water, c.greenArea],
-  "fill-opacity": ["match", ["get", "kind"], "water", 0.8, 0.45],
-});
+export const greenPaint = (c: DataColors, season: MapSeason = "summer") => {
+  const look = seasonLook(c, season);
+  return {
+    "fill-color": ["match", ["get", "kind"], "water", c.water, look.greenArea],
+    "fill-opacity": ["match", ["get", "kind"], "water", 0.8, look.greenOpacity],
+  };
+};
 
 /** Tree crowns at their real size around `lat` (circles grow with the zoom). */
-export const treesPaint = (c: DataColors, lat: number) => ({
-  "circle-color": c.tree,
-  "circle-opacity": 0.4, // flat crowns (zoom 15) stay behind the routes; 3D trees from zoom 16
-  "circle-radius": crownRadius(lat),
-});
+export const treesPaint = (
+  c: DataColors,
+  lat: number,
+  season: MapSeason = "summer",
+) => {
+  const { crowns, crownOpacity } = seasonLook(c, season);
+  const [a, b, rest] = crowns;
+  return {
+    "circle-color":
+      crowns.length === 1 ? a : ["match", ["get", "hue"], 0, a, 1, b, rest],
+    "circle-opacity": crownOpacity,
+    "circle-radius": crownRadius(lat),
+  };
+};
 
 /**
  * Fine dust (PM2.5) by rank among the measured streets: clean, middle, most dust. Fixed in both

@@ -19,7 +19,10 @@ export function trunkDiameter(height: number, crownD: number): number {
   return Math.min(1, Math.max(0.2, Math.min(0.04 * height, crownD / 4)));
 }
 
-/** One tree in metres east and north of the layer's origin, turned by `turn` radians. */
+/**
+ * One tree in metres east and north of the layer's origin, turned by `turn` radians; `hue` (0..2)
+ * picks its autumn colour (style.ts seasonLook).
+ */
 export type TreePlacement = {
   east: number;
   north: number;
@@ -27,6 +30,7 @@ export type TreePlacement = {
   height: number;
   trunkD: number;
   turn: number;
+  hue: number;
 };
 
 const size = (v: unknown, fallback: number) =>
@@ -35,7 +39,15 @@ const size = (v: unknown, fallback: number) =>
 const points = (fc: FeatureCollection) =>
   fc.features.filter((f) => f.geometry?.type === "Point") as Feature<Point>[];
 
-/** The tree points of `fc` with the fallback sizes filled in (for the flat circles); nothing else. */
+/** A number in [0, 1) from the position, so a tree looks the same on every load. */
+const hash = (lon: number, lat: number, seed: number) => {
+  const h = Math.sin(lon * 12.9898 + lat * 78.233 + seed) * 43758.5453;
+  return h - Math.floor(h);
+};
+const turnOf = (lon: number, lat: number) => hash(lon, lat, 0) * 2 * Math.PI;
+const hueOf = (lon: number, lat: number) => Math.floor(hash(lon, lat, 1) * 3);
+
+/** The tree points of `fc` with the fallback sizes and `hue` filled in (for the flat circles). */
 export function withSizes(fc: FeatureCollection): FeatureCollection {
   return {
     type: "FeatureCollection",
@@ -45,16 +57,11 @@ export function withSizes(fc: FeatureCollection): FeatureCollection {
         ...f.properties,
         crown_d: size(f.properties?.crown_d, DEFAULT_CROWN_D),
         height: size(f.properties?.height, DEFAULT_HEIGHT),
+        hue: hueOf(...(f.geometry.coordinates as [number, number])),
       },
     })),
   };
 }
-
-/** A turn in [0, 2π) from the position, so a tree looks the same on every load. */
-const turnOf = (lon: number, lat: number) => {
-  const h = Math.sin(lon * 12.9898 + lat * 78.233) * 43758.5453;
-  return (h - Math.floor(h)) * 2 * Math.PI;
-};
 
 /** The trees of `fc` placed around `origin` [lon, lat] (the city is small: a flat local grid). */
 export function treePlacements(
@@ -74,6 +81,7 @@ export function treePlacements(
       height,
       trunkD: trunkDiameter(height, crownD),
       turn: turnOf(lon, lat),
+      hue: hueOf(lon, lat),
     };
   });
 }
