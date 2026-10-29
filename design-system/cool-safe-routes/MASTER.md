@@ -130,7 +130,8 @@ are the only larger motion.
 
 - [ ] Text contrast ≥ 4.5:1 in light and dark (tokens only, so this holds by construction)
 - [ ] Visible focus (`:focus-visible` ring in `--accent`), full keyboard use
-- [ ] Touch targets ≥ 44 × 44 px, 8 px apart
+- [ ] Touch targets ≥ 44 × 44 px, 8 px apart (exception: MapLibre's zoom in, zoom out and compass
+  stay one joined group, 44 px each, as on every web map)
 - [ ] Every input and switch has a visible label; icon-only buttons have `aria-label`
 - [ ] Colour is never the only signal; the legend names every colour
 - [ ] `prefers-reduced-motion` respected; live regions (`aria-live="polite"`) for directions and route results

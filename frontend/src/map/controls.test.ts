@@ -1,12 +1,18 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import { localizeMapControls, mapControlLocale } from "./controls";
 
-test("the initial map locale uses the same actions as a language switch", () => {
-  expect(mapControlLocale("de")).toMatchObject({
-    "NavigationControl.ZoomIn": "Vergrößern",
-    "AttributionControl.ToggleAttribution": "Quellenangaben ein-/ausblenden",
-    "Map.Title": "Karte",
-  });
+// MapLibre ignores unknown locale keys silently, so a typo would leave its English text
+const bundle = readFileSync(
+  fileURLToPath(import.meta.resolve("maplibre-gl")),
+  "utf8",
+);
+
+test("every key of the map locale is one MapLibre uses", () => {
+  for (const lang of ["de", "en"] as const)
+    for (const key of Object.keys(mapControlLocale(lang)))
+      expect(bundle, key).toContain(`"${key}":`);
 });
 
 test("switching language updates existing controls without replacing them", () => {

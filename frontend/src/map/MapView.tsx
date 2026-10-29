@@ -51,9 +51,10 @@ export function MapView({ theme, language, children }: Props) {
     map?.setPaintProperty("osm", "raster-brightness-max", brightnessMax(theme));
   }, [map, theme]);
 
+  // MapLibre labels its controls at once (constructor, addControl), so the language is enough
   useEffect(() => {
     if (container.current) localizeMapControls(container.current, language);
-  }, [map, language]);
+  }, [language]);
 
   useEffect(() => {
     if (!map) return;
