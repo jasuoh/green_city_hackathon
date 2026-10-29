@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
-from . import directions, geocode, places, routing, shade, weather
+from . import directions, geocode, places, radar, routing, shade, weather
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
 REPO = Path(__file__).resolve().parents[2]
@@ -173,6 +173,21 @@ def weather_day(
     except weather.NoWeather as ex:
         raise ApiError(404, str(ex)) from None
     except weather.WeatherError as ex:
+        raise ApiError(502, str(ex)) from None
+
+
+@app.get("/api/radar")
+def rain_radar(demo: bool = False) -> dict:
+    """Rain radar for Heilbronn: 1 km grid in mm/h every 5 minutes, about an hour back and two
+    hours ahead, with the grid's corners (lon, lat: top left, top right, bottom right, bottom left).
+    `demo=1` returns a made-up rain front for showing the feature on a dry day. Datenbasis:
+    Deutscher Wetterdienst (via Bright Sky). 502 if Bright Sky is down or slow.
+    """
+    if demo:
+        return radar.demo_frames()
+    try:
+        return radar.frames()
+    except radar.RadarError as ex:
         raise ApiError(502, str(ex)) from None
 
 
