@@ -9,6 +9,7 @@ export const LAYER_ORDER = [
   "tree-models",
   "danger",
   "air",
+  "rain",
   "buildings",
   "route-fast-casing",
   "route-fast",

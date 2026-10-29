@@ -7,6 +7,7 @@ import type {
   Mode,
   NamedPlace,
   Place,
+  Radar,
   RouteResponse,
   Season,
   TileLayer,
@@ -120,6 +121,14 @@ export function fetchWeather(
   signal?: AbortSignal,
 ): Promise<WeatherDay> {
   return request(`/api/weather?${new URLSearchParams({ date })}`, { signal });
+}
+
+/** The rain nowcast for the next two hours; `demo` asks for the made-up rain front. */
+export function fetchRadar(
+  demo: boolean,
+  signal?: AbortSignal,
+): Promise<Radar> {
+  return request(`/api/radar${demo ? "?demo=1" : ""}`, { signal });
 }
 
 /** One grid tile of a map layer as a FeatureCollection; `time` is needed for shadows only. */

@@ -81,3 +81,18 @@ export type WeatherDay = {
   attribution: string;
   hours: WeatherHour[];
 };
+
+/** One radar frame: rain in mm/h per grid cell, rows from north to south, columns west to east. */
+export type RadarFrame = { time: string; mm_h: number[][] };
+
+/** /api/radar: the rain nowcast for the next two hours in 5-minute frames (DWD via Bright Sky);
+ * `corners` in the order of a MapLibre image source (top left, top right, bottom right, bottom
+ * left). `demo` marks the made-up rain front. */
+export type Radar = {
+  frames: RadarFrame[];
+  corners: LonLat[];
+  rows: number;
+  cols: number;
+  attribution: string;
+  demo: boolean;
+};

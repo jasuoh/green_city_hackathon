@@ -5,13 +5,15 @@ import type {
   Language,
   Mode,
   Place,
+  Radar,
   RouteResponse,
   Season,
 } from "../api/types";
+import { isRainDemo } from "../rain/demo";
 import type { ThemeSetting } from "./theme";
 
 export type LayerId =
-  "buildings" | "shadows" | "danger" | "trees" | "green" | "air";
+  "buildings" | "shadows" | "danger" | "trees" | "green" | "air" | "rain";
 
 export type AppState = {
   start: Place | null;
@@ -29,6 +31,8 @@ export type AppState = {
   sunElevation: number | null;
   /** The play button runs the day on the slider (#84). */
   playing: boolean;
+  /** The rain nowcast (#82); null until it is loaded or when it is not available. */
+  radar: Radar | null;
 };
 
 export type Action =
@@ -41,7 +45,8 @@ export type Action =
   | { type: "setLanguage"; language: Language }
   | { type: "toggleLayer"; layer: LayerId }
   | { type: "setRoute"; route: RouteResponse | null }
-  | { type: "setPlaying"; playing: boolean };
+  | { type: "setPlaying"; playing: boolean }
+  | { type: "setRadar"; radar: Radar | null };
 
 /** English if the browser asks for it, else German (the default). */
 const browserLanguage = (): Language =>
@@ -65,10 +70,12 @@ export function initialState(today: string): AppState {
       trees: true,
       green: true,
       air: false, // off at the start, so it does not compete with the route
+      rain: isRainDemo(), // on for the demo rain, else off until asked for
     },
     route: null,
     sunElevation: null,
     playing: false,
+    radar: null,
   };
 }
 
@@ -95,6 +102,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, routeTime: action.time };
     case "setPlaying":
       return { ...state, playing: action.playing };
+    case "setRadar":
+      return { ...state, radar: action.radar };
     case "setDate":
       return { ...state, date: action.date, sunElevation: null };
     case "toggleWinter":

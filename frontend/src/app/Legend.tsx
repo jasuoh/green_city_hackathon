@@ -19,6 +19,7 @@ export const ROWS: Row[] = [
   // Water is drawn by the green layer, so it has no switch of its own
   { swatch: "water", label: "legendWater" },
   { swatch: "air", label: "airLayer", layer: "air" },
+  { swatch: "rain", label: "rainLayer", layer: "rain" },
 ];
 
 // The fine dust scale is the layer's own (not a design token), so it comes from its paint

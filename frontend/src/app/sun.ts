@@ -4,7 +4,7 @@ const rad = (d: number) => (d * Math.PI) / 180;
 const deg = (r: number) => (r * 180) / Math.PI;
 
 /** UTC milliseconds of a Europe/Berlin wall-clock time "YYYY-MM-DDTHH:MM" (CET or CEST). */
-function berlinToUtc(localTime: string): number {
+export function berlinToUtc(localTime: string): number {
   const asUtc = Date.parse(`${localTime}:00Z`);
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Berlin",

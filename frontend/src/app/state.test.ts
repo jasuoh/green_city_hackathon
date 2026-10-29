@@ -30,10 +30,12 @@ test("the defaults of the shell", () => {
       trees: true,
       green: true,
       air: false,
+      rain: false,
     },
     route: null,
     sunElevation: null,
     playing: false,
+    radar: null,
   });
 });
 

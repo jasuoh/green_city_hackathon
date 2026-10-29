@@ -5,7 +5,7 @@ import { beforeIdFor, type DataLayerId } from "./style";
 
 type Spec = {
   id: DataLayerId;
-  type: "fill" | "line" | "fill-extrusion" | "circle";
+  type: "fill" | "line" | "fill-extrusion" | "circle" | "raster";
   source: string;
   paint: Record<string, unknown>;
   layout?: Record<string, unknown>; // fixed for the life of the layer, e.g. line-cap

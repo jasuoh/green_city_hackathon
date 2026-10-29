@@ -8,6 +8,7 @@ import { Directions } from "./Directions";
 import { ModeSwitch } from "./ModeSwitch";
 import { PlaceSearch } from "./PlaceSearch";
 import { TimeControl } from "./TimeControl";
+import { RainLine } from "../rain/RainLine";
 import { RouteCard } from "./RouteCard";
 import { cardModel } from "./routeCardModel";
 import { useRoute } from "./useRoute";
@@ -64,6 +65,7 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
         <>
           <div className={state.playing ? "route-stale" : undefined}>
             <RouteCard />
+            <RainLine />
           </div>
           {routeActions}
           <Directions />
