@@ -1,204 +1,274 @@
 # Cool & Safe Routes Heilbronn
 
-Green City Hackathon Heilbronn, 27–29 Oct 2026 (theme: climate adaptation).
+**The coolest and safest way through Heilbronn.** A walking and cycling route planner that
+follows the shade of real 3D buildings and street trees, avoids the spots where sensor bikes
+measured cars passing too close, and looks for sun instead in winter.
 
-**The idea: shade for pedestrians and cyclists.** On hot days, walking or cycling through the
-city in full sun is exhausting and, for older people and children, a health risk. Normal route
-planners only know the shortest or fastest way. Our app finds the **shadiest** way from A to B
-for the time of day you travel, and the **sunniest** way in winter.
+Built at the **Green City Hackathon Heilbronn, 27–29 October 2026** (theme: climate adaptation).
 
-- **Pedestrians** get the route with the most shade; on wide streets the app picks the shady side.
-- **Cyclists** get a route that balances shade with safety: it avoids streets where sensor bikes
-  measured cars passing too close (ATRAI data), and can also avoid fine dust and bumpy surfaces.
-- **Where the shade comes from:** measured 3D buildings of the state survey (LGL LoD2) and the
-  city's tree register, turned into a shade value for every street and path, every hour from 08:00 to 20:00.
+![The app: fastest route (orange) and cool & safe route (blue) from Hauptbahnhof to Pfühlpark on foot, 15 July at 15:00](docs/img/app_route.jpg)
 
-## How the bike data is implemented
-
-1. **Bike network:** the OpenStreetMap bike network of Heilbronn (one-way streets respected,
-   35,000 edges). Shade is measured on the right-hand side of the street in the direction of
-   travel, where cyclists actually ride.
-2. **Sensor data:** the ATRAI platform (`api.atrai.bike`, no key needed) has measurements from
-   sensor bikes ridden in Heilbronn (Dec 2025 – Oct 2026). We fetch:
-   - overtaking distances of cars (cm),
-   - danger zones (risk index),
-   - fine dust PM2.5 (µg/m³),
-   - surface roughness,
-   - speed of the riders (km/h).
-3. **Map matching:** every measurement is snapped to the nearest bike edge (within 8–15 m) and
-   averaged per edge (`pipeline/shademap/atrai.py`).
-4. **Criteria 0–1:** each edge gets `crit_danger`, `crit_pm` and `crit_rough` (1 = bad):
-   - danger combines "closer than the legal 150 cm" with the rank of ATRAI's risk index;
-   - fine dust and roughness are ranked among the measured streets.
-
-   Streets without measurements get a neutral value and the flag `has_* = false`, so the app
-   can show where the data is thin.
-5. **Route cost:** travel time (from the measured speed, otherwise 15 km/h) ×
-   (1 + heat + 1.5·danger + 0.5·fine dust + 0.5·roughness), with heat = 1 − shade at that hour.
-   The weights are sliders in the app. In winter, heat flips to "look for sun".
-
-Coverage today: speed on 34 % of the bike edges, roughness on 30 %, PM2.5 on 13 %, danger on
-7 %, concentrated on the routes the sensor bikes rode. Details:
-[`pipeline/README.md`](pipeline/README.md#method-and-assumptions) and the field list in
-[`docs/decisions/0001-data-contract.md`](docs/decisions/0001-data-contract.md).
-
-| What | Where |
-|---|---|
-| Plan, work packages, proposed `IDEA.md` and API | [`docs/plan.md`](docs/plan.md) |
-| Shade pipeline: how to run it, method, assumptions | [`pipeline/README.md`](pipeline/README.md) |
-| Data sources, licences, attribution, samples | [`data/README.md`](data/README.md) |
-| Data contract (fields, units) | [`docs/decisions/0001-data-contract.md`](docs/decisions/0001-data-contract.md) |
-| Data quality report (OSM vs. LoD2, trees) | [`docs/data-report.md`](docs/data-report.md) |
-| Browser prototype (3D, shadows, ATRAI, Valhalla) | [`prototype/README.md`](prototype/README.md) |
-
-### Run the app
-
-**Just run it (Docker):** with [Docker Desktop](https://docs.docker.com/desktop/) (Windows needs
-WSL 2), nothing else to install:
-
-```bash
-docker compose up --build    # first start computes the data into ./data (~400 MB, ~10 min)
-```
-
-**Develop (native):** `python scripts/setup.py install` installs the missing tools (winget on
-Windows, Homebrew on macOS; prints the commands on Linux), creates `.env` and runs `make install`.
-Then, on Linux, macOS and Windows (in **Git Bash**):
-
-```bash
-make data               # shade + route data, ~400 MB download, ~10 min on the first run
-make dev
-```
-
-Then open the map at **<http://localhost:8000/prototype/>**: search start and destination,
-pick date and time, compare the fastest and the cool & safe route. Shade is computed live for
-any date ([ADR 0002](docs/decisions/0002-live-shade-and-api.md)). API docs:
-<http://localhost:8000/api/docs>. The React app at <http://localhost:3000> is still the empty
-Vite skeleton.
-
-On Windows, run `python scripts/setup.py` once after cloning so Claude Code sees the project skills.
-
-### Shade pipeline only
-
-Quick start (needs [uv](https://docs.astral.sh/uv/); the first run downloads about 400 MB):
-
-```bash
-cd pipeline
-uv sync
-uv run pytest                          # unit tests, no data needed
-uv run python -m shademap.run_all      # whole city, ~6 min (first run ~10 min)
-uv run python -m shademap.export_web   # GeoJSON for the frontend
-uv run python -m shademap.export_mvp   # graph for the prototype
-cd .. && python3 -m http.server 8765   # prototype: http://localhost:8765/prototype/
-```
-
-![Bike demo: fastest vs. cool & safe route, Hauptbahnhof → Pfühlpark at 15:00](docs/img/bike_route_demo.png)
-
-The rest of this README describes the hackathon template the repository is built on.
+*On foot from Hauptbahnhof to Pfühlpark on a summer afternoon: **3 more minutes for 22 more
+percentage points of shade** (51 % instead of 29 %). The strip under the table shows where the
+cool route is in shade, half shade or sun.*
 
 ---
 
-## Hackathon Template for Claude Code (+ optional Codex)
+## The problem
 
-A GitHub template for hackathon teams where several people, each with Claude Code (Codex CLI
-optional), work on one repository at the same time without their agents overwriting each other. Everything is plain files: clone the repo
-and both tools have the same rules, skills and agent roles. No setup script.
+Heat is the climate risk people in Heilbronn feel most directly. Walking or cycling across the
+city in full summer sun is exhausting, and for older people, children and anyone with a heart
+condition it is a health risk. Yet every route planner only knows "fastest" or "shortest". Nobody
+can tell you **which side of the street is in shade at 3 pm**, or **where cars overtake cyclists
+dangerously close**.
 
-## What's inside
+## Our answer
 
-| Piece | Where | What it gives you |
+You pick a start, a destination, walk or bike, and a time. The app compares two routes:
+
+| | Fastest route | Cool & safe route |
 |---|---|---|
-| Shared rules | [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` imports it) | working style, Git rules, multi-agent workflow, safety rules; one source for both tools |
-| Scope | [`IDEA.md`](IDEA.md) | problem, demo journey, deliberately later, assumptions, shared contracts |
-| Project skills | [`.agents/skills/`](.agents/skills/) (Claude: symlinks in `.claude/skills/`) | `project-init`, `ui-ux-pro-max` (design system), `taste-skill` (art direction, visual polish), `web-design-guidelines`, `playwright-cli`, `gh-fix-ci`, `gh-address-comments`, `to-tickets`; Codex only (Claude uses the plugins): `frontend-design`, `superpowers/` |
-| Agent roles | `.claude/agents/`, `.codex/agents/` | `scout` (find code), `reviewer` (find defects), `tester` (run checks, report failures) |
-| Claude plugins | `.claude/settings.json` | superpowers (TDD, planning, review, debugging), frontend-design; optional: Codex plugin for Claude (`/codex:review`) |
-| GitHub | `.github/` | CI (`ci`), PR template with evidence, task/bug issue forms |
+| Optimises for | time only | time **plus** heat (sun at that minute), and on a bike danger, fine dust and rough surfaces |
+| Shade on the demo route on foot (Hbf → Pfühlpark, 15 July, 15:00) | 29 % | **51 %**, +3 min |
+| Same trip by bike | 33 % shade, danger 0.51 | **44 % shade, danger 0.47**, +0.4 min |
 
-Third-party skills are committed as plain copies; sources and licenses are in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+The card says it in one sentence ("+3 min for 22 points more shade"), so the trade-off is clear
+before you leave.
 
-## Start a project
+![Close-up in 3D: the LoD2 buildings and the city's tree register along the route near the Marktplatz](docs/img/app_3d.jpg)
 
-**Every person, once:** install and log in with [`docs/setup.md`](docs/setup.md)
-(git, gh, Node, Python, Claude Code; Codex optional).
+## What you can do in the app
 
-**The lead, once:**
+- **Plan a route** by search (only places in Heilbronn), by tapping the map, or from a list of
+  important places (Hauptbahnhof, Marktplatz, Bildungscampus, Programmierschule 42, parks …).
+- **Walk or bike.** On foot the router uses both sides of the street and picks the shady one; by
+  bike it rides on the right-hand side and also weighs measured danger, fine dust and roughness.
+- **Any date and time.** Shade is computed **live** for the sun position you choose, not looked up
+  from one precomputed day. Drag the time slider and the shadows on the map follow at once; the
+  route follows when you let go. The **play button** runs the whole day in 3D.
+- **Winter mode** flips the goal: the route now looks for **sun**.
+- **Rain on the route.** The German Weather Service's rain radar (via Bright Sky) tells you whether
+  your route stays dry, warns "rain in 15 min from 1.2 km", suggests the best time to leave in the
+  next two hours, and when it rains the cool route looks for **cover** (tree crowns, passages)
+  instead of shade.
+- **Weather line** for the chosen hour ("Sunny, 20 % cloud"), from DWD forecasts and observations.
+- **Compare** both routes: length, time, shade %, danger, and a shade strip along the cool route.
+- **Turn-by-turn directions** in German or English, and a **simulated walk or ride** with a
+  navigation view.
+- **Share** a route as a link or **QR code**: the whole plan lives in the URL.
+- **3D map** with measured buildings, real-size tree crowns, live shadows, parks and water,
+  danger spots and a fine-dust layer; every colour is explained in the legend.
+- **German and English**, light and dark theme (automatic follows the sun at the chosen time),
+  works on a phone (the planner becomes a bottom sheet).
 
-```bash
-gh repo create my-hack --template jasuoh/hackathon-template --private --clone
-cd my-hack
-claude   # accept the trust dialog and the plugin prompt
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Open data
+    OSM[OpenStreetMap<br/>walk + bike network]
+    LOD[LGL LoD2<br/>3D buildings]
+    TREES[Baumkataster<br/>Stadt Heilbronn]
+    ATRAI[ATRAI sensor bikes<br/>overtaking distance, danger,<br/>PM2.5, roughness, speed]
+  end
+  subgraph "Pipeline (offline, ~10 min)"
+    P[shademap:<br/>networks, building heights,<br/>tree crowns, map matching]
+  end
+  subgraph "Backend (FastAPI)"
+    LIVE[live shade for any<br/>date and time]
+    ROUTE[routing:<br/>fastest + cool & safe]
+    API[/REST API/]
+  end
+  subgraph "Frontend (React + MapLibre)"
+    UI[map, planner,<br/>route card, 3D]
+  end
+  OSM --> P
+  LOD --> P
+  TREES --> P
+  ATRAI --> P
+  P -->|data/processed/live| LIVE
+  LIVE --> ROUTE --> API --> UI
+  DWD[DWD weather + radar<br/>via Bright Sky] --> API
+  VAL[Valhalla<br/>directions] --> API
+  NOM[Nominatim<br/>search] --> API
 ```
 
-Then invite the team, fill `IDEA.md` together and run `/project-init`.
+1. **Shade from real geometry.** The pipeline builds the walk and bike networks of Heilbronn from
+   OpenStreetMap (35,000 bike edges, one-way streets respected), takes building heights from the
+   state survey's 3D model (LoD2, roof faces included) and tree positions and crown sizes from the
+   city's tree register. Every street is sampled every 2 metres.
+2. **Live sun position.** For a route request the backend computes the sun's elevation and azimuth
+   for that exact minute (pvlib), casts the shadows of buildings and tree crowns in the area around
+   the route, and measures how much of each street segment lies in shade: about 1.3 s for a
+   4 × 4 km area, 1–3 s for a whole route request on a laptop. On foot it takes the shadier side of the street; by bike the right-hand side,
+   where cyclists ride.
+3. **Sensor-bike data.** Measurements of the ATRAI sensor bikes ridden in Heilbronn
+   (Dec 2025 – Oct 2026) are snapped to the nearest bike edge (within 8–15 m) and averaged per
+   street. **Danger** combines how far below the legal 1.5 m cars passed on average with ATRAI's
+   risk index; **fine dust** (PM2.5) and **roughness** are ranked among the measured streets. Each
+   becomes a criterion from 0 to 1; streets without measurements get the median and are marked.
+   The riders' measured **speed** sets the riding time of each street.
+4. **Route cost.** The fastest route minimises travel time. The cool & safe route minimises
+   `time × (1 + heat + 1.5·danger + 0.5·fine dust + 0.5·roughness)`, where heat = 1 − shade at
+   the chosen time (in winter: 1 − sun; when rain is on the way: 1 − cover). On foot only heat
+   counts.
 
-The lead creates the issue labels once (commands in
-[`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md#labels)).
+Method, assumptions and data quality: [`pipeline/README.md`](pipeline/README.md),
+[`docs/data-report.md`](docs/data-report.md), and the decisions in [`docs/decisions/`](docs/decisions/).
 
-## Hackathon workflow in brief
+## Run it locally
 
-**Start here:** [`docs/playbook.md`](docs/playbook.md) — roles, time plan (one day or several), team rhythm,
-rules of thumb and a demo checklist.
+> **Access:** the repository is private during the hackathon; ask the team for access if
+> `git clone` fails.
 
-1. Scope in `IDEA.md`, shared contracts and owners of shared files first.
-2. superpowers `writing-plans` → `to-tickets` → GitHub issues with blockers.
-3. Claim an issue (assignee + `claimed` label + comment), work in **your own worktree** with
-   its own `PORT`: one issue, one folder, one writing agent.
-4. Implement with TDD; `scout` and `tester` help.
-5. Final review by a fresh reviewer (Claude `reviewer` agent in a new session, or `/codex:review`
-   if you have Codex); UI changes also get `web-design-guidelines` + browser check.
-6. PR with evidence → CI green → the lead merges with `--match-head-commit <reviewed-sha>`.
-7. Handoff comment on the issue before you stop.
+You need about **1.5 GB of free disk** (the full city data) and **10 minutes** for the first data run.
 
-Details and commands: [`docs/workflow.md`](docs/workflow.md).
+### Option A: everything in Docker (only Docker and git needed)
 
-## Adding or updating skills
+With [Docker Desktop](https://docs.docker.com/desktop/) (Windows needs WSL 2):
 
-- **Own skill:** create `.agents/skills/<name>/SKILL.md` (frontmatter `name` = folder name,
-  `description` ≤ 1024 characters), then link it for Claude:
-  `ln -s ../../.agents/skills/<name> .claude/skills/<name>`.
-- **Third-party skill:** copy the upstream folder (with its license) into
-  `.agents/skills/<name>/`, read every file before committing, add a symlink and a row to
-  `THIRD_PARTY_NOTICES.md`.
-- **Update:** copy the new upstream version over the old one, re-apply the local changes
-  listed in `THIRD_PARTY_NOTICES.md`, and review the diff in its own PR.
+```bash
+git clone https://github.com/jasuoh/green_city_hackathon.git
+cd green_city_hackathon
+docker compose up --build
+```
 
-## Options
+The first start downloads the open data (~400 MB) and computes the city data into `./data`
+(~10 min); later starts reuse it. Then open **<http://localhost:8000>**.
 
-| Option | How | Cost / privacy |
+### Option B: native setup (for development)
+
+**1. Tools.** Install these once:
+
+| Tool | Version | Used by |
 |---|---|---|
-| Codex stop-time review gate | `/codex:setup --enable-review-gate` (per person) | every last Claude answer plus repo context goes to OpenAI; can block stopping for up to 15 min. Off by default; not recommended in a hackathon |
-| Figma | Claude: `/plugin install figma@claude-plugins-official`; Codex per session: `codex -c 'mcp_servers.figma.url="https://mcp.figma.com/mcp"'` | design data flows through Figma's MCP server; needs a Figma login |
-| Claude Agent Teams | `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in your `.claude/settings.local.json` | experimental, several times the tokens; one machine only |
+| [git](https://git-scm.com/) and `make` | any | everything (on Windows use **Git Bash**) |
+| [uv](https://docs.astral.sh/uv/) | current | backend (Python 3.13) and pipeline (Python 3.12); uv installs Python itself |
+| [Node.js](https://nodejs.org/) | 22 LTS | frontend |
+| [pnpm](https://pnpm.io/installation) | 10 | frontend (`npm install -g pnpm@10`) |
 
-## Privacy
+**2. Install, fetch the data, start:**
 
-- `/codex:review` and `/codex:adversarial-review` send the diff **and untracked, non-ignored
-  files** to OpenAI. Keep secrets in ignored files (`.env`, `*.pem`, `*.key` are ignored).
-- `/codex:transfer` sends the whole Claude session transcript to OpenAI; `/codex:rescue`
-  lets Codex write files. Use both deliberately.
-- Claude's `Read` deny rules for `.env`/keys are not a sandbox: shell commands can still read
-  them. Only put throwaway dev credentials in `.env`.
-- superpowers telemetry is disabled (`SUPERPOWERS_DISABLE_TELEMETRY=1`) in both tools.
+```bash
+git clone https://github.com/jasuoh/green_city_hackathon.git
+cd green_city_hackathon
+cp .env.example .env    # optional: ports and the data folder
+make install            # backend, frontend and pipeline dependencies
+make data               # downloads ~400 MB of open data, computes the city data (~10 min first run)
+make dev                # backend on :8000 and frontend on :3000
+```
 
-## Troubleshooting
+**3. Open the app:**
+
+| URL | What |
+|---|---|
+| <http://localhost:3000> | **the app** (React, hot reload; calls the backend through a proxy) |
+| <http://localhost:8000/api/docs> | interactive API documentation |
+| <http://localhost:8000/prototype/> | the first map prototype (plain HTML, kept as a fallback) |
+
+Try the demo route: start **Hauptbahnhof**, destination **Pfühlpark**, on foot, 15:00 on a summer
+day. Or open it directly:
+<http://localhost:3000/?from=9.20726,49.14246&fromName=Hauptbahnhof&to=9.24219,49.14128&toName=Pf%C3%BChlpark&mode=walk&date=2026-07-15&time=15:00>
+
+> **Without `make data`** the app still starts: the backend falls back to the small sample in
+> `data/sample/` (about 600 × 600 m around the Marktplatz), and `/api/health` says
+> `"data": "sample"`. Routes outside that area need the full data.
+
+### What `make data` does (the pipeline)
+
+`make data` runs the shade pipeline in [`pipeline/`](pipeline/) step by step. You can also run the
+steps yourself (`cd pipeline && uv run python -m <module>`):
+
+| Step | Module | What it does | Time |
+|---|---|---|---|
+| 1 | `shademap.run_all` | downloads what is missing (OSM extract, LoD2 tiles, tree register, city boundary, ATRAI data) into `$DATA_DIR` (default `data/raw/`), builds the walk and bike networks, building heights and tree crowns, matches the sensor data to the bike network, computes shade for the reference day | ~6 min (first run ~10 min) |
+| 2 | `shademap.export_web --no-shadows` | GeoJSON for the map in `data/web/` | ~3 min |
+| 3 | `shademap.export_mvp` | the routing graph for the prototype | ~10 s |
+| 4 | `shademap.export_live` | the time-independent inputs for live shade in `data/processed/live/` (building faces, trees, green areas, networks and their sample points); this is what the backend reads | short |
+
+Useful extras: `run_all --radius 3000` computes only 3 km around the Marktplatz (~1 min),
+`shademap.validate` runs plausibility checks, `shademap.bike --hour 15` prints a bike route
+comparison in the terminal. The full list is in [`pipeline/README.md`](pipeline/README.md#commands).
+
+### Tests and checks
+
+```bash
+make test     # backend, frontend and pipeline tests (no network needed)
+make lint     # ruff, oxlint, prettier
+make build    # production build of the frontend
+make image    # the Docker image as deployed
+```
+
+### Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `Plugin "…" is enabled in project settings but isn't installed here` | install it via `/plugin` (see [`docs/setup.md`](docs/setup.md)) |
-| Codex ignores `.codex/agents` or `.codex/config.toml` | the project is not trusted: run `codex` in the repo once and accept |
-| Claude does not see a project skill | `ls -l .claude/skills/` — the symlink is missing; create it (see "Adding or updating skills") |
-| Two people work on the same issue | the earlier `claimed:` comment wins; see [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md) |
+| Port 3000 or 8000 is taken | set `PORT` / `API_PORT` in `.env` |
+| The app shows an old version after `git pull` or a branch switch | stop `make dev`, run `rm -rf frontend/node_modules/.vite`, start again, reload with Cmd/Ctrl+Shift+R |
+| Routes fail outside the city centre, `/api/health` says `"sample"` | run `make data` |
+| A route says "more than 300 m from a path" | the point is too far from the walk or bike network; pick a street |
+| Directions say "not available right now" | the public Valhalla server is slow or down; the route itself still works |
 
-Known limits:
+## Data sources
 
-- Codex agent roles are read-only **by instruction only**; for a security-sensitive review
-  start Codex with `codex -s read-only`.
-- Codex reads `.codex/` only after each person trusted the project; `AGENTS.md` and
-  `.agents/skills/` work without trust.
-- Claude Code on the web and Codex Cloud do not load the repo plugins; rules and skills still work.
+All data is openly available; the app shows the attributions on the map.
+
+| Data | Source | Licence |
+|---|---|---|
+| Streets, paths, buildings, parks, water, places | [OpenStreetMap](https://www.openstreetmap.org/) via Geofabrik | ODbL 1.0, © OpenStreetMap contributors |
+| 3D buildings (LoD2) | [LGL Baden-Württemberg](https://www.lgl-bw.de/) | dl-de/by-2.0 |
+| Tree register (Baumkataster) | [Stadt Heilbronn Open Data](https://opendata.heilbronn.de/dataset/baumkataster) | dl-de/by-2.0 |
+| Sensor-bike data (overtaking distance, danger zones, PM2.5, roughness, speed) | [ATRAI](https://data.atrai.bike/) | to be confirmed with the organisers |
+| Weather and rain radar | Deutscher Wetterdienst via [Bright Sky](https://brightsky.dev/) | CC BY 4.0 |
+| Turn-by-turn directions | [Valhalla](https://valhalla1.openstreetmap.de) (FOSSGIS server) | public demo server, fair use |
+| Base map | [OpenStreetMap tiles](https://tile.openstreetmap.org) | tile usage policy, © OpenStreetMap contributors |
+| Address search | [Nominatim](https://nominatim.openstreetmap.org/) | ODbL, usage policy respected (no search-as-you-type, cached) |
+
+Details, file sizes and fetch dates: [`data/README.md`](data/README.md).
+
+## Repository layout
+
+| Folder | What |
+|---|---|
+| [`frontend/`](frontend/) | the app: Vite + React + TypeScript, MapLibre GL, German and English |
+| [`backend/`](backend/) | FastAPI: live shade, routing, tiles, search, weather, radar, directions |
+| [`pipeline/`](pipeline/) | `shademap`: the offline data pipeline (OSMnx, Shapely, pvlib) |
+| [`prototype/`](prototype/) | the first map page, kept as a fallback for the demo |
+| [`data/`](data/) | data folders (downloads and results are git-ignored; small samples are committed) |
+| [`design-system/`](design-system/) | colours, type and components of the app ([MASTER.md](design-system/cool-safe-routes/MASTER.md)) |
+| [`docs/`](docs/) | plan, decisions (ADRs), data report, workflow, incidents |
+
+API overview: `GET /api/route`, `/api/shadows/{x}/{y}`, `/api/buildings/{x}/{y}`,
+`/api/trees/{x}/{y}`, `/api/danger/{x}/{y}`, `/api/air/{x}/{y}`, `/api/green`, `/api/geocode`,
+`/api/places`, `/api/weather`, `/api/radar`, `POST /api/directions`, `/api/health`. The
+contract is in [ADR 0002](docs/decisions/0002-live-shade-and-api.md); the complete, current list
+is in the live docs at `/api/docs`.
+
+## Limits and next steps
+
+- **Measured data is thin in places.** Danger data covers about 7 % of the bike network and fine
+  dust 13 %, along the routes the sensor bikes rode; unmeasured streets count as neutral and the
+  app says so. More rides make the router better.
+- **Trees are modelled**, not measured: crown size from the tree register, height estimated.
+  Tree heights from the LGL surface model (nDOM) are the next step.
+- **Public services.** Directions (Valhalla) and search (Nominatim) use free public servers; a
+  production version would run its own.
+- **Heilbronn only** for now, but every step works for any German city with LoD2 data and a
+  tree register.
+
+## Team and how we worked
+
+Built in three days by [@jasuoh](https://github.com/jasuoh), [@ivo-corr](https://github.com/ivo-corr),
+[@tobicore8](https://github.com/tobicore8), [@zojascekic](https://github.com/zojascekic),
+[@vasilevadiana](https://github.com/vasilevadiana) and [@erraii](https://github.com/erraii).
+
+Six people worked in parallel, each with an AI coding agent (Claude Code), on one repository:
+every task is a GitHub issue, every change a small pull request with tests and evidence, reviewed
+by a fresh agent before merging. The rules are in [`AGENTS.md`](AGENTS.md), the workflow in
+[`docs/workflow.md`](docs/workflow.md), and the hackathon template we started from in
+[`docs/hackathon-template.md`](docs/hackathon-template.md).
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). Vendored skills keep their own licenses
-([`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)).
+Code: MIT, see [`LICENSE`](LICENSE). Data keeps the licences of its sources (table above).
+Vendored skills keep their own licences ([`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)).
