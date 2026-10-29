@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import type { Place, RouteResponse } from "../api/types";
-import { initialState, reducer } from "./state";
+import { dangerShown, initialState, reducer } from "./state";
 
 const TODAY = "2026-07-15";
 const bahnhof: Place = { label: "Hauptbahnhof", lon: 9.2073, lat: 49.1425 };
@@ -180,4 +180,18 @@ test("a new time or date during the radar's play ends it; the day's play goes on
   expect(reducer(dayPlay, { type: "previewTime", time: "11:00" }).playing).toBe(
     true,
   );
+});
+
+test("danger spots show only with a bike route: the sensor bikes measured only bike streets", () => {
+  const s = initialState("2026-07-15");
+  expect(dangerShown(s)).toBe(false); // the start screen stays calm
+  const bike = { ...s, route: { ...route, mode: "bike" } as RouteResponse };
+  expect(dangerShown(bike)).toBe(true);
+  expect(
+    dangerShown({ ...bike, route: { ...bike.route!, mode: "walk" } }),
+  ).toBe(false);
+  // the legend switch still turns them off
+  expect(
+    dangerShown({ ...bike, layers: { ...bike.layers, danger: false } }),
+  ).toBe(false);
 });

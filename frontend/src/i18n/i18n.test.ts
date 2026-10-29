@@ -17,3 +17,9 @@ test("t picks the language", () => {
   expect(t("de", "themeLight")).toBe("Hell");
   expect(t("en", "themeLight")).toBe("Light");
 });
+
+test("the start screen says in one line what the app does", () => {
+  expect(de.introLine).toMatch(/schnellste/i);
+  expect(en.introLine).toMatch(/fastest/i);
+  expect(de.dangerNeedsBike).toBeTruthy();
+});

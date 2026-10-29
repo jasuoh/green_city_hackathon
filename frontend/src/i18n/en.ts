@@ -31,6 +31,10 @@ export const en: Messages = {
   categoryEvent: "Events",
   mapPoint: "Point on the map",
   mapHint: "Or tap start and destination on the map",
+  introLine:
+    "Choose a start and a destination: we show the fastest route and a cooler, safer one next to it, with the shade at your chosen time.",
+  dangerNeedsBike:
+    "Shows with a bike route: the sensor bikes measured bike streets only.",
   mapLabel: "Map",
   mapZoomIn: "Zoom in",
   mapZoomOut: "Zoom out",

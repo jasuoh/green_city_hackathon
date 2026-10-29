@@ -29,6 +29,10 @@ export const de = {
   categoryEvent: "Veranstaltungen",
   mapPoint: "Punkt auf der Karte",
   mapHint: "Oder Start und Ziel auf der Karte antippen",
+  introLine:
+    "Wähle Start und Ziel: Wir zeigen die schnellste Route und daneben eine kühlere, sicherere, mit dem Schatten zur gewählten Uhrzeit.",
+  dangerNeedsBike:
+    "Erscheint mit einer Radroute: die Sensor-Räder haben nur Radwege gemessen.",
   mapLabel: "Karte",
   mapZoomIn: "Vergrößern",
   mapZoomOut: "Verkleinern",

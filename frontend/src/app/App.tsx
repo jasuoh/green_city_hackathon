@@ -14,7 +14,7 @@ import { START_VIEW } from "../map/style";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Legend } from "./Legend";
 import { fromQuery, toQuery } from "./share";
-import { AppContext, initialState, reducer } from "./state";
+import { AppContext, dangerShown, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
 import { simulation } from "../nav/navMath";
@@ -104,7 +104,7 @@ function App() {
           playing={state.playing && state.rainFrame === null}
         />
         <Trees visible={layers.trees} theme={theme} />
-        <Danger visible={layers.danger} theme={theme} />
+        <Danger visible={dangerShown(state)} theme={theme} />
         <Air visible={layers.air} language={language} />
         <Rain
           visible={layers.rain}

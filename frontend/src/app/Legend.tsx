@@ -1,7 +1,7 @@
 import type { Messages } from "../i18n";
 import { t } from "../i18n";
 import { AIR_COLORS } from "../map/layers/style";
-import { type LayerId, useApp } from "./state";
+import { dangerShown, type LayerId, useApp } from "./state";
 import "./legend.css";
 
 type Row = { swatch: string; label: keyof Messages; layer?: LayerId };
@@ -65,6 +65,11 @@ export function Legend() {
                   {text}
                 </span>
               )}
+              {layer === "danger" &&
+                state.layers.danger &&
+                !dangerShown(state) && (
+                  <p className="hint">{t(lang, "dangerNeedsBike")}</p>
+                )}
               {layer === "air" && state.layers.air && (
                 <p className="hint">{t(lang, "airLegend")}</p>
               )}
