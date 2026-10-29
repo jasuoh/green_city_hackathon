@@ -1,13 +1,12 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
-import { t } from "../i18n";
 import {
   is3d,
   localizeMapControls,
   mapControlLocale,
   toggledView,
-  viewToggleText,
+  viewToggle,
 } from "./controls";
 
 // MapLibre ignores unknown locale keys silently, so a typo would leave its English text
@@ -56,9 +55,14 @@ test("to 3D: tilt to 55°, and come close enough for buildings and trees; to 2D:
   expect(toggledView(30, 12)).toEqual({ pitch: 0 });
 });
 
-test("the button names what it switches to, in the app's language", () => {
-  expect(viewToggleText(false)).toBe("3D");
-  expect(viewToggleText(true)).toBe("2D");
-  expect(t("de", "map3dView")).toBe("3D-Ansicht");
-  expect(t("en", "map3dView")).toBe("3D view");
+test("the button names the view it switches to, and its name contains what it shows", () => {
+  expect(viewToggle(false, "de")).toEqual({ text: "3D", name: "3D-Ansicht" });
+  expect(viewToggle(true, "de")).toEqual({ text: "2D", name: "2D-Ansicht" });
+  expect(viewToggle(true, "en")).toEqual({ text: "2D", name: "2D view" });
+  // label in name (WCAG 2.5.3): "click 2D" works with voice control
+  for (const in3d of [false, true])
+    for (const lang of ["de", "en"] as const) {
+      const { text, name } = viewToggle(in3d, lang);
+      expect(name).toContain(text);
+    }
 });

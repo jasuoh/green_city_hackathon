@@ -8,7 +8,7 @@ const SLOTS = timeSlots();
 const LAST = SLOTS.length - 1;
 export const STEP_MS = 500; // a whole day in about 30 seconds
 
-const reducedMotion = () =>
+export const reducedMotion = () =>
   globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /**

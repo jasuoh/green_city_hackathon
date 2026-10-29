@@ -1,6 +1,7 @@
 import type { IControl, Map as MapLibreMap } from "maplibre-gl";
 import type { Language } from "../api/types";
 import { t } from "../i18n";
+import { reducedMotion } from "../planner/usePlayback";
 
 const CONTROLS = [
   [".maplibregl-ctrl-zoom-in", "NavigationControl.ZoomIn", "mapZoomIn"],
@@ -49,8 +50,15 @@ export function toggledView(
   return zoom < 15 ? { pitch: PITCH_3D, zoom: ZOOM_3D } : { pitch: PITCH_3D };
 }
 
-/** The button names the view it switches to. */
-export const viewToggleText = (in3d: boolean) => (in3d ? "2D" : "3D");
+/**
+ * The button shows and names the view it switches to ("2D" / "2D-Ansicht" while tilted), so its
+ * name always contains its text (WCAG 2.5.3: "click 2D" works with voice control).
+ */
+export function viewToggle(in3d: boolean, lang: Language) {
+  return in3d
+    ? { text: "2D", name: t(lang, "map2dView") }
+    : { text: "3D", name: t(lang, "map3dView") };
+}
 
 /**
  * One button below the zoom buttons that tilts the map into 3D (buildings, trees) and back, as
@@ -93,20 +101,17 @@ export class ViewToggleControl implements IControl {
     const map = this.map;
     if (!map) return;
     const view = toggledView(map.getPitch(), map.getZoom());
-    const still = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (still) map.jumpTo(view);
+    if (reducedMotion()) map.jumpTo(view);
     else map.easeTo({ ...view, duration: 800 });
   };
 
   private update = () => {
-    const in3d = is3d(this.map?.getPitch() ?? 0);
-    const label = t(this.language, "map3dView");
-    this.button.textContent = viewToggleText(in3d);
-    // one name with aria-pressed: "3D-Ansicht, pressed" while tilted
-    this.button.setAttribute("aria-label", label);
-    this.button.setAttribute("aria-pressed", String(in3d));
-    this.button.title = label;
+    const { text, name } = viewToggle(
+      is3d(this.map?.getPitch() ?? 0),
+      this.language,
+    );
+    this.button.textContent = text;
+    this.button.setAttribute("aria-label", name);
+    this.button.title = name;
   };
 }
