@@ -28,6 +28,11 @@
   --building-low: #e4e2dc; /* 0 m */
   --building-high: #b9b6ae; /* 30 m and higher */
 
+  /* QR code: dark on light in both themes, scanners expect it; dim behind a modal dialog */
+  --qr-dark: #000000;
+  --qr-light: #ffffff;
+  --backdrop: rgb(0 0 0 / 0.4);
+
   /* Type: one family, five sizes, tabular figures for numbers */
   --font: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-xs: 12px; /* legend, attribution */
