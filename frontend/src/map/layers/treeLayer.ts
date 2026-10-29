@@ -33,6 +33,7 @@ export type TreeLayer = CustomLayerInterface & {
  * The model's two meshes as unit geometries, Z up (east, north, up in metres once an instance
  * scales them to the tree): ground at 0, the crown 1 wide and centred on the tree, from
  * CROWN_BOTTOM to 1 high, as in the shadow model, so each tree stands over its own shadow's origin.
+ * The trunk's foot is 1 wide and centred on the tree, so an instance scales it to `trunkD`.
  */
 async function loadModel(): Promise<{
   trunk: BufferGeometry;
@@ -49,34 +50,54 @@ async function loadModel(): Promise<{
   if (!trunkMesh || !crownMesh) throw new Error("tree.fbx: meshes missing");
   const crown = new Box3().setFromObject(crownMesh);
   const trunkTop = new Box3().setFromObject(trunkMesh).max.y;
-  const width = (crown.max.x - crown.min.x + crown.max.z - crown.min.z) / 2;
-  const cx = (crown.min.x + crown.max.x) / 2;
-  const cz = (crown.min.z + crown.max.z) / 2;
+  // the foot: the trunk below its first branches (the lowest quarter of the mesh)
+  const foot = new Box3();
+  const v = new Vector3();
+  const pos = trunkMesh.geometry.getAttribute("position");
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(trunkMesh.matrixWorld);
+    if (v.y >= 0 && v.y <= trunkTop / 4) foot.expandByPoint(v);
+  }
+  const across = (b: Box3) => (b.max.x - b.min.x + b.max.z - b.min.z) / 2;
+  const centre = (b: Box3) => b.getCenter(new Vector3());
   // model height of the crown → CROWN_BOTTOM..1
   const up = (y: number) =>
     CROWN_BOTTOM +
     ((y - crown.min.y) / (crown.max.y - crown.min.y)) * (1 - CROWN_BOTTOM);
-  const unit = (bottom: number, top: number, from: number, to: number) =>
-    new Matrix4()
+  // `across` wide and centred at `at` → 1 wide on the tree; model bottom..top → from..to
+  const unit = (
+    at: Box3,
+    bottom: number,
+    top: number,
+    from: number,
+    to: number,
+  ) => {
+    const c = centre(at);
+    return new Matrix4()
       .makeRotationX(Math.PI / 2) // Y up → Z up
       .multiply(new Matrix4().makeTranslation(0, from, 0))
       .multiply(
         new Matrix4().makeScale(
-          1 / width,
+          1 / across(at),
           (to - from) / (top - bottom),
-          1 / width,
+          1 / across(at),
         ),
       )
-      .multiply(new Matrix4().makeTranslation(-cx, -bottom, -cz));
+      .multiply(new Matrix4().makeTranslation(-c.x, -bottom, -c.z));
+  };
   const geometry = (m: Mesh, u: Matrix4) =>
     m.geometry.clone().applyMatrix4(m.matrixWorld).applyMatrix4(u);
   // the trunk keeps its ground and reaches as far into the crown as before
-  const trunk = geometry(trunkMesh, unit(0, trunkTop, 0, up(trunkTop)));
+  const trunk = geometry(trunkMesh, unit(foot, 0, trunkTop, 0, up(trunkTop)));
+  // the model's trunk starts below its ground: cut at 0, or it shows below the foot when tilted
+  const z = trunk.getAttribute("position");
+  for (let i = 0; i < z.count; i++) z.setZ(i, Math.max(0, z.getZ(i)));
+  trunk.computeVertexNormals();
   return {
     trunk,
     crown: geometry(
       crownMesh,
-      unit(crown.min.y, crown.max.y, up(crown.min.y), 1),
+      unit(crown, crown.min.y, crown.max.y, up(crown.min.y), 1),
     ),
   };
 }
@@ -129,7 +150,8 @@ export function createTreeLayer(
       trees.forEach((t, i) => {
         place.position.set(t.east, t.north, 0);
         place.rotation.set(0, 0, t.turn);
-        place.scale.set(t.crownD, t.crownD, t.height);
+        const across = part === "trunk" ? t.trunkD : t.crownD;
+        place.scale.set(across, across, t.height);
         place.updateMatrix();
         mesh.setMatrixAt(i, place.matrix);
       });
