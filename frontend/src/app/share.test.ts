@@ -112,3 +112,29 @@ test("a very long name is cut, not refused", () => {
 test("the language from the link wins", () => {
   expect(fromQuery("?lang=en", base).language).toBe("en");
 });
+
+test("the rain demo stays in the link, also before a place is chosen", () => {
+  expect(toQuery(base, true)).toBe("rain=demo");
+  const q = new URLSearchParams(
+    toQuery({ ...base, start: hbf, end: park }, true),
+  );
+  expect(q.get("rain")).toBe("demo");
+  expect(q.get("from")).toBe("9.20726,49.14246");
+  expect(
+    new URLSearchParams(toQuery({ ...base, start: hbf })).has("rain"),
+  ).toBe(false);
+});
+
+test("a demo link opens today at the demo's time, also an older one with date and time", () => {
+  const s = fromQuery(
+    "?rain=demo&date=2020-01-01&time=06:00&from=9.20726,49.14246&mode=walk",
+    base,
+  );
+  expect(s).toMatchObject({
+    date: base.date,
+    time: base.time,
+    routeTime: base.routeTime,
+  });
+  expect(s.mode).toBe("walk");
+  expect(s.start?.lon).toBe(9.20726);
+});
