@@ -21,12 +21,19 @@ export function RainLine() {
   const { state, dispatch } = useApp();
   const { radar, route, date, routeTime, language: lang } = state;
   const track = useMemo(() => route && buildTrack(route.cool_safe), [route]);
-  if (!radar || !route || !track || date !== today()) return null;
+  const fastTrack = useMemo(() => route && buildTrack(route.fastest), [route]);
+  if (!radar || !route || !track || !fastTrack || date !== today()) return null;
 
   const duration = route.cool_safe.time_s;
   const leave = berlinToUtc(`${date}T${routeTime}`);
   const inWindow = frameIndex(radar, leave) >= 0;
   const rain = inWindow ? routeRain(radar, track, duration, leave) : null;
+  const fast = inWindow
+    ? routeRain(radar, fastTrack, route.fastest.time_s, leave)
+    : null;
+  // the fastest route only when its rain differs: then the choice of route matters
+  const fastDiffers =
+    rain && fast && rainLine(fast, lang) !== rainLine(rain, lang);
   // the radar's first frame is now (to 5 minutes): departures from then on
   const now = Date.parse(radar.frames[0].time);
   const chips = slotChips(departures(radar, track, duration, now));
@@ -41,6 +48,11 @@ export function RainLine() {
         {rain ? rainLine(rain, lang) : t(lang, "rainOutOfWindow")}
         {radar.demo && <span className="rain-demo">{t(lang, "rainDemo")}</span>}
       </p>
+      {fastDiffers && (
+        <p className="rain-fast">
+          {t(lang, "rainFastest").replace("{line}", rainLine(fast, lang))}
+        </p>
+      )}
       {anyWet && (
         <div className="rain-when">
           <span className="rain-when-label">{t(lang, "rainWhen")}</span>

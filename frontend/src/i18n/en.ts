@@ -108,6 +108,7 @@ export const en: Messages = {
   rainDryInWindow: "Dry, as far as the radar sees",
   rainAtStart: "Raining at the start",
   rainFrom: "Rain in {min} min from {dist}",
+  rainFastest: "Fastest route: {line}",
   rainLabel: "Rain on the route",
   rainWhen: "When to leave?",
   rainWhenDry: "dry",

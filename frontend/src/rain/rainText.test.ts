@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { berlinClock, rainLine, slotChips } from "./rainText";
+import { berlinClock, rainLine, slotChips, withRadar } from "./rainText";
 import type { Departure, RouteRain } from "./rainMath";
 
 const dry: RouteRain = {
@@ -44,4 +44,28 @@ test("departure chips: Heilbronn clock, dry or wet, the best one marked, only sl
     { time: "10:15", dry: false, best: false },
     { time: "10:30", dry: true, best: true },
   ]);
+});
+
+test("the radar overrides the hourly forecast for the weather line while it sees the time", () => {
+  const w = {
+    time: "10:00",
+    cloud_cover: 73,
+    precipitation_mm: 0,
+    precipitation_probability: 10,
+    rain_from: null,
+    source: "DWD",
+  };
+  expect(withRadar(w, null)).toBe(w);
+  expect(
+    withRadar(w, { now: true, from: null }).precipitation_mm,
+  ).toBeGreaterThan(0.2);
+  expect(
+    withRadar(w, { now: false, from: Date.parse("2026-10-29T09:35:00Z") })
+      .rain_from,
+  ).toBe("10:35");
+  const wet = { ...w, precipitation_mm: 2, precipitation_probability: 80 };
+  expect(withRadar(wet, { now: false, from: null })).toMatchObject({
+    precipitation_mm: 0,
+    precipitation_probability: null,
+  });
 });

@@ -6,6 +6,7 @@ import {
   departures,
   frameIndex,
   rainAt,
+  rainSoon,
   routeRain,
 } from "./rainMath";
 
@@ -130,4 +131,18 @@ test("no dry departure: the one with the least rain; nothing when the window is 
   const best = bestDeparture(departures(r, track, 10 * 60, T0));
   expect(best?.time).toBeGreaterThanOrEqual(T0 + 60 * MIN);
   expect(bestDeparture([])).toBeNull();
+});
+
+test("rain at a place: now, from a later frame, or not in the radar's window", () => {
+  const r = radar(25, (f, _r, col) => (f >= 4 && col >= 5 ? 2 : 0));
+  expect(rainSoon(r, T0, [7.5, 5.5])).toEqual({
+    now: false,
+    from: T0 + 20 * MIN,
+  });
+  expect(rainSoon(r, T0 + 30 * MIN, [7.5, 5.5])).toEqual({
+    now: true,
+    from: null,
+  });
+  expect(rainSoon(r, T0, [1.5, 5.5])).toEqual({ now: false, from: null });
+  expect(rainSoon(r, T0 + 3 * 60 * MIN, [7.5, 5.5])).toBeNull();
 });

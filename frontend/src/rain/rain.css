@@ -13,6 +13,10 @@
 .rain-text.wet {
   font-weight: 600;
 }
+.rain-fast {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+}
 .rain-demo {
   padding: 0 var(--space-2);
   border: 1px solid var(--rain);

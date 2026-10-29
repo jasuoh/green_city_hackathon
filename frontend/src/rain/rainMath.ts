@@ -119,3 +119,18 @@ export function bestDeparture(slots: Departure[]): Departure | null {
   }
   return best;
 }
+
+/** Rain at `p` at the moment `ms`, or the moment it starts later in the radar's window; null outside it. */
+export function rainSoon(
+  radar: Radar,
+  ms: number,
+  p: LonLat,
+): { now: boolean; from: number | null } | null {
+  const f = frameIndex(radar, ms);
+  if (f < 0) return null;
+  if (rainAt(radar, f, p) >= WET) return { now: true, from: null };
+  for (let k = f + 1; k < radar.frames.length; k++)
+    if (rainAt(radar, k, p) >= WET)
+      return { now: false, from: Date.parse(radar.frames[k].time) };
+  return { now: false, from: null };
+}

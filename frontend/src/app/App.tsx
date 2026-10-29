@@ -102,6 +102,7 @@ function App() {
           theme={theme}
           time={when}
           radar={state.radar}
+          language={language}
         />
         <Buildings visible={layers.buildings} theme={theme} />
         <Routes

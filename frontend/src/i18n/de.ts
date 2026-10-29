@@ -106,6 +106,7 @@ export const de = {
   rainDryInWindow: "Trocken, soweit das Radar reicht",
   rainAtStart: "Regen schon am Start",
   rainFrom: "Regen in {min} min ab {dist}",
+  rainFastest: "Schnellste Route: {line}",
   rainLabel: "Regen auf der Route",
   rainWhen: "Wann losgehen?",
   rainWhenDry: "trocken",

@@ -3,6 +3,7 @@ import type { Language } from "../api/types";
 import { t } from "../i18n";
 import { distanceText } from "../nav/navMath";
 import { timeSlots } from "../planner/timeSlots";
+import type { Weather } from "../planner/weatherText";
 import { bestDeparture, type Departure, type RouteRain } from "./rainMath";
 
 /** "Regen in 15 min ab 1,2 km", "Regen schon am Start" or "Trocken bis zum Ziel". */
@@ -39,4 +40,22 @@ export function slotChips(slots: Departure[]): Chip[] {
     dry: d.rain.wetMinutes === 0,
     best: d === best,
   }));
+}
+
+/**
+ * The weather line's rain from the radar where it sees the time (it is finer than the hourly
+ * forecast, and it carries the demo rain); `soon` is rainSoon() at the Marktplatz.
+ */
+export function withRadar(
+  w: Weather,
+  soon: { now: boolean; from: number | null } | null,
+): Weather {
+  if (!soon) return w;
+  if (soon.now) return { ...w, precipitation_mm: 1, rain_from: null };
+  return {
+    ...w,
+    precipitation_mm: 0,
+    precipitation_probability: null,
+    rain_from: soon.from === null ? null : berlinClock(soon.from),
+  };
 }
