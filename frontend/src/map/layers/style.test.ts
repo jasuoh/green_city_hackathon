@@ -129,3 +129,8 @@ test("air colours follow the PM2.5 rank and stay clear of danger and routes", ()
   for (const taken of ["#d03b3b", "#0d366b", "#e8762b", "#f2b705"])
     expect(Object.values(AIR_COLORS)).not.toContain(taken);
 });
+
+test("the rain lies under every other data layer, so water and parks stay readable", () => {
+  expect(beforeIdFor("rain", ["osm", "green", "danger"])).toBe("green");
+  expect(beforeIdFor("air", ["osm", "rain", "buildings"])).toBe("buildings");
+});

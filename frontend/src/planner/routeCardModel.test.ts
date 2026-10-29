@@ -225,3 +225,18 @@ test("every finding with a number has its key number found", () => {
     }
   }
 });
+
+test("in rain the cool route looks for cover, also at night", () => {
+  const wet = route({
+    rain: true,
+    sun: { elevation: -5, azimuth: 300 },
+    fastest: variant(3400, 840, 0.32),
+    cool_safe: variant(3300, 830, 0.4),
+  });
+  expect(cardModel(wet, "de").finding).toBe(
+    "Gleich schnell und 8 Prozentpunkte mehr Schutz vor Regen",
+  );
+  expect(cardModel(wet, "en").finding).toBe(
+    "Just as fast and 8 points more cover from rain",
+  );
+});

@@ -34,14 +34,24 @@ function row(key: CardRow["key"], v: RouteVariant, lang: Language): CardRow {
 
 /** The finding: what the cool & safe route costs and gains against the fastest one. */
 function finding(route: RouteResponse, lang: Language): string {
-  if (route.sun.elevation < 0) return t(lang, "findingNight");
-  const winter = route.season === "winter";
+  // in rain the cool route looks for cover, day and night, and summer or winter alike
+  const rain = !!route.rain;
+  if (route.sun.elevation < 0 && !rain) return t(lang, "findingNight");
+  const winter = route.season === "winter" && !rain;
   const pct = (x: number) => Math.round(x * 100);
   // in winter the cool & safe route looks for sun, so the gain is less shade
   const gain = winter
     ? pct(route.fastest.shade) - pct(route.cool_safe.shade)
     : pct(route.cool_safe.shade) - pct(route.fastest.shade);
-  if (gain <= 0) return t(lang, winter ? "findingNoneSun" : "findingNoneShade");
+  if (gain <= 0)
+    return t(
+      lang,
+      rain
+        ? "findingNoneCover"
+        : winter
+          ? "findingNoneSun"
+          : "findingNoneShade",
+    );
   // the difference of the rounded durations, so the finding matches the table
   const min = (v: RouteVariant) => Math.round(v.time_s / 60);
   const minutes = min(route.cool_safe) - min(route.fastest);
@@ -57,7 +67,17 @@ function finding(route: RouteResponse, lang: Language): string {
       "{pp}",
       `${gain} ${t(lang, gain === 1 ? "findingPoint" : "findingPoints")}`,
     )
-    .replace("{what}", t(lang, winter ? "findingWhatSun" : "findingWhatShade"));
+    .replace(
+      "{what}",
+      t(
+        lang,
+        rain
+          ? "findingWhatCover"
+          : winter
+            ? "findingWhatSun"
+            : "findingWhatShade",
+      ),
+    );
 }
 
 export function cardModel(route: RouteResponse, lang: Language): CardModel {
