@@ -64,6 +64,7 @@ export const de = {
   layerDanger: "Gefahrenstellen (Sensor-Räder)",
   layerBuildings: "Gebäude in 3D, dunkler ist höher",
   layerGreen: "Parks, Wiesen und Wald",
+  legendWater: "Gewässer",
   layerTrees: "Bäume (echte Kronengröße)",
   legendZoomHint: "Die Ebenen erscheinen ab Zoomstufe 15, die Routen immer.",
   airLayer: "Feinstaub (PM2.5)",
