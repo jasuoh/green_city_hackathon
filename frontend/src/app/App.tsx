@@ -79,7 +79,12 @@ function App() {
     <AppContext value={app}>
       <MapView theme={theme} language={language}>
         <Green visible={layers.green} theme={theme} />
-        <Shadows visible={layers.shadows} theme={theme} time={when} />
+        <Shadows
+          visible={layers.shadows}
+          theme={theme}
+          time={when}
+          playing={state.playing}
+        />
         <Trees visible={layers.trees} theme={theme} />
         <Danger visible={layers.danger} theme={theme} />
         <Air visible={layers.air} language={language} />
@@ -116,7 +121,13 @@ function App() {
           routeActions={
             <SimulateButton
               ref={simulateButton}
-              onSimulate={() => nav.start(simulation, true)}
+              onSimulate={() => {
+                // a running day would move the time under the walk and end it at 21:00
+                dispatch({ type: "setPlaying", playing: false });
+                // the slider goes back to the route's time, so both match after the walk
+                dispatch({ type: "previewTime", time: state.routeTime });
+                nav.start(simulation, true);
+              }}
               problem={nav.problem}
             />
           }
