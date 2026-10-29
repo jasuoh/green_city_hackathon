@@ -3,6 +3,7 @@ import { crownRadius } from "./crown";
 
 /** Bottom to top; the base map ("osm") is below all of them. */
 export const LAYER_ORDER = [
+  "rain", // under the water and the parks, so the river stays blue in the rain
   "green",
   "shadows",
   "trees",
