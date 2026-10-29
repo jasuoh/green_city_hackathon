@@ -51,6 +51,7 @@ data/interim/
 data/processed/
 data/web/
 data/*.log
+data/*.tar.gz
 # osmnx HTTP cache (Nominatim responses), written when the pipeline runs
 pipeline/cache/
 
