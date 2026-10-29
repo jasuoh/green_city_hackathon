@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { useApp } from "../app/state";
 import { t } from "../i18n";
 import { clockText, slotIndex, timeSlots } from "./timeSlots";
+import { usePlayback } from "./usePlayback";
 
 const SLOTS = timeSlots();
 const ROUTE_DELAY = 300; // ms after the slider is released, so quick steps ask for one route
@@ -16,6 +17,7 @@ export function TimeControl() {
   const lang = state.language;
   const slider = useRef<HTMLInputElement>(null);
   const id = useId();
+  const play = usePlayback();
 
   useEffect(() => {
     const input = slider.current;
@@ -59,7 +61,23 @@ export function TimeControl() {
           />
         </label>
       </div>
-      <div className="field">
+      <div className="field slider-row">
+        <button
+          type="button"
+          className="play-button"
+          aria-pressed={play.playing}
+          aria-label={t(lang, play.playing ? "pauseDay" : "playDay")}
+          title={t(lang, play.playing ? "pauseDay" : "playDay")}
+          onClick={play.toggle}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            {play.playing ? (
+              <path d="M4 3h3v10H4zM9 3h3v10H9z" />
+            ) : (
+              <path d="M4 2.5v11l9-5.5z" />
+            )}
+          </svg>
+        </button>
         <input
           ref={slider}
           id={`${id}-slider`}
@@ -70,12 +88,16 @@ export function TimeControl() {
           value={slotIndex(state.time)}
           aria-valuetext={clockText(state.time, lang)}
           aria-describedby={`${id}-hint`}
-          onChange={(e) =>
+          onPointerDown={() => {
+            if (play.playing) dispatch({ type: "setPlaying", playing: false });
+          }}
+          onChange={(e) => {
+            if (play.playing) dispatch({ type: "setPlaying", playing: false });
             dispatch({
               type: "previewTime",
               time: SLOTS[Number(e.target.value)],
-            })
-          }
+            });
+          }}
         />
         <p id={`${id}-hint`} className="visually-hidden">
           {t(lang, "timeHint")}

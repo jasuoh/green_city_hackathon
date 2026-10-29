@@ -53,9 +53,16 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
         )}
         {route.state === "error" && messageFor(route.error, lang)}
       </p>
+      {state.playing && (
+        <p className="hint" aria-live="polite">
+          {t(lang, "routeAfterPlay")}
+        </p>
+      )}
       {route.state === "ready" && (
         <>
-          <RouteCard />
+          <div className={state.playing ? "route-stale" : undefined}>
+            <RouteCard />
+          </div>
           {routeActions}
           <Directions />
         </>

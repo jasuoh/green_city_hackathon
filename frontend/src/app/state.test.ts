@@ -33,6 +33,7 @@ test("the defaults of the shell", () => {
     },
     route: null,
     sunElevation: null,
+    playing: false,
   });
 });
 
@@ -111,4 +112,14 @@ test("mode, theme and language", () => {
   s = reducer(s, { type: "setTheme", theme: "dark" });
   s = reducer(s, { type: "setLanguage", language: "en" });
   expect([s.mode, s.theme, s.language]).toEqual(["walk", "dark", "en"]);
+});
+
+test("the play button's state is on or off, nothing else changes", () => {
+  const s = initialState(TODAY);
+  const on = reducer(s, { type: "setPlaying", playing: true });
+  expect(on.playing).toBe(true);
+  expect({ ...on, playing: false }).toEqual(s);
+  expect(reducer(on, { type: "setPlaying", playing: false }).playing).toBe(
+    false,
+  );
 });
