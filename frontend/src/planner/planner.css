@@ -237,16 +237,33 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.time-row input[type="date"] {
+/* The date in the app's language over the native field, which stays clickable but invisible */
+.time-row .date {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   min-height: var(--touch);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
   font-weight: 400;
+  cursor: pointer;
 }
-.time-row input[type="date"]:focus-visible {
+.time-row .date input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.time-row .date:has(input:focus-visible) {
   border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .time-row output {
   font-weight: 400;
