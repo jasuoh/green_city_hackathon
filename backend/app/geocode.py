@@ -14,6 +14,9 @@ import httpx
 URL = "https://nominatim.openstreetmap.org/search"
 USER_AGENT = "CoolSafeRoutesHeilbronn/0.1 (Green City Hackathon Heilbronn 2026)"
 VIEWBOX = "9.08,49.23,9.33,49.06"  # Stadtkreis Heilbronn: left, top, right, bottom
+# The box also covers Weinsberg and others; only hits in the city count
+CITY = "Heilbronn"
+MAX_QUERY = 200  # characters; a longer query is no address
 MIN_INTERVAL = 1.0  # s between requests
 
 client = httpx.Client(timeout=5.0, headers={"User-Agent": USER_AGENT})
@@ -45,6 +48,7 @@ def search(q):
         "countrycodes": "de",
         "viewbox": VIEWBOX,
         "bounded": 1,
+        "addressdetails": 1,
         "accept-language": "de",
     }
     try:
@@ -56,7 +60,7 @@ def search(q):
     return [
         {"label": h["display_name"], "lon": float(h["lon"]), "lat": float(h["lat"])}
         for h in hits
-        if not _bare_city(h, q)
+        if h.get("address", {}).get("city") == CITY and not _bare_city(h, q)
     ]
 
 

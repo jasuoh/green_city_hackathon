@@ -73,3 +73,44 @@ export function createTileLoader(fetchTile: TileFetcher) {
     };
   };
 }
+
+/**
+ * Runs at most `max` tasks at once, the others in order as slots free. A browser opens only six
+ * connections per host on HTTP/1.1: capping the map's tile requests keeps some free, so an
+ * address search or a route does not wait behind hundreds of tiles (#80). A task whose `signal`
+ * aborts while it waits leaves the queue at once and never starts.
+ */
+export function createLimiter(max: number) {
+  let running = 0;
+  const waiting: (() => void)[] = [];
+  return function run<T>(
+    task: () => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const aborted = () =>
+        reject(new DOMException("tile request aborted", "AbortError"));
+      if (signal?.aborted) return aborted();
+      const start = () => {
+        signal?.removeEventListener("abort", onAbort);
+        running++;
+        // through a promise, so a task that throws at once frees its slot too
+        Promise.resolve()
+          .then(task)
+          .then(resolve, reject)
+          .finally(() => {
+            running--;
+            waiting.shift()?.();
+          });
+      };
+      const onAbort = () => {
+        const i = waiting.indexOf(start);
+        if (i >= 0) waiting.splice(i, 1);
+        aborted();
+      };
+      if (running < max) return start();
+      waiting.push(start);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
+  };
+}

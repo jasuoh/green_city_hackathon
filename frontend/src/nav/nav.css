@@ -44,6 +44,12 @@
 .nav-swatch.sun {
   background: var(--sun);
 }
+.nav-swatch.rain {
+  background: var(--rain);
+}
+.nav-rain {
+  font-weight: 600;
+}
 .nav-swatch.off {
   background: var(--danger);
 }

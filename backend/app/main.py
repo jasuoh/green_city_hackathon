@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 
-from . import directions, geocode, places, routing, shade, weather
+from . import directions, geocode, places, radar, routing, shade, weather
 
 app = FastAPI(docs_url="/api/docs", openapi_url="/api/openapi.json")
 REPO = Path(__file__).resolve().parents[2]
@@ -64,10 +64,13 @@ def route(
     w_danger: float = Query(1.5, ge=0, le=5),
     w_pm: float = Query(0.5, ge=0, le=5),
     w_rough: float = Query(0.5, ge=0, le=5),
+    rain: bool = False,
 ) -> dict:
     """Fastest and cool & safe route by bike or on foot; shade is computed for the route area at `time`.
 
     Walking has no danger data: `danger` and `measured_share` are null and only `w_heat` counts.
+    `rain`: the cool route looks for cover overhead (tree crowns, passages) instead of shade, and
+    `shade` in the answer is that cover.
     Answers are cached per request, so revisiting a time on the slider is instant.
     """
     a, b, when = _lonlat(frm, "from"), _lonlat(to, "to"), _time(time)
@@ -80,6 +83,7 @@ def route(
             season,
             routing.Weights(w_heat, w_danger, w_pm, w_rough),
             mode,
+            rain,
         )
     except shade.DataMissing as ex:
         raise ApiError(503, str(ex)) from None
@@ -149,6 +153,8 @@ def search(q: str, lang: Literal["de", "en"] = "de") -> list[dict]:
     query = geocode.normalise(q)
     if not query:
         raise ApiError(422, "q is empty")
+    if len(query) > geocode.MAX_QUERY:
+        raise ApiError(422, f"q is longer than {geocode.MAX_QUERY} characters")
     if known := places.find(query, lang):
         return known
     try:
@@ -173,6 +179,21 @@ def weather_day(
     except weather.NoWeather as ex:
         raise ApiError(404, str(ex)) from None
     except weather.WeatherError as ex:
+        raise ApiError(502, str(ex)) from None
+
+
+@app.get("/api/radar")
+def rain_radar(demo: bool = False) -> dict:
+    """Rain radar for Heilbronn: 1 km grid in mm/h every 5 minutes, about an hour back and two
+    hours ahead, with the grid's corners (lon, lat: top left, top right, bottom right, bottom left).
+    `demo=1` returns a made-up rain front for showing the feature on a dry day. Datenbasis:
+    Deutscher Wetterdienst (via Bright Sky). 502 if Bright Sky is down or slow.
+    """
+    if demo:
+        return radar.demo_frames()
+    try:
+        return radar.frames()
+    except radar.RadarError as ex:
         raise ApiError(502, str(ex)) from None
 
 
