@@ -3,7 +3,13 @@ import { searchPlaces } from "../api/client";
 import type { NamedPlace, Place } from "../api/types";
 import { useApp } from "../app/state";
 import { type Messages, t } from "../i18n";
-import { placeText, shortLabel, suggestPlaces, uniqueByLabel } from "./places";
+import {
+  type DisplayPlace,
+  placeText,
+  shortLabel,
+  suggestPlaces,
+  uniqueByLabel,
+} from "./places";
 
 const CATEGORY: Record<string, keyof Messages> = {
   transport: "categoryTransport",
@@ -32,18 +38,27 @@ export function PlaceSearch({ which, places }: Props) {
   const [query, setQuery] = useState(text);
   const [search, setSearch] = useState<Search>({ state: "idle" });
   const [open, setOpen] = useState(false);
+  const [edited, setEdited] = useState(false);
 
-  // A map click, a quick choice or a language switch changes the name: show it in the field
-  const [shown, setShown] = useState(text);
-  if (text !== shown) {
-    setShown(text);
+  // Sync a new selection, and localize a pristine selected label without replacing a draft.
+  const selectionKey = place
+    ? `${place.lon},${place.lat},${place.label},${"catalogueId" in place ? place.catalogueId : ""}`
+    : "";
+  const [shown, setShown] = useState({ selectionKey, text });
+  if (selectionKey !== shown.selectionKey) {
+    setShown({ selectionKey, text });
     setQuery(text);
+    setEdited(false);
+  } else if (text !== shown.text) {
+    setShown({ selectionKey, text });
+    if (!edited) setQuery(text);
   }
 
-  const choose = (p: Place) => {
+  const choose = (p: DisplayPlace) => {
     dispatch({ type: which === "start" ? "setStart" : "setEnd", place: p });
     setSearch({ state: "idle" });
     setOpen(false);
+    setEdited(false);
   };
 
   const submit = async (e: FormEvent) => {
@@ -85,6 +100,7 @@ export function PlaceSearch({ which, places }: Props) {
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
+            setEdited(true);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
@@ -106,7 +122,13 @@ export function PlaceSearch({ which, places }: Props) {
               <button
                 type="button"
                 onClick={() =>
-                  choose({ label: p.name[lang], lon: p.lon, lat: p.lat })
+                  choose({
+                    label: p.name[lang],
+                    lon: p.lon,
+                    lat: p.lat,
+                    catalogueId: p.id,
+                    catalogueNames: p.name,
+                  })
                 }
               >
                 {p.name[lang]}

@@ -30,3 +30,14 @@ test("builds time from date and time and carries mode and season", () => {
     mode: "walk",
   });
 });
+
+test("catalogue display translations do not change route coordinates", () => {
+  const selectedRathaus = {
+    ...hbf,
+    catalogueId: "rathaus",
+    catalogueNames: { de: "Rathaus", en: "Town hall" },
+  };
+  expect(routeRequest({ ...base, start: selectedRathaus, end: park })).toEqual(
+    routeRequest({ ...base, start: hbf, end: park }),
+  );
+});
