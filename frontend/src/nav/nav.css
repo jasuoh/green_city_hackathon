@@ -88,9 +88,10 @@
     padding: var(--space-4) var(--space-4)
       calc(var(--space-4) + env(safe-area-inset-bottom));
   }
-  /* The attribution stays visible, above the sheet (NavPanel sets --nav-sheet) */
+  /* The attribution stays visible, above the sheet (NavPanel sets --nav-sheet, the planner's
+     sheet --planner-sheet, 0px while it is hidden) */
   .maplibregl-ctrl-bottom-left,
   .maplibregl-ctrl-bottom-right {
-    bottom: var(--nav-sheet, 0px);
+    bottom: var(--nav-sheet, var(--planner-sheet, 0px));
   }
 }

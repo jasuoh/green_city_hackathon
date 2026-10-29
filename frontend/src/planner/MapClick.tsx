@@ -4,10 +4,9 @@ import type { Place } from "../api/types";
 import { useApp } from "../app/state";
 import { t } from "../i18n";
 import { readTokens } from "../map/layers/style";
+import { mapPadding } from "../map/padding";
 import { useMap } from "../map/useMap";
 import { clickTarget } from "./places";
-
-const PANEL_SPACE = 380 + 2 * 16 + 40; // panel width, its margins, and air
 
 type Theme = "light" | "dark";
 
@@ -77,16 +76,15 @@ export function MapClick({
   useMarker(start, "accent", theme, t(state.language, "startLabel"));
   useMarker(end, "ink", theme, t(state.language, "endLabel"));
 
-  // Show the chosen points, keeping them clear of the panel (wide screens)
+  // Show the chosen points, keeping them clear of the panel or the bottom sheet
   useEffect(() => {
     if (!map || (!start && !end)) return;
-    const left = window.innerWidth > 600 ? PANEL_SPACE : 40;
     if (start && end) {
       const bounds = new LngLatBounds()
         .extend([start.lon, start.lat])
         .extend([end.lon, end.lat]);
       map.fitBounds(bounds, {
-        padding: { top: 80, bottom: 80, left, right: 80 },
+        padding: mapPadding(map),
         maxZoom: 16,
         duration: 600,
       });
