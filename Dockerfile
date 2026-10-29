@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # One image for the whole app: build the frontend, then serve it from the backend.
 
 FROM node:22-slim AS frontend
@@ -7,6 +8,16 @@ COPY frontend/package.json frontend/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY frontend/ ./
 RUN pnpm build
+
+# The full city data (docs/workflow.md#deploy): the release asset made by shademap.bundle,
+# downloaded with the build secret gh_token (a GitHub token that can read this repo).
+# Without the secret (CI, `make image`) the image has only the sample: /api/health says "sample".
+FROM python:3.13-slim AS data
+ARG DATA_TAG=data-2026-10-29
+ARG DATA_SHA256=d9045220eb1028a63e715a698897d0fcc87b474f4dfbf4ced5eb2f0452b5f544
+COPY pipeline/shademap/bundle.py /bundle.py
+RUN --mount=type=secret,id=gh_token,required=false mkdir /live && python /bundle.py fetch /live \
+    --tag "$DATA_TAG" --sha256 "$DATA_SHA256" --token-file /run/secrets/gh_token
 
 FROM python:3.13-slim
 RUN pip install --no-cache-dir uv==0.11.32
@@ -22,10 +33,8 @@ COPY prototype /app/prototype
 COPY data/sample /app/data/sample
 RUN uv sync --locked --no-dev
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
-
-# External data (docs/workflow.md#data): the pipeline output is not in Git. Once the data
-# bundle exists (docs/plan.md, work package 2), fetch it here and point the backend at it:
-# ENV DATA_WEB_DIR=/app/data/web
+# Empty without the secret: the backend then falls back to data/sample (app/shade.py).
+COPY --from=data /live /app/data/processed/live
 
 # Hosting platforms set PORT; 8000 is the local default.
 ENV PORT=8000

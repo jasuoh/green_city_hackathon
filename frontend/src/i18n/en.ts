@@ -6,6 +6,8 @@ export const en: Messages = {
   appSubtitle: "Shady and safe routes through Heilbronn",
   documentTitle: "Cool & Safe Routes Heilbronn",
   panelLabel: "Route planner",
+  sheetMore: "Show more",
+  sheetLess: "Show less",
   languageLabel: "Language",
   languageDe: "Deutsch",
   languageEn: "English",
@@ -70,6 +72,10 @@ export const en: Messages = {
     "This point is more than 300 m from a path. Please choose one closer to a street.",
   errorNoConnection: "No connection found",
   errorNoData: "Data not available yet, please try again later",
+  dataSample:
+    "Demo data: shade and routes are only available for the city centre right now.",
+  dataMissing:
+    "The city data is not available right now. Routes will work again once it is loaded.",
   errorNoDirections:
     "Turn-by-turn directions are not available right now. The route itself is not affected.",
   errorGeneric: "Something went wrong. Please try again.",

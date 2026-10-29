@@ -4,6 +4,8 @@ export const de = {
   appSubtitle: "Schattige und sichere Wege durch Heilbronn",
   documentTitle: "Cool & Safe Routes Heilbronn",
   panelLabel: "Routenplaner",
+  sheetMore: "Mehr anzeigen",
+  sheetLess: "Weniger anzeigen",
   languageLabel: "Sprache",
   languageDe: "Deutsch",
   languageEn: "English",
@@ -67,6 +69,10 @@ export const de = {
     "Dieser Punkt ist mehr als 300 m von einem Weg entfernt. Bitte näher an einer Straße wählen.",
   errorNoConnection: "Keine Verbindung gefunden",
   errorNoData: "Daten werden geladen, bitte später erneut",
+  dataSample:
+    "Demo-Daten: Schatten und Routen gibt es gerade nur für die Innenstadt.",
+  dataMissing:
+    "Die Stadtdaten sind gerade nicht verfügbar. Routen gehen erst wieder, wenn sie geladen sind.",
   errorNoDirections:
     "Abbiegehinweise gerade nicht verfügbar. Die Route selbst ist davon unabhängig.",
   errorGeneric: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
