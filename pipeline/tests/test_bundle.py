@@ -155,3 +155,17 @@ def test_a_network_error_is_a_bundle_error(monkeypatch, error):
     monkeypatch.setattr(bundle.urllib.request, "urlopen", fail)
     with pytest.raises(BundleError, match="GET https://example.org"):
         bundle._get("https://example.org", "t", "application/json")
+
+
+def test_a_cut_off_download_is_a_clear_error(tmp_path, monkeypatch, capsys):
+    import http.client
+
+    def cut_off(*args):
+        raise http.client.IncompleteRead(b"part")
+
+    monkeypatch.setattr(bundle, "download", cut_off)
+    token = tmp_path / "gh_token"
+    token.write_text("secret")
+    args = ["fetch", str(tmp_path / "d"), "--tag", "t", "--sha256", "0" * 64, "--token-file", str(token)]
+    assert main(args) == 1
+    assert capsys.readouterr().err.startswith("error:")

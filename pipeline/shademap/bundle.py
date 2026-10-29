@@ -10,6 +10,7 @@ dependencies. Details: docs/workflow.md#deploy.
 import argparse
 import gzip
 import hashlib
+import http.client
 import json
 import shutil
 import sys
@@ -143,7 +144,8 @@ def main(argv=None):
             unpack(archive, args.sha256, args.dest)
         print(f"data bundle {args.tag} unpacked into {args.dest}")
         return 0
-    except (BundleError, OSError) as ex:  # OSError: e.g. a timeout while reading the download
+    # OSError: a timeout or reset while reading the download; HTTPException: a cut-off download
+    except (BundleError, OSError, http.client.HTTPException) as ex:
         print(f"error: {ex}", file=sys.stderr)
         return 1
 
