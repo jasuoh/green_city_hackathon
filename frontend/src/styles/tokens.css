@@ -25,6 +25,13 @@
   --rain: #6a3fc0; /* rain radar, stronger with more rain; distinct from water and shadow */
   --tree: #3f8f4a; /* used at opacity 0.7 */
   --tree-trunk: #8a7d6c; /* 3D trees */
+  /* Seasons (map/season.ts): autumn crowns mix three warm colours per tree; winter is bare */
+  --tree-autumn-1: #e0a03a;
+  --tree-autumn-2: #c96a2b;
+  --tree-autumn-3: #9a6b34;
+  --tree-winter: #a89c8c; /* used at opacity 0.45 */
+  --green-autumn: #c9b77a;
+  --green-winter: #c7cfc0; /* used at opacity 0.3 */
   --building-low: #e4e2dc; /* 0 m */
   --building-high: #b9b6ae; /* 30 m and higher */
 
@@ -79,6 +86,12 @@
   --rain: #b393f2;
   --tree: #6db177;
   --tree-trunk: #8c8072;
+  --tree-autumn-1: #e8b45a;
+  --tree-autumn-2: #d98545;
+  --tree-autumn-3: #b48a55;
+  --tree-winter: #9a8f80;
+  --green-autumn: #8a7d4a;
+  --green-winter: #5d6a58;
   --building-low: #3a3936;
   --building-high: #5c5a55;
 

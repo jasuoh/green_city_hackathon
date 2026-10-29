@@ -1,14 +1,19 @@
 import type { FeatureCollection } from "geojson";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { MapSeason } from "../season";
 import { START_VIEW } from "../style";
 import { useMap } from "../useMap";
 import { useTileLayer } from "../useTileLayer";
-import { beforeIdFor, readDataColors, treesPaint } from "./style";
+import { beforeIdFor, readDataColors, seasonLook, treesPaint } from "./style";
 import type { TreeLayer } from "./treeLayer";
 import { treePlacements, withSizes } from "./treeModels";
 import { useMapLayer } from "./useMapLayer";
 
-type Props = { visible: boolean; theme: "light" | "dark" };
+type Props = {
+  visible: boolean;
+  theme: "light" | "dark";
+  season: MapSeason;
+};
 
 const MODELS_ZOOM = 16; // flat crowns below, 3D trees from here
 const MODELS_ID = "tree-models";
@@ -16,8 +21,9 @@ const MODELS_ID = "tree-models";
 /**
  * Trees (tree register + OSM) from /api/trees at their real size, from zoom 15: flat crowns, and
  * from zoom 16 the low-poly tree model (treeLayer.ts) next to the buildings when tilted.
+ * Their colours follow `season` (paint only: a new date reloads nothing).
  */
-export function Trees({ visible, theme }: Props) {
+export function Trees({ visible, theme, season }: Props) {
   const map = useMap();
   const [models, setModels] = useState<TreeLayer | null>(null);
   const latest = useRef<FeatureCollection | null>(null);
@@ -41,8 +47,8 @@ export function Trees({ visible, theme }: Props) {
 
   const colors = useMemo(() => readDataColors(theme), [theme]);
   const flat = useMemo(
-    () => treesPaint(colors, START_VIEW.center[1]),
-    [colors],
+    () => treesPaint(colors, START_VIEW.center[1], season),
+    [colors, season],
   );
   useMapLayer(
     {
@@ -86,8 +92,9 @@ export function Trees({ visible, theme }: Props) {
   }, [map]);
 
   useEffect(() => {
-    models?.setColors(colors.tree, colors.treeTrunk);
-  }, [models, colors]);
+    const look = seasonLook(colors, season);
+    models?.setColors(look.crowns, colors.treeTrunk, look.modelOpacity);
+  }, [models, colors, season]);
   useEffect(() => {
     models?.setVisible(visible);
   }, [models, visible]);

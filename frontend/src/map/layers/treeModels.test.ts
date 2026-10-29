@@ -86,3 +86,16 @@ test("an empty tile and features that are not points draw nothing", () => {
   expect(treePlacements(collection(line), ORIGIN)).toEqual([]);
   expect(withSizes(collection(line)).features).toEqual([]);
 });
+
+test("each tree gets an autumn colour 0..2 from its position, the same in 2D and 3D", () => {
+  const fc = collection(
+    ...Array.from({ length: 30 }, (_, i) =>
+      tree(9.22 + i * 0.0003, 49.14 + i * 0.0002, { crown_d: 8, height: 12 }),
+    ),
+  );
+  const hues = withSizes(fc).features.map((f) => f.properties?.hue);
+  expect(new Set(hues)).toEqual(new Set([0, 1, 2]));
+  expect(treePlacements(fc, ORIGIN).map((p) => p.hue)).toEqual(hues);
+  // stable on every load
+  expect(withSizes(fc).features.map((f) => f.properties?.hue)).toEqual(hues);
+});

@@ -17,6 +17,7 @@ import { Trees } from "../map/layers/Trees";
 import { MapView } from "../map/MapView";
 import { PlaceLabels } from "../map/PlaceLabels";
 import { Routes } from "../map/layers/Routes";
+import { mapSeason } from "../map/season";
 import { START_VIEW } from "../map/style";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Legend } from "./Legend";
@@ -82,6 +83,7 @@ function App() {
   const elevation =
     state.sunElevation ?? sunElevation(when, ...START_VIEW.center);
   const theme = resolveTheme(state.theme, elevation);
+  const season = mapSeason(state.date, state.season);
   const { language, layers } = state;
   // a new place, mode, season or time ends a walk in progress
   const nav = useNavigation(
@@ -138,14 +140,14 @@ function App() {
     <AppContext value={app}>
       <RadarLoader />
       <MapView theme={theme} language={language}>
-        <Green visible={layers.green} theme={theme} />
+        <Green visible={layers.green} theme={theme} season={season} />
         <Shadows
           visible={layers.shadows}
           theme={theme}
           time={when}
           playing={state.playing && state.rainFrame === null}
         />
-        <Trees visible={layers.trees} theme={theme} />
+        <Trees visible={layers.trees} theme={theme} season={season} />
         <Danger visible={layers.danger} theme={theme} />
         <Air visible={layers.air} language={language} />
         <Rain
