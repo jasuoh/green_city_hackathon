@@ -7,7 +7,7 @@ import "./legend.css";
 type Row = { swatch: string; label: keyof Messages; layer?: LayerId };
 
 // Top to bottom as on the map: routes first, then the layers they lie on
-const ROWS: Row[] = [
+export const ROWS: Row[] = [
   { swatch: "route-fast", label: "legendFast" },
   { swatch: "route-cool", label: "legendCool" },
   { swatch: "sun", label: "legendSunny" },
@@ -16,6 +16,8 @@ const ROWS: Row[] = [
   { swatch: "tree", label: "layerTrees", layer: "trees" },
   { swatch: "shadow", label: "layerShadows", layer: "shadows" },
   { swatch: "green", label: "layerGreen", layer: "green" },
+  // Water is drawn by the green layer, so it has no switch of its own
+  { swatch: "water", label: "legendWater" },
   { swatch: "air", label: "airLayer", layer: "air" },
 ];
 

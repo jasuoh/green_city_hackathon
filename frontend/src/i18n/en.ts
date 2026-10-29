@@ -66,6 +66,7 @@ export const en: Messages = {
   layerDanger: "Danger spots (sensor bikes)",
   layerBuildings: "3D buildings, darker is taller",
   layerGreen: "Parks, meadows and woods",
+  legendWater: "Water",
   layerTrees: "Trees (real crown size)",
   legendZoomHint: "Layers appear from zoom level 15, routes always.",
   airLayer: "Fine dust (PM2.5)",
