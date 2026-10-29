@@ -6,7 +6,9 @@ import {
   buildingsPaint,
   dangerPaint,
   greenPaint,
+  FAST_OFFSET,
   routeCasingPaint,
+  routeFastPaint,
   type DataColors,
   shadowsPaint,
   treesPaint,
@@ -81,6 +83,7 @@ test("route casings sit right below their route", () => {
   expect(routeCasingPaint("#ffffff", 5.5)).toEqual({
     "line-color": "#ffffff",
     "line-width": 8.5,
+    "line-offset": 0,
   });
 });
 
@@ -128,4 +131,14 @@ test("air colours follow the PM2.5 rank and stay clear of danger and routes", ()
   // danger red and the route colours of the design system
   for (const taken of ["#d03b3b", "#0d366b", "#e8762b", "#f2b705"])
     expect(Object.values(AIR_COLORS)).not.toContain(taken);
+});
+
+test("the fastest route runs beside the cool one, so it shows where both share a street", () => {
+  const fast = routeFastPaint({ "route-fast": "#e8762b" } as never);
+  const casing = routeCasingPaint("#ffffff", 4, FAST_OFFSET);
+  expect(fast["line-offset"]).toBe(FAST_OFFSET);
+  expect(casing["line-offset"]).toBe(FAST_OFFSET);
+  // clear of the cool route's casing (5.5 + 3 wide): the two lines meet edge to edge
+  expect(FAST_OFFSET).toBeGreaterThanOrEqual((5.5 + 3) / 2 + 4 / 2);
+  expect(routeCasingPaint("#ffffff", 5.5)["line-offset"]).toBe(0);
 });

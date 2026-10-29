@@ -2,10 +2,10 @@ import type { Language, RouteVariant } from "../api/types";
 import { t } from "../i18n";
 import { shadeSegments, stripRects, stripSummary } from "./shadeSegments";
 
-// as MASTER.md: half shade is --ground with a --line border
+// as MASTER.md: half shade is stripes of shade and sun, so it stands out on the card
 const FILL = {
   shade: "var(--shadow)",
-  half: "var(--ground)",
+  half: "url(#strip-half)",
   sun: "var(--sun)",
 } as const;
 
@@ -30,17 +30,25 @@ export function ShadeStrip({
         role="img"
         aria-label={summary}
       >
+        <defs>
+          {/* in strip units: 100 wide, so a stripe pair is about 1/50 of the strip */}
+          <pattern
+            id="strip-half"
+            width="2"
+            height="4"
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width="1" height="4" fill="var(--shadow)" />
+            <rect x="1" width="1" height="4" fill="var(--sun)" />
+          </pattern>
+        </defs>
         {rects.map((r) => (
           <rect
             key={r.key}
             x={r.x}
             width={r.width}
-            // half shade is inset so its border stays inside the strip
-            y={r.kind === "half" ? 0.5 : 0}
-            height={r.kind === "half" ? 3 : 4}
+            height={4}
             fill={FILL[r.kind]}
-            stroke={r.kind === "half" ? "var(--line)" : undefined}
-            vectorEffect="non-scaling-stroke"
           />
         ))}
       </svg>

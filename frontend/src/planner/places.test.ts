@@ -3,6 +3,7 @@ import type { NamedPlace } from "../api/types";
 import { initialState } from "../app/state";
 import {
   clickTarget,
+  hiddenLabels,
   labelledPlaces,
   placeText,
   samePlace,
@@ -136,4 +137,34 @@ test("samePlace: closer than 20 m counts as the same spot", () => {
   expect(samePlace(hbf, { ...hbf, lon: 9.2074 })).toBe(true); // about 7 m east
   expect(samePlace(hbf, { ...hbf, lat: 49.1427 })).toBe(false); // about 22 m north
   expect(samePlace(hbf, null)).toBe(false);
+});
+
+test("labels that would overlap a label before them are hidden, with a little air between", () => {
+  const box = (left: number, top: number, width = 100, height = 20) => ({
+    left,
+    top,
+    right: left + width,
+    bottom: top + height,
+  });
+  expect(
+    hiddenLabels(
+      [
+        box(0, 0), // first: always shown
+        box(50, 10), // on top of the first
+        box(0, 22), // 2 px below the first: closer than the gap
+        box(0, 40), // clear
+        box(60, 45), // on top of a shown one (the fourth)
+      ],
+      4,
+    ),
+  ).toEqual([false, true, true, false, true]);
+});
+
+test("a hidden label does not hide the ones after it", () => {
+  const boxes = [
+    { left: 0, top: 0, right: 100, bottom: 20 },
+    { left: 90, top: 0, right: 190, bottom: 20 }, // hidden by the first
+    { left: 185, top: 0, right: 285, bottom: 20 }, // touches only the hidden one
+  ];
+  expect(hiddenLabels(boxes, 0)).toEqual([false, true, false]);
 });
