@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { useApp } from "../app/state";
 import { t } from "../i18n";
 import { clockText, slotIndex, timeSlots } from "./timeSlots";
+import { usePlayback } from "./usePlayback";
 
 const SLOTS = timeSlots();
 const ROUTE_DELAY = 300; // ms after the slider is released, so quick steps ask for one route
@@ -16,6 +17,7 @@ export function TimeControl() {
   const lang = state.language;
   const slider = useRef<HTMLInputElement>(null);
   const id = useId();
+  const play = usePlayback();
 
   useEffect(() => {
     const input = slider.current;
@@ -38,26 +40,45 @@ export function TimeControl() {
 
   return (
     <div className="time-control">
-      <label className="field">
-        {t(lang, "dateLabel")}
-        <input
-          type="date"
-          value={state.date}
-          required
-          onChange={(e) => {
-            if (e.target.value)
-              dispatch({ type: "setDate", date: e.target.value });
-          }}
-        />
-      </label>
-      <div className="field">
-        <label htmlFor={`${id}-slider`} className="time-row">
-          {t(lang, "timeLabel")}
+      <div className="time-row">
+        <label htmlFor={`${id}-slider`}>
+          {t(lang, "timeLabel")}{" "}
           {/* the slider's aria-valuetext already says the time */}
           <output className="num" aria-hidden="true">
             {clockText(state.time, lang)}
           </output>
         </label>
+        <label className="date">
+          <span className="visually-hidden">{t(lang, "dateLabel")}</span>
+          <input
+            type="date"
+            value={state.date}
+            required
+            onChange={(e) => {
+              if (e.target.value)
+                dispatch({ type: "setDate", date: e.target.value });
+            }}
+          />
+        </label>
+      </div>
+      <div className="field slider-row">
+        <button
+          type="button"
+          className="play-button"
+          aria-pressed={play.playing}
+          // one name with aria-pressed: "Tag abspielen, pressed" while it runs
+          aria-label={t(lang, "playDay")}
+          title={t(lang, play.playing ? "pauseDay" : "playDay")}
+          onClick={play.toggle}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            {play.playing ? (
+              <path d="M4 3h3v10H4zM9 3h3v10H9z" />
+            ) : (
+              <path d="M4 2.5v11l9-5.5z" />
+            )}
+          </svg>
+        </button>
         <input
           ref={slider}
           id={`${id}-slider`}
@@ -68,18 +89,16 @@ export function TimeControl() {
           value={slotIndex(state.time)}
           aria-valuetext={clockText(state.time, lang)}
           aria-describedby={`${id}-hint`}
-          onChange={(e) =>
+          onPointerDown={play.stop}
+          onChange={(e) => {
+            play.stop();
             dispatch({
               type: "previewTime",
               time: SLOTS[Number(e.target.value)],
-            })
-          }
+            });
+          }}
         />
-        <div className="time-ends num" aria-hidden="true">
-          <span>{clockText(SLOTS[0], lang)}</span>
-          <span>{clockText(SLOTS.at(-1) as string, lang)}</span>
-        </div>
-        <p id={`${id}-hint`} className="hint">
+        <p id={`${id}-hint`} className="visually-hidden">
           {t(lang, "timeHint")}
         </p>
       </div>

@@ -3,6 +3,11 @@ import type { Language, NamedPlace, Place } from "../api/types";
 import type { AppState } from "../app/state";
 import { t } from "../i18n";
 
+export type DisplayPlace = Place & {
+  catalogueId?: string;
+  catalogueNames?: NamedPlace["name"];
+};
+
 /** A map click sets the start, then the destination, then starts over (as in the prototype). */
 export function clickTarget(state: AppState): "setStart" | "setEnd" {
   return state.start && !state.end ? "setEnd" : "setStart";
@@ -14,8 +19,10 @@ export function shortLabel(label: string): string {
 }
 
 /** The name to show; a map point (empty label) gets the text of the current language. */
-export function placeText(place: Place | null, lang: Language): string {
+export function placeText(place: DisplayPlace | null, lang: Language): string {
   if (!place) return "";
+  const catalogueNames = place.catalogueNames;
+  if (catalogueNames?.[lang]) return catalogueNames[lang];
   return place.label || t(lang, "mapPoint");
 }
 
@@ -23,14 +30,6 @@ export function placeText(place: Place | null, lang: Language): string {
 export function uniqueByLabel<T extends { label: string }>(hits: T[]): T[] {
   const seen = new Set<string>();
   return hits.filter((h) => !seen.has(h.label) && seen.add(h.label));
-}
-
-/** Places grouped by category, categories and places in their first order. */
-export function byCategory(places: NamedPlace[]): [string, NamedPlace[]][] {
-  const groups = new Map<string, NamedPlace[]>();
-  for (const p of places)
-    groups.set(p.category, [...(groups.get(p.category) ?? []), p]);
-  return [...groups];
 }
 
 /** Map labels of the important places from zoom 14, names in the chosen language. */
@@ -46,4 +45,26 @@ export function labelledPlaces(
     lon: p.lon,
     lat: p.lat,
   }));
+}
+
+/**
+ * Important places for the place field: all of them (up to `max`) while it is empty, else the
+ * ones whose name in either language contains the text, those starting with it first.
+ */
+export function suggestPlaces(
+  places: NamedPlace[],
+  query: string,
+  lang: Language,
+  max = 6,
+): NamedPlace[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return places.slice(0, max);
+  const names = (p: NamedPlace) =>
+    [p.name[lang], ...Object.values(p.name)].map((n) => n.toLowerCase());
+  const hits = places.filter((p) => names(p).some((n) => n.includes(q)));
+  const starts = (p: NamedPlace) => names(p).some((n) => n.startsWith(q));
+  return [...hits.filter(starts), ...hits.filter((p) => !starts(p))].slice(
+    0,
+    max,
+  );
 }

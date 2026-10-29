@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { fetchPlaces } from "../api/client";
 import type { NamedPlace } from "../api/types";
 import { useApp } from "../app/state";
@@ -9,13 +9,17 @@ import { ModeSwitch } from "./ModeSwitch";
 import { PlaceSearch } from "./PlaceSearch";
 import { TimeControl } from "./TimeControl";
 import { RouteCard } from "./RouteCard";
-import { cardModel } from "./cardModel";
+import { cardModel } from "./routeCardModel";
 import { useRoute } from "./useRoute";
+import { WeatherLine } from "./WeatherLine";
 import { WinterToggle } from "./WinterToggle";
 import "./planner.css";
 
-/** The planner section of the panel: start, destination, mode, winter, and the route request. */
-export function Planner() {
+/**
+ * The planner section of the panel: start, destination, mode, winter, and the route request.
+ * `routeActions` (the simulation button) shows below the route card once a route is ready.
+ */
+export function Planner({ routeActions }: { routeActions?: ReactNode }) {
   const { state } = useApp();
   const lang = state.language;
   const route = useRoute();
@@ -33,22 +37,35 @@ export function Planner() {
       <PlaceSearch which="start" places={places} />
       <PlaceSearch which="end" places={places} />
       <p className="hint">{t(lang, "mapHint")}</p>
-      <ModeSwitch />
-      <WinterToggle />
+      <div className="trip-row">
+        <ModeSwitch />
+        <WinterToggle />
+      </div>
       <TimeControl />
+      <WeatherLine />
+      {/* always mounted, so screen readers announce changes; "ready" is only heard, the card shows it */}
       <p className="route-status" aria-live="polite">
         {route.state === "loading" && t(lang, "routeLoading")}
-        {route.state === "ready" && t(lang, "routeReady")}
         {route.state === "ready" && state.route && (
           <span className="visually-hidden">
-            {`: ${cardModel(state.route, lang).finding}`}
+            {`${t(lang, "routeReady")}: ${cardModel(state.route, lang).finding}`}
           </span>
         )}
         {route.state === "error" && messageFor(route.error, lang)}
       </p>
+      {/* always mounted, so the note is announced when play starts */}
+      <p
+        className={state.playing ? "hint" : "visually-hidden"}
+        aria-live="polite"
+      >
+        {state.playing ? t(lang, "routeAfterPlay") : ""}
+      </p>
       {route.state === "ready" && (
         <>
-          <RouteCard />
+          <div className={state.playing ? "route-stale" : undefined}>
+            <RouteCard />
+          </div>
+          {routeActions}
           <Directions />
         </>
       )}

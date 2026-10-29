@@ -1,32 +1,22 @@
-import { useId } from "react";
-import type { Language } from "../api/types";
-import { t } from "../i18n";
 import { useApp } from "./state";
 
-/** Deutsch / English as a native select with a visible label. */
+/** One compact button: shows the other language and switches to it. */
 export function LanguageSwitch() {
   const { state, dispatch } = useApp();
-  const id = useId();
+  const other = state.language === "de" ? "en" : "de";
   return (
-    <div className="field">
-      <label htmlFor={id}>{t(state.language, "languageLabel")}</label>
-      <select
-        id={id}
-        value={state.language}
-        onChange={(e) =>
-          dispatch({
-            type: "setLanguage",
-            language: e.target.value as Language,
-          })
-        }
-      >
-        <option value="de" lang="de">
-          {t(state.language, "languageDe")}
-        </option>
-        <option value="en" lang="en">
-          {t(state.language, "languageEn")}
-        </option>
-      </select>
-    </div>
+    <button
+      type="button"
+      className="icon-button"
+      lang={other}
+      // the label is in the language it switches to, so its speakers find it
+      aria-label={
+        other === "en" ? "Switch to English" : "Auf Deutsch umstellen"
+      }
+      title={other === "en" ? "English" : "Deutsch"}
+      onClick={() => dispatch({ type: "setLanguage", language: other })}
+    >
+      {other.toUpperCase()}
+    </button>
   );
 }

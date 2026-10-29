@@ -125,9 +125,16 @@ def air(x: TileX, y: TileY) -> Response:
     return Response(shade.air_tile(x, y), media_type="application/geo+json")
 
 
+@app.get("/api/green")
+def green_city() -> Response:
+    """All green areas and water (OSM) of the city in one piece, for the map at every zoom."""
+    _data()
+    return Response(shade.green_all(), media_type="application/geo+json")
+
+
 @app.get("/api/green/{x}/{y}")
 def green(x: TileX, y: TileY) -> Response:
-    """Green areas (OSM: parks, meadows, woods, gardens) in grid tile (x, y) of /api/shadows."""
+    """Green areas and water (OSM: parks, meadows, woods, gardens, water) in grid tile (x, y) of /api/shadows."""
     _data()
     return Response(shade.green_tile(x, y), media_type="application/geo+json")
 

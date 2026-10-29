@@ -71,6 +71,10 @@
   background: var(--green-area);
   opacity: 0.45;
 }
+.swatch.water {
+  background: var(--water);
+  opacity: 0.8;
+}
 .swatch.tree {
   width: 14px;
   border-radius: 50%;

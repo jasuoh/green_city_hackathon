@@ -1,6 +1,7 @@
-"""Green areas for the map (parks, meadows, woods, gardens) from the OSM extract.
+"""Green areas and water for the map (parks, meadows, woods, gardens, rivers, lakes) from the OSM extract.
 
 Kinds and tags, the first match wins (an area tagged leisure=park and landuse=grass is a park):
+  water   natural=water, waterway=riverbank, landuse=reservoir, landuse=basin
   park    leisure=park, leisure=garden, landuse=recreation_ground
   meadow  landuse=grass, landuse=meadow, landuse=village_green, natural=grassland
   wood    landuse=forest, natural=wood
@@ -16,6 +17,8 @@ import shapely
 from . import config as C
 
 KINDS = (
+    # first, so a pond inside a park stays water; the river's centre line (waterway=river) is no area
+    ("water", (("natural", "water"), ("waterway", "riverbank"), ("landuse", "reservoir"), ("landuse", "basin"))),
     ("park", (("leisure", "park"), ("leisure", "garden"), ("landuse", "recreation_ground"))),
     ("meadow", (("landuse", "grass"), ("landuse", "meadow"), ("landuse", "village_green"), ("natural", "grassland"))),
     ("wood", (("landuse", "forest"), ("natural", "wood"))),
@@ -40,10 +43,10 @@ def _polygonal(g):
 
 
 def areas(pbf, boundary):
-    """Green areas inside boundary (EPSG:25832) as GeoDataFrame with kind, geometry in EPSG:25832."""
+    """Green areas and water inside boundary (EPSG:25832) as GeoDataFrame with kind, geometry in EPSG:25832."""
     wkb = osmium.geom.WKBFactory()
     kinds, geoms = [], []
-    fp = osmium.FileProcessor(str(pbf)).with_areas(osmium.filter.KeyFilter("leisure", "landuse", "natural"))
+    fp = osmium.FileProcessor(str(pbf)).with_areas(osmium.filter.KeyFilter("leisure", "landuse", "natural", "waterway"))
     for o in fp:
         if not o.is_area():
             continue

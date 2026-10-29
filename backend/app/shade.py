@@ -237,6 +237,7 @@ def reset():
         air_tile,
         _green_layer,
         green_tile,
+        green_all,
     ):
         cached.cache_clear()
     routing._cached_route.cache_clear()
@@ -421,6 +422,23 @@ def green_tile(x, y):
         _feature({"kind": str(k)}, shapely.to_geojson(p))
         for p, k in zip(parts, kinds[hits])
         if p is not None
+    )
+
+
+GREEN_SIMPLIFY = (
+    1e-5  # degrees, about 1 m: the whole city stays small enough for one request
+)
+
+
+@_once
+def green_all():
+    """GeoJSON FeatureCollection (text): all green areas and water of the city, with their kind."""
+    _, geoms, kinds = _green_layer()
+    simple = shapely.simplify(geoms, GREEN_SIMPLIFY, preserve_topology=True)
+    return _collection(
+        _feature({"kind": str(k)}, shapely.to_geojson(g))
+        for g, k in zip(simple, kinds)
+        if not g.is_empty
     )
 
 

@@ -10,7 +10,9 @@ export const LAYER_ORDER = [
   "danger",
   "air",
   "buildings",
+  "route-fast-casing",
   "route-fast",
+  "route-cool-casing",
   "route-cool",
   "route-sunny",
 ] as const;
@@ -29,6 +31,7 @@ export function beforeIdFor(
 
 export type DataColors = {
   greenArea: string;
+  water: string;
   tree: string;
   treeTrunk: string;
   shadow: string;
@@ -62,6 +65,7 @@ export function readTokens<K extends string>(
 export function readDataColors(theme: "light" | "dark"): DataColors {
   const v = readTokens(theme, [
     "green-area",
+    "water",
     "tree",
     "tree-trunk",
     "shadow",
@@ -71,6 +75,7 @@ export function readDataColors(theme: "light" | "dark"): DataColors {
   ]);
   return {
     greenArea: v["green-area"],
+    water: v.water,
     tree: v.tree,
     treeTrunk: v["tree-trunk"],
     shadow: v.shadow,
@@ -118,15 +123,22 @@ export const routeCoolPaint = (c: RouteColors) => ({
   "line-width": 5.5,
 });
 
+/** A light outline under a route line of `width`, so it stands out on any background. */
+export const routeCasingPaint = (color: string, width: number) => ({
+  "line-color": color,
+  "line-width": width + 3,
+});
+
 export const routeSunnyPaint = (c: RouteColors) => ({
   "line-color": c.sun,
   "line-width": 3,
   "line-dasharray": [1, 2],
 });
 
+/** Green areas by kind; water (rivers, canals, lakes) in its own colour and more opaque. */
 export const greenPaint = (c: DataColors) => ({
-  "fill-color": c.greenArea,
-  "fill-opacity": 0.45,
+  "fill-color": ["match", ["get", "kind"], "water", c.water, c.greenArea],
+  "fill-opacity": ["match", ["get", "kind"], "water", 0.8, 0.45],
 });
 
 /** Tree crowns at their real size around `lat` (circles grow with the zoom). */

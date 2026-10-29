@@ -55,3 +55,29 @@ export type DirectionsResponse = { maneuvers: Maneuver[]; source: string };
 /** Map layers served per grid tile (x = floor(lon / 0.006), y = floor(lat / 0.004)). */
 export type TileLayer =
   "shadows" | "buildings" | "danger" | "trees" | "green" | "air";
+
+/** One hour of /api/weather; values are null when Bright Sky has none (e.g. no probability
+ * for measured hours). `time` is local "HH:MM". */
+export type WeatherHour = {
+  time: string;
+  timestamp: string;
+  temperature_c: number | null;
+  cloud_cover: number | null;
+  precipitation_mm: number | null;
+  precipitation_probability: number | null;
+  sunshine_min: number | null;
+  wind_speed_kmh: number | null;
+  wind_direction: number | null;
+  condition: string | null;
+  icon: string | null;
+  /** Measured (past hours) rather than forecast. */
+  observed: boolean;
+};
+
+/** /api/weather?date=…: every hour of one day in Heilbronn (DWD data via Bright Sky). */
+export type WeatherDay = {
+  date: string;
+  source: string;
+  attribution: string;
+  hours: WeatherHour[];
+};

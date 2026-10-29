@@ -10,3 +10,8 @@ export function resolveTheme(
   if (setting !== "auto") return setting;
   return sunElevation !== null && sunElevation < 0 ? "dark" : "light";
 }
+
+/** The theme button cycles Automatisch → Hell → Dunkel. */
+export function nextTheme(setting: ThemeSetting): ThemeSetting {
+  return setting === "auto" ? "light" : setting === "light" ? "dark" : "auto";
+}

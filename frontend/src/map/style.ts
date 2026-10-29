@@ -9,7 +9,7 @@ type Theme = "light" | "dark";
 
 export const ATTRIBUTION =
   "© OpenStreetMap · LoD2: LGL, dl-de/by-2.0 · Baumkataster: Stadt Heilbronn · ATRAI · " +
-  "Valhalla/FOSSGIS · Suche: Nominatim · Grünflächen: OpenStreetMap";
+  "Valhalla/FOSSGIS · Suche: Nominatim · Grünflächen und Gewässer: OpenStreetMap";
 
 /** Start view: Marktplatz (docs/superpowers/plans/2026-10-28-frontend-plan.md). */
 export const START_VIEW = {

@@ -1,6 +1,6 @@
 import { useApp } from "../app/state";
 import { t } from "../i18n";
-import { cardModel, splitKeyNumber } from "./cardModel";
+import { cardModel, splitKeyNumber } from "./routeCardModel";
 import { ShadeStrip } from "./ShadeStrip";
 
 /** Both routes side by side, the finding in large type, and the shade strip of the cool route. */

@@ -2,17 +2,24 @@
    left, no shadow, sections separated by space. Tokens only. */
 
 .panel {
-  /* Room for MapLibre's zoom and compass at top right: 10 px margin + 29 px button + a gap */
-  --map-controls: 48px;
+  /* Room for 44 px map controls, their 10 px margin, and a gap. */
+  --map-controls: calc(var(--touch) + var(--space-5));
   position: absolute;
   top: var(--space-4);
   left: var(--space-4);
-  z-index: 1;
+  /* above MapLibre's controls (z-index 2): on a phone the attribution would cover the panel */
+  z-index: 3;
   width: min(
     var(--panel-width),
     calc(100% - var(--space-4) - var(--map-controls))
   );
-  max-height: calc(100% - 2 * var(--space-4));
+  /* Leave the bottom attribution control clear, including when its text is expanded: on tablets
+     and small laptops it also reaches under the panel, not only on phones. 10px is MapLibre's control
+     margin. */
+  max-height: calc(
+    100% - 2 * var(--space-4) - var(--map-attribution-height, var(--touch)) -
+      10px
+  );
   overflow-y: auto;
   padding: var(--space-5);
   border-radius: var(--radius);
@@ -56,11 +63,72 @@
   font-size: var(--text-sm);
 }
 
-.switches {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+/* Header: the brand left, language and theme as two compact buttons right */
+.panel-header {
+  display: flex;
   gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.switches {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.icon-button {
+  display: inline-flex;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.icon-button:hover {
+  background: var(--ground);
+}
+.icon-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.theme-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.theme-icon .fill,
+.theme-icon path:only-child {
+  fill: currentColor;
+}
+
+/* Map and layers: folded below the planner */
+.map-section {
   margin-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+.map-section summary {
+  display: flex;
+  min-height: var(--touch);
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.map-section summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .field {
@@ -84,4 +152,11 @@
 }
 .field select:focus-visible {
   border-color: var(--accent);
+}
+
+/* Phone width: less padding, so the route table keeps its five columns */
+@media (max-width: 480px) {
+  .panel {
+    padding: var(--space-4);
+  }
 }

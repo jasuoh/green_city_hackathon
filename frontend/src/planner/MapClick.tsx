@@ -1,7 +1,8 @@
 import { LngLatBounds, Marker } from "maplibre-gl";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { Place } from "../api/types";
 import { useApp } from "../app/state";
+import { t } from "../i18n";
 import { readTokens } from "../map/layers/style";
 import { useMap } from "../map/useMap";
 import { clickTarget } from "./places";
@@ -10,22 +11,42 @@ const PANEL_SPACE = 380 + 2 * 16 + 40; // panel width, its margins, and air
 
 type Theme = "light" | "dark";
 
-function useMarker(place: Place | null, token: "accent" | "ink", theme: Theme) {
+function useMarker(
+  place: Place | null,
+  token: "accent" | "ink",
+  theme: Theme,
+  label: string,
+) {
   const map = useMap();
+  const marker = useRef<Marker | null>(null);
   useEffect(() => {
     if (!map || !place) return;
     const color = readTokens(theme, [token])[token];
-    const marker = new Marker({ color })
+    const m = new Marker({ color })
       .setLngLat([place.lon, place.lat])
       .addTo(map);
+    marker.current = m;
     return () => {
-      marker.remove();
+      m.remove();
+      marker.current = null;
     };
   }, [map, place, token, theme]);
+  // MapLibre names every marker "Map marker" in the map's first language: say which one it is
+  useEffect(() => {
+    const element = marker.current?.getElement();
+    element?.setAttribute("aria-label", label);
+    element?.setAttribute("title", label);
+  }, [map, place, theme, label]);
 }
 
 /** Map clicks set start, then destination; markers show both; the map shows what was chosen. */
-export function MapClick({ theme }: { theme: Theme }) {
+export function MapClick({
+  theme,
+  disabled = false,
+}: {
+  theme: Theme;
+  disabled?: boolean; // while navigating, a tap must not move start or destination
+}) {
   const map = useMap();
   const { state, dispatch } = useApp();
   const { start, end } = state;
@@ -33,6 +54,7 @@ export function MapClick({ theme }: { theme: Theme }) {
   useEffect(() => {
     if (!map) return;
     const onClick = (e: { lngLat: { lng: number; lat: number } }) => {
+      if (disabled) return;
       const target = clickTarget(state);
       if (target === "setStart" && state.end)
         dispatch({ type: "setEnd", place: null });
@@ -50,10 +72,10 @@ export function MapClick({ theme }: { theme: Theme }) {
     return () => {
       map.off("click", onClick);
     };
-  }, [map, state, dispatch]);
+  }, [map, state, dispatch, disabled]);
 
-  useMarker(start, "accent", theme);
-  useMarker(end, "ink", theme);
+  useMarker(start, "accent", theme, t(state.language, "startLabel"));
+  useMarker(end, "ink", theme, t(state.language, "endLabel"));
 
   // Show the chosen points, keeping them clear of the panel (wide screens)
   useEffect(() => {

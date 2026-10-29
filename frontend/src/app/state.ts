@@ -27,6 +27,8 @@ export type AppState = {
   route: RouteResponse | null;
   /** Sun elevation of the route answer, for the chosen date and time; null when unknown. */
   sunElevation: number | null;
+  /** The play button runs the day on the slider (#84). */
+  playing: boolean;
 };
 
 export type Action =
@@ -38,7 +40,8 @@ export type Action =
   | { type: "setTheme"; theme: ThemeSetting }
   | { type: "setLanguage"; language: Language }
   | { type: "toggleLayer"; layer: LayerId }
-  | { type: "setRoute"; route: RouteResponse | null };
+  | { type: "setRoute"; route: RouteResponse | null }
+  | { type: "setPlaying"; playing: boolean };
 
 /** English if the browser asks for it, else German (the default). */
 const browserLanguage = (): Language =>
@@ -65,6 +68,7 @@ export function initialState(today: string): AppState {
     },
     route: null,
     sunElevation: null,
+    playing: false,
   };
 }
 
@@ -89,6 +93,8 @@ export function reducer(state: AppState, action: Action): AppState {
     // The slider was released: only the route follows, so a late commit cannot move the slider
     case "commitTime":
       return { ...state, routeTime: action.time };
+    case "setPlaying":
+      return { ...state, playing: action.playing };
     case "setDate":
       return { ...state, date: action.date, sunElevation: null };
     case "toggleWinter":

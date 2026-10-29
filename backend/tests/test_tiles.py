@@ -241,12 +241,25 @@ def test_green_is_clipped_per_tile(green_data):
     assert shapely.union_all(parts).area == pytest.approx(0.002 * 0.001, rel=1e-3)
 
 
+def test_green_city_wide_in_one_piece(green_data):
+    r = client.get("/api/green")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/geo+json"
+    feats = r.json()["features"]
+    assert sorted(f["properties"]["kind"] for f in feats) == ["park", "wood"]
+    # not clipped at tile borders: the park is whole (simplified by about a metre)
+    park = next(f for f in feats if f["properties"]["kind"] == "park")
+    area = shapely.geometry.shape(park["geometry"]).area
+    assert area == pytest.approx(0.002 * 0.001, rel=0.05)
+
+
 def test_missing_green_file_gives_empty_tiles(live_data):
     # live data from before green areas
     assert not (live_data / "green.parquet").exists()
     x, y = tile_of(*lonlat(1))
     r = client.get(f"/api/green/{x}/{y}")
     assert r.status_code == 200 and r.json() == EMPTY
+    assert client.get("/api/green").json() == EMPTY
     assert client.get(f"/api/buildings/{x}/{y}").status_code == 200
 
 
@@ -261,7 +274,7 @@ def test_sample_has_green_areas():
     ]
     assert feats
     kinds = {f["properties"]["kind"] for f in feats}
-    assert kinds <= {"park", "meadow", "wood", "garden"}
+    assert kinds <= {"park", "meadow", "wood", "garden", "water"}
 
 
 @pytest.mark.usefixtures("no_full_data")
@@ -314,5 +327,6 @@ def test_missing_data_is_503(tmp_path, monkeypatch):
         assert client.get("/api/trees/1536/12285").status_code == 503
         assert client.get("/api/air/1536/12285").status_code == 503
         assert client.get("/api/green/1536/12285").status_code == 503
+        assert client.get("/api/green").status_code == 503
     finally:
         shade.reset()
