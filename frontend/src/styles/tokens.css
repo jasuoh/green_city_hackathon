@@ -18,7 +18,7 @@
   --route-cool: #0d366b;
   --route-fast: #e8762b;
   --sun: #f2b705;
-  --shadow: #2a4d8f; /* used at opacity 0.42 */
+  --shadow: #5c554d; /* warm grey, clear of the blues and violets (route, water, rain); opacity 0.42 */
   --danger: #d03b3b;
   --green-area: #9ccf8f; /* used at opacity 0.45 */
   --water: #8cc4d8; /* rivers, canals, lakes; used at opacity 0.8 */
@@ -72,7 +72,7 @@
   --route-cool: #6fa0f0;
   --route-fast: #f08c45;
   --sun: #f5c533;
-  --shadow: #5b7fc4;
+  --shadow: #736b60;
   --danger: #e25b5b;
   --green-area: #5f8f55;
   --water: #2f6476;

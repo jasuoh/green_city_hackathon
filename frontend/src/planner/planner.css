@@ -95,6 +95,11 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
+/* The empty start screen's one line on what the app does */
+.intro {
+  margin: 0;
+  font-size: var(--text-sm);
+}
 
 /* Bike / on foot: two equal segments, the chosen one in ink */
 .segmented {
@@ -415,8 +420,11 @@
 }
 
 .strip-legend .half {
-  background: var(--ground);
-  border: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    to right,
+    var(--shadow) 0 2px,
+    var(--sun) 2px 4px
+  );
 }
 
 .strip-legend .sun {

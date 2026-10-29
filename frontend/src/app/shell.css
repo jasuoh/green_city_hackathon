@@ -47,7 +47,7 @@
   stroke-width: 2;
 }
 .mark path {
-  fill: var(--shadow);
+  fill: var(--accent); /* the cool route's blue; --shadow is a map colour now */
 }
 
 .panel h1 {

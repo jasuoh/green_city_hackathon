@@ -4,9 +4,16 @@ import { fetchPlaces } from "../api/client";
 import type { Language, NamedPlace } from "../api/types";
 import { useApp } from "../app/state";
 import { t } from "../i18n";
-import { catalogPlace, labelledPlaces, pickActions } from "../planner/places";
+import {
+  catalogPlace,
+  hiddenLabels,
+  labelledPlaces,
+  pickActions,
+} from "../planner/places";
 import { useMap } from "./useMap";
 import "./placeLabels.css";
+
+const LABEL_GAP = 4; // px between two shown labels
 
 /**
  * Names of the important places (/api/places) on the map from zoom 14. HTML markers, because the
@@ -68,7 +75,24 @@ export function PlaceLabels({
         .setLngLat([p.lon, p.lat])
         .addTo(map);
     });
-    return () => markers.forEach((m) => m.remove());
+    // HTML markers have no collision handling: hide the later of two that would overlap
+    const declutter = () => {
+      const els = markers.map((m) => m.getElement());
+      els.forEach((el) => (el.style.visibility = ""));
+      const hidden = hiddenLabels(
+        els.map((el) => el.getBoundingClientRect()),
+        LABEL_GAP,
+      );
+      els.forEach((el, i) => {
+        if (hidden[i]) el.style.visibility = "hidden";
+      });
+    };
+    declutter();
+    map.on("moveend", declutter);
+    return () => {
+      map.off("moveend", declutter);
+      markers.forEach((m) => m.remove());
+    };
   }, [map, places, language, zoom, dispatch]);
 
   return null;
