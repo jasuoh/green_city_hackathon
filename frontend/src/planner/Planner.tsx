@@ -24,7 +24,7 @@ import "./planner.css";
  * `routeActions` (the simulation button) shows below the route card once a route is ready.
  */
 export function Planner({ routeActions }: { routeActions?: ReactNode }) {
-  const { state } = useApp();
+  const { state, dispatch } = useApp();
   const lang = state.language;
   // the day plays (the route follows when it stops); the rain radar plays without the route
   const dayPlaying = state.playing && state.rainFrame === null;
@@ -48,6 +48,15 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
       <PlaceSearch which="start" places={places} />
       <PlaceSearch which="end" places={places} />
       <p className="hint">{t(lang, "mapHint")}</p>
+      {(state.start || state.end) && (
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={() => dispatch({ type: "clearTrip" })}
+        >
+          {t(lang, "clearTrip")}
+        </button>
+      )}
       <div className="trip-row">
         <ModeSwitch />
         <WinterToggle />

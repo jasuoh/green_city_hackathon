@@ -54,6 +54,22 @@ test("setStart and setEnd store the place", () => {
   expect(reducer(s, { type: "setEnd", place: bahnhof }).end).toBe(bahnhof);
 });
 
+test("clearTrip forgets start, destination and route; the rest stays", () => {
+  let s = initialState(TODAY);
+  s = reducer(s, { type: "setStart", place: bahnhof });
+  s = reducer(s, { type: "setEnd", place: { ...bahnhof, lon: 9.22 } });
+  s = reducer(s, { type: "setMode", mode: "walk" });
+  s = reducer(s, { type: "setRoute", route });
+  const cleared = reducer(s, { type: "clearTrip" });
+  expect(cleared).toEqual({
+    ...s,
+    start: null,
+    end: null,
+    route: null,
+    sunElevation: null,
+  });
+});
+
 test("toggleWinter twice returns to summer", () => {
   const once = reducer(initialState(TODAY), { type: "toggleWinter" });
   expect(once.season).toBe("winter");
