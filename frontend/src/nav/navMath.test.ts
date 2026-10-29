@@ -15,10 +15,9 @@ import {
   shadeAt,
   simulation,
   SIM_SECONDS,
+  pillKind,
   sunSummary,
 } from "./navMath";
-import { de } from "../i18n/de";
-import { en } from "../i18n/en";
 
 // Points given in metres east / north of a corner in Heilbronn
 const O: LonLat = [9.2, 49.14];
@@ -218,7 +217,8 @@ test("after sunset it says night, with no shade share", () => {
   });
 });
 
-test("the night pill is translated", () => {
-  expect(de.navNight).toBe("Nachts: kein Sonnenschutz nötig");
-  expect(en.navNight).toBe("At night: no sun to avoid");
+test("the pill: off the route first, then night, else shade or sun here", () => {
+  expect(pillKind(12, true, "sun")).toBe("off");
+  expect(pillKind(null, true, "sun")).toBe("night");
+  expect(pillKind(null, false, "half")).toBe("half");
 });

@@ -193,6 +193,16 @@ export function sunSummary(
   };
 }
 
+/** What the pill says: off the route wins, then night (no shade to follow), else shade here. */
+export function pillKind(
+  offRoute: number | null,
+  night: boolean,
+  kind: ShadeKind,
+): "off" | "night" | ShadeKind {
+  if (offRoute !== null) return "off";
+  return night ? "night" : kind;
+}
+
 /** Gives positions along a track until the returned function is called. */
 export type PositionSource = (
   track: Track,
