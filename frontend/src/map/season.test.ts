@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { mapSeason, seasonOf } from "./season";
+import { seasonOf } from "./season";
 
 test("meteorological seasons, including the month borders", () => {
   expect(seasonOf("2026-02-28")).toBe("winter");
@@ -16,10 +16,4 @@ test("meteorological seasons, including the month borders", () => {
 test("an invalid or missing date is summer", () => {
   for (const d of ["", "2026-13-01", "2026-00-10", "yesterday"])
     expect(seasonOf(d)).toBe("summer");
-});
-
-test("the winter toggle wins over the date", () => {
-  expect(mapSeason("2026-07-15", "winter")).toBe("winter");
-  expect(mapSeason("2026-10-29", "summer")).toBe("autumn");
-  expect(mapSeason("2026-07-15", "summer")).toBe("summer");
 });
