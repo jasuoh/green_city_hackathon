@@ -3,10 +3,12 @@ import type { GeoJSONSource } from "maplibre-gl";
 import { useEffect, useMemo } from "react";
 import { fetchTile } from "../api/client";
 import type { TileLayer } from "../api/types";
-import { createTileLoader, visibleTiles } from "./tiles";
+import { createLimiter, createTileLoader, visibleTiles } from "./tiles";
 import { useMap } from "./useMap";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
+// Shared by every tile layer: of the browser's six connections, two stay free for search and route
+const tileRequests = createLimiter(4);
 
 type Options = {
   sourceId: string;
@@ -29,7 +31,9 @@ export function useTileLayer(
   const map = useMap();
   const load = useMemo(
     () =>
-      createTileLoader((x, y, t, signal) => fetchTile(layer, x, y, t, signal)),
+      createTileLoader((x, y, t, signal) =>
+        tileRequests(() => fetchTile(layer, x, y, t, signal), signal),
+      ),
     [layer],
   );
 

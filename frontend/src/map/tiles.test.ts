@@ -1,6 +1,6 @@
 import type { FeatureCollection } from "geojson";
 import { expect, test, vi } from "vitest";
-import { createTileLoader, tileOf, visibleTiles } from "./tiles";
+import { createLimiter, createTileLoader, tileOf, visibleTiles } from "./tiles";
 
 test("tile of Marktplatz", () =>
   expect(tileOf(9.2193, 49.1417)).toEqual({ x: 1536, y: 12285 }));
@@ -78,4 +78,64 @@ test("an aborted load rejects with AbortError and caches nothing", async () => {
   await expect(pending).rejects.toMatchObject({ name: "AbortError" });
   fetchTile.mockImplementation(async (x) => square(x));
   expect((await load([{ x: 1, y: 0 }])).features).toHaveLength(1);
+});
+
+// A task that resolves when its `finish` is called, and records when it started
+function controlled(started: number[], id: number) {
+  let finish!: () => void;
+  let fail!: (e: Error) => void;
+  const done = new Promise<number>((res, rej) => {
+    finish = () => res(id);
+    fail = rej;
+  });
+  return {
+    task: () => {
+      started.push(id);
+      return done;
+    },
+    finish,
+    fail,
+  };
+}
+
+test("the limiter runs at most `max` tasks at once, the next one when a slot frees", async () => {
+  const run = createLimiter(2);
+  const started: number[] = [];
+  const tasks = [1, 2, 3, 4].map((id) => controlled(started, id));
+  const results = tasks.map((t) => run(t.task));
+  await Promise.resolve();
+  expect(started).toEqual([1, 2]);
+  tasks[1].finish();
+  await expect(results[1]).resolves.toBe(2);
+  expect(started).toEqual([1, 2, 3]);
+  tasks[0].fail(new Error("tile failed"));
+  await expect(results[0]).rejects.toThrow("tile failed");
+  expect(started).toEqual([1, 2, 3, 4]); // a failure frees its slot too
+});
+
+test("a queued task whose load was aborted never starts and frees no slot it never had", async () => {
+  const run = createLimiter(1);
+  const started: number[] = [];
+  const first = controlled(started, 1);
+  const stale = controlled(started, 2);
+  const next = controlled(started, 3);
+  const controller = new AbortController();
+  run(first.task);
+  const aborted = run(stale.task, controller.signal);
+  const result = run(next.task);
+  controller.abort();
+  await expect(aborted).rejects.toMatchObject({ name: "AbortError" });
+  first.finish();
+  next.finish();
+  await expect(result).resolves.toBe(3);
+  expect(started).toEqual([1, 3]);
+});
+
+test("a task that throws before it returns a promise still frees its slot", async () => {
+  const run = createLimiter(1);
+  const broken = run<number>(() => {
+    throw new Error("broken");
+  });
+  await expect(broken).rejects.toThrow("broken");
+  await expect(run(async () => 2)).resolves.toBe(2);
 });
