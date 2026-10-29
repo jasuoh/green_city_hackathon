@@ -172,23 +172,26 @@
    which stay visible and usable above it. */
 @media (max-width: 600px) {
   .planner-panel {
+    /* open: below the controls (3 × 44 px, 10 px margin), the attribution (MapView measures it)
+       and air */
+    --sheet-open-height: calc(
+      100dvh - 3 * var(--touch) - 10px -
+        var(--map-attribution-height, var(--touch)) - 2 * var(--space-2)
+    );
     top: auto;
     right: 0;
     bottom: 0;
     left: 0;
     width: auto;
-    max-height: 40dvh;
+    /* never taller than open: on very short screens (landscape) both are the open height */
+    max-height: min(40dvh, var(--sheet-open-height));
     /* the sticky handle must not cover what is scrolled into view */
     scroll-padding-top: calc(var(--touch) + var(--space-2));
     padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
     border-radius: var(--radius) var(--radius) 0 0;
   }
   .planner-panel.sheet-open {
-    /* the controls (3 × 44 px, 10 px margin), the attribution (MapView measures it) and air */
-    max-height: calc(
-      100dvh - 3 * var(--touch) - 10px -
-        var(--map-attribution-height, var(--touch)) - 2 * var(--space-2)
-    );
+    max-height: var(--sheet-open-height);
   }
   .sheet-toggle {
     position: sticky;

@@ -20,6 +20,7 @@ import { START_VIEW } from "../map/style";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Legend } from "./Legend";
 import { SheetToggle } from "./Sheet";
+import { afterRoute } from "./sheetTrip";
 import { AppContext, initialState, reducer } from "./state";
 import { sunElevation } from "./sun";
 import { resolveTheme } from "./theme";
@@ -94,8 +95,9 @@ function App() {
   const shownKey = useRef("");
   const [newTrip, setNewTrip] = useState(0);
   useEffect(() => {
-    if (!state.route || shownKey.current === latestKey.current) return;
-    shownKey.current = latestKey.current;
+    const next = afterRoute(shownKey.current, latestKey.current, !!state.route);
+    shownKey.current = next.shown;
+    if (!next.collapse) return;
     setSheetOpen(false);
     setNewTrip((n) => n + 1);
   }, [state.route]);
