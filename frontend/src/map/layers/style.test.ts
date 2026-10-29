@@ -92,7 +92,7 @@ test("green, water and tree paint from the design system", () => {
   const t = treesPaint(colors, 49.14);
   expect(t["circle-color"]).toBe("#3f8f4a");
   // the flat crowns (zoom 15) stay in the background of the start view
-  expect(t["circle-opacity"]).toBeLessThanOrEqual(0.4);
+  expect(t["circle-opacity"]).toBe(0.4);
   expect(t["circle-radius"][0]).toBe("interpolate");
 });
 

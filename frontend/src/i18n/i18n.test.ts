@@ -18,8 +18,9 @@ test("t picks the language", () => {
   expect(t("en", "themeLight")).toBe("Light");
 });
 
-test("the start screen says in one line what the app does", () => {
-  expect(de.introLine).toMatch(/schnellste/i);
-  expect(en.introLine).toMatch(/fastest/i);
-  expect(de.dangerNeedsBike).toBeTruthy();
+test("the start screen says in one line what the app does, promising safety only by bike", () => {
+  expect(de.introLine).toMatch(/schnellste.*kühlere.*mit dem Rad sicherere/i);
+  expect(en.introLine).toMatch(/fastest.*cooler.*safer by bike/i);
+  expect(de.dangerNeedsBike).toMatch(/Radroute/);
+  expect(en.dangerNeedsBike).toMatch(/bike route/);
 });

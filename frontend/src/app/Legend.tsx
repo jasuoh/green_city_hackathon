@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Messages } from "../i18n";
 import { t } from "../i18n";
 import { AIR_COLORS } from "../map/layers/style";
@@ -29,6 +30,8 @@ const AIR_SCALE = `linear-gradient(to right, ${AIR_COLORS.clean}, ${AIR_COLORS.m
 export function Legend() {
   const { state, dispatch } = useApp();
   const lang = state.language;
+  const dangerHintId = useId();
+  const dangerWhy = state.layers.danger && !dangerShown(state);
   return (
     <fieldset className="legend">
       <legend>{t(lang, "legendLabel")}</legend>
@@ -53,6 +56,10 @@ export function Legend() {
                 <label className="check">
                   <input
                     type="checkbox"
+                    // the danger switch can be on while nothing shows: say why
+                    aria-describedby={
+                      layer === "danger" && dangerWhy ? dangerHintId : undefined
+                    }
                     checked={state.layers[layer]}
                     onChange={() => dispatch({ type: "toggleLayer", layer })}
                   />
@@ -65,11 +72,11 @@ export function Legend() {
                   {text}
                 </span>
               )}
-              {layer === "danger" &&
-                state.layers.danger &&
-                !dangerShown(state) && (
-                  <p className="hint">{t(lang, "dangerNeedsBike")}</p>
-                )}
+              {layer === "danger" && dangerWhy && (
+                <p id={dangerHintId} className="hint">
+                  {t(lang, "dangerNeedsBike")}
+                </p>
+              )}
               {layer === "air" && state.layers.air && (
                 <p className="hint">{t(lang, "airLegend")}</p>
               )}
