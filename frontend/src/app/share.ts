@@ -13,11 +13,13 @@ const coord = (x: number) => String(Math.round(x * 1e5) / 1e5);
 
 /**
  * The query (without "?") for the start, destination and settings of `state`; empty before a
- * place is chosen, so a reloaded or bookmarked start page keeps today's date and the browser's
- * language.
+ * place is chosen (but for the rain demo), so a reloaded or bookmarked start page keeps today's
+ * date and the browser's language.
  */
-export function toQuery(state: AppState): string {
-  if (!state.start && !state.end) return "";
+export function toQuery(state: AppState, rainDemo = false): string {
+  // the made-up rain front (#82) stays with the link, so a reload or a shared link shows it too
+  const demo = rainDemo ? "rain=demo" : "";
+  if (!state.start && !state.end) return demo;
   const q = new URLSearchParams();
   const put = (key: "from" | "to", place: DisplayPlace | null) => {
     if (!place) return;
@@ -32,6 +34,7 @@ export function toQuery(state: AppState): string {
   q.set("time", state.routeTime);
   if (state.season === "winter") q.set("winter", "1");
   q.set("lang", state.language);
+  if (rainDemo) q.set("rain", "demo");
   return q.toString();
 }
 

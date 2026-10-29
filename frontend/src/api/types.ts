@@ -56,7 +56,12 @@ export type DirectionsResponse = { maneuvers: Maneuver[]; source: string };
 
 /** Map layers served per grid tile (x = floor(lon / 0.006), y = floor(lat / 0.004)). */
 export type TileLayer =
-  "shadows" | "buildings" | "danger" | "trees" | "green" | "air";
+  | "shadows"
+  | "buildings"
+  | "danger"
+  | "trees"
+  | "green"
+  | "air";
 
 /** One hour of /api/weather; values are null when Bright Sky has none (e.g. no probability
  * for measured hours). `time` is local "HH:MM". */

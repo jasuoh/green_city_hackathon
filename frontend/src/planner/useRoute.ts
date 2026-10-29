@@ -29,7 +29,8 @@ export function rainRequest(q: RouteQuery, radar: Radar): boolean {
 }
 
 export type RouteStatus =
-  { state: "idle" | "loading" | "ready" } | { state: "error"; error: unknown };
+  | { state: "idle" | "loading" | "ready" }
+  | { state: "error"; error: unknown };
 
 /**
  * Fetches the route whenever the request changes; a newer request aborts the older one, and an

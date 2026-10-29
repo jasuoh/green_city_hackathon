@@ -23,7 +23,8 @@ const CATEGORY: Record<string, keyof Messages> = {
 type Props = { which: "start" | "end"; places: NamedPlace[] };
 
 type Search =
-  { state: "idle" | "searching" | "failed" } | { state: "done"; hits: Place[] };
+  | { state: "idle" | "searching" | "failed" }
+  | { state: "done"; hits: Place[] };
 
 /**
  * Start or destination in one field: while it has focus, the important places matching the text

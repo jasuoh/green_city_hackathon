@@ -112,3 +112,15 @@ test("a very long name is cut, not refused", () => {
 test("the language from the link wins", () => {
   expect(fromQuery("?lang=en", base).language).toBe("en");
 });
+
+test("the rain demo stays in the link, also before a place is chosen", () => {
+  expect(toQuery(base, true)).toBe("rain=demo");
+  const q = new URLSearchParams(
+    toQuery({ ...base, start: hbf, end: park }, true),
+  );
+  expect(q.get("rain")).toBe("demo");
+  expect(q.get("from")).toBe("9.20726,49.14246");
+  expect(
+    new URLSearchParams(toQuery({ ...base, start: hbf })).has("rain"),
+  ).toBe(false);
+});
