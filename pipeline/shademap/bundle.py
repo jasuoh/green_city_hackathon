@@ -19,9 +19,23 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-# .parent, not .parents[2]: the Dockerfile runs this file from /, where parents[2] does not exist
+# the repository root for `pack` (pipeline/shademap/bundle.py → ../..). Written with .parent, which
+# never fails: the Dockerfile runs a copy at /bundle.py, where .parents[2] would raise IndexError
 REPO = Path(__file__).resolve().parent.parent.parent
 ASSET = "live-data.tar.gz"
+# everything the deploy needs: the backend's required files plus walk network and green (with water)
+FILES = (
+    "faces",
+    "blocks",
+    "trees",
+    "bike_edges",
+    "bike_points",
+    "bike_lines",
+    "walk_edges",
+    "walk_points",
+    "walk_lines",
+    "green",
+)
 GITHUB_REPO = "jasuoh/green_city_hackathon"
 
 
@@ -38,10 +52,11 @@ def sha256(path):
 
 
 def pack(src, out):
-    """The .parquet files of `src` as a flat .tar.gz (same bytes for the same files); its sha256."""
-    files = sorted(Path(src).glob("*.parquet"))
-    if not files:
-        raise BundleError(f"no .parquet files in {src}: run `make data` first")
+    """The FILES of `src` as a flat .tar.gz (same bytes for the same files); its sha256."""
+    missing = [n for n in FILES if not (Path(src) / f"{n}.parquet").is_file()]
+    if missing:
+        raise BundleError(f"missing in {src}: {', '.join(missing)}; run `make data` first")
+    files = sorted(Path(src) / f"{n}.parquet" for n in FILES)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     with Path(out).open("wb") as raw, gzip.GzipFile("", "wb", fileobj=raw, mtime=0) as gz:
         with tarfile.open(fileobj=gz, mode="w") as tar:
@@ -86,6 +101,8 @@ def _get(url, token, accept):
         return urllib.request.urlopen(req, timeout=60)
     except urllib.error.HTTPError as ex:
         raise BundleError(f"GET {url}: {ex.code} {ex.reason}") from None
+    except (urllib.error.URLError, TimeoutError) as ex:
+        raise BundleError(f"GET {url}: {getattr(ex, 'reason', ex)}") from None
 
 
 def download(repo, tag, token, out):
@@ -126,7 +143,7 @@ def main(argv=None):
             unpack(archive, args.sha256, args.dest)
         print(f"data bundle {args.tag} unpacked into {args.dest}")
         return 0
-    except BundleError as ex:
+    except (BundleError, OSError) as ex:  # OSError: e.g. a timeout while reading the download
         print(f"error: {ex}", file=sys.stderr)
         return 1
 

@@ -253,6 +253,9 @@ download or a wrong checksum fails the build, so Render keeps the last good depl
 Locally: `docker build --secret id=gh_token,env=GH_TOKEN -t app .` with `GH_TOKEN=$(gh auth token)`;
 add `--no-cache` if an earlier build without the secret is cached (the secret is not part of
 the cache key).
+The same on Render: if the service built once before the secret file `gh_token` was added, the
+empty data layer stays cached and `/api/health` keeps saying `"sample"`. After adding the secret,
+use **Manual Deploy → Clear build cache & deploy**.
 
 After a deploy, check `https://<url>/api/health` for `"data": "full"` and open the start view
 once: the first buildings tile after a cold start takes 10–13 s.
