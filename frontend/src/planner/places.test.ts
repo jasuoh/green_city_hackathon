@@ -5,6 +5,7 @@ import {
   clickTarget,
   labelledPlaces,
   placeText,
+  samePlace,
   shortLabel,
   suggestPlaces,
   uniqueByLabel,
@@ -127,4 +128,12 @@ test("external labels are never inferred to be catalogue selections", () => {
   expect(placeText({ ...external, catalogueId: "missing" }, "en")).toBe(
     "Rathaus",
   );
+});
+
+test("samePlace: closer than 20 m counts as the same spot", () => {
+  const hbf = { label: "Hauptbahnhof", lon: 9.2073, lat: 49.1425 };
+  expect(samePlace(hbf, { ...hbf, label: "Punkt" })).toBe(true);
+  expect(samePlace(hbf, { ...hbf, lon: 9.2074 })).toBe(true); // about 7 m east
+  expect(samePlace(hbf, { ...hbf, lat: 49.1427 })).toBe(false); // about 22 m north
+  expect(samePlace(hbf, null)).toBe(false);
 });

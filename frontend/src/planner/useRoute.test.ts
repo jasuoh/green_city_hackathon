@@ -41,3 +41,7 @@ test("catalogue display translations do not change route coordinates", () => {
     routeRequest({ ...base, start: hbf, end: park }),
   );
 });
+
+test("no request when start and destination are the same spot", () => {
+  expect(routeRequest({ ...base, start: hbf, end: { ...hbf } })).toBeNull();
+});

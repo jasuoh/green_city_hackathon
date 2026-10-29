@@ -3,11 +3,12 @@ import { fetchRoute, type RouteQuery } from "../api/client";
 import type { RouteResponse } from "../api/types";
 import { type AppState, useApp } from "../app/state";
 import { latest, STALE } from "../latest";
+import { samePlace } from "./places";
 
-/** The route request for the current state; null until start and destination are set. */
+/** The route request for the current state; null until start and destination are two places. */
 export function routeRequest(state: AppState): RouteQuery | null {
   const { start, end } = state;
-  if (!start || !end) return null;
+  if (!start || !end || samePlace(start, end)) return null;
   return {
     from: [start.lon, start.lat],
     to: [end.lon, end.lat],
