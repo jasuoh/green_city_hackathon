@@ -9,7 +9,7 @@ import type {
   RouteResponse,
   Season,
 } from "../api/types";
-import { isRainDemo } from "../rain/demo";
+import { isRainDemo, nextSlot } from "../rain/demo";
 import type { ThemeSetting } from "./theme";
 
 export type LayerId =
@@ -53,13 +53,15 @@ const browserLanguage = (): Language =>
   globalThis.navigator?.language?.toLowerCase().startsWith("en") ? "en" : "de";
 
 export function initialState(today: string): AppState {
+  // the rain demo starts now, inside the radar's two hours
+  const time = isRainDemo() ? nextSlot() : "15:00";
   return {
     start: null,
     end: null,
     mode: "bike",
     date: today,
-    time: "15:00",
-    routeTime: "15:00",
+    time,
+    routeTime: time,
     season: "summer",
     theme: "auto",
     language: browserLanguage(),

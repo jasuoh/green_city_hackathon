@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { berlinClock, rainLine, slotChips, withRadar } from "./rainText";
+import {
+  berlinClock,
+  navRainText,
+  rainLine,
+  slotChips,
+  withRadar,
+} from "./rainText";
 import type { Departure, RouteRain } from "./rainMath";
 
 const dry: RouteRain = {
@@ -68,4 +74,19 @@ test("the radar overrides the hourly forecast for the weather line while it sees
     precipitation_mm: 0,
     precipitation_probability: null,
   });
+  // the radar sees two hours at most; rain the hourly forecast has after that stays
+  expect(
+    withRadar({ ...w, rain_from: "13:00" }, { now: false, from: null })
+      .rain_from,
+  ).toBe("13:00");
+});
+
+test("the rain note while walking: here, or how far and how soon", () => {
+  expect(navRainText({ inM: 0, inMin: 0 }, "de")).toBe("Hier regnet es");
+  expect(navRainText({ inM: 600, inMin: 3 }, "de")).toBe(
+    "Regen in 3 min, nach 600 m",
+  );
+  expect(navRainText({ inM: 80, inMin: 0 }, "en")).toBe(
+    "Rain in 1 min, after 80 m",
+  );
 });

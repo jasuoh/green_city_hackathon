@@ -1,10 +1,10 @@
 import type { ImageSource } from "maplibre-gl";
-import { useEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import type { Language, Radar } from "../../api/types";
 import { berlinToUtc } from "../../app/sun";
 import { t } from "../../i18n";
 import { clockText } from "../../planner/timeSlots";
-import { frameIndex } from "../../rain/rainMath";
+import { frameIndex, WET } from "../../rain/rainMath";
 import { berlinClock } from "../../rain/rainText";
 import { useMap } from "../useMap";
 import { readTokens } from "./style";
@@ -20,7 +20,6 @@ type Props = {
 };
 
 const FULL = 8; // mm/h drawn at full strength: heavy rain
-const LIGHT = 0.2; // mm/h: less is left out
 const SCALE = 8; // px per grid cell in the image: room for the soft edges
 const SOFT = 6; // px of blur, so the 1 km cells read as rain clouds, not squares
 const EMPTY_PIXEL =
@@ -42,8 +41,8 @@ function drawFrame(mm: number[][], color: string): string {
   ctx.fillStyle = color;
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++) {
-      if (mm[r][c] < LIGHT) continue;
-      ctx.globalAlpha = 0.25 + 0.75 * Math.min(1, mm[r][c] / FULL);
+      if (mm[r][c] < WET) continue;
+      ctx.globalAlpha = 0.3 + 0.7 * Math.min(1, mm[r][c] / FULL);
       ctx.fillRect(c * SCALE, r * SCALE, SCALE, SCALE);
     }
   return canvas.toDataURL();
@@ -66,7 +65,8 @@ export function Rain({ visible, theme, time, radar, language }: Props) {
   );
   const coordinates = radar?.corners;
 
-  useEffect(() => {
+  // a layout effect: it runs before RainLayer's (passive) effect adds the layer on this source
+  useLayoutEffect(() => {
     if (!map || !coordinates) return;
     const coords = coordinates as [
       [number, number],
@@ -80,7 +80,7 @@ export function Rain({ visible, theme, time, radar, language }: Props) {
   }, [map, url, coordinates]);
 
   const paint = useMemo(
-    () => ({ "raster-opacity": 0.8, "raster-resampling": "linear" }),
+    () => ({ "raster-opacity": 0.65, "raster-resampling": "linear" }),
     [],
   );
   // the layer needs its source: only once the radar is there

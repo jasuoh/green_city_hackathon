@@ -100,6 +100,8 @@ export const de = {
   stripShade: "Schatten",
   stripHalf: "Halbschatten",
   stripSun: "Sonne",
+  navRainHere: "Hier regnet es",
+  navRainAhead: "Regen in {min} min, nach {dist}",
   rainLayer: "Regenradar",
   rainDemo: "Demo-Regen",
   rainDry: "Trocken bis zum Ziel",

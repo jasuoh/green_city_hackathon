@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApp } from "../app/state";
 import { berlinToUtc } from "../app/sun";
 import { t } from "../i18n";
@@ -21,6 +21,12 @@ export function RainLine() {
   const { state, dispatch } = useApp();
   const { radar, route, date, routeTime, language: lang } = state;
   const track = useMemo(() => route && buildTrack(route.cool_safe), [route]);
+  // the clock, a minute at a time: departures already past are not offered
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const fastTrack = useMemo(() => route && buildTrack(route.fastest), [route]);
   if (!radar || !route || !track || !fastTrack || date !== today()) return null;
 
@@ -34,15 +40,16 @@ export function RainLine() {
   // the fastest route only when its rain differs: then the choice of route matters
   const fastDiffers =
     rain && fast && rainLine(fast, lang) !== rainLine(rain, lang);
-  // the radar's first frame is now (to 5 minutes): departures from then on
-  const now = Date.parse(radar.frames[0].time);
-  const chips = slotChips(departures(radar, track, duration, now));
+  // from now, or from the radar's first frame if the clock is behind it
+  const from = Math.max(now, Date.parse(radar.frames[0].time));
+  const chips = slotChips(departures(radar, track, duration, from));
   const anyWet = chips.some((c) => !c.dry);
 
   return (
     <section className="rain-line" aria-label={t(lang, "rainLabel")}>
       <p
         className={rain && rain.wetAtM !== null ? "rain-text wet" : "rain-text"}
+        aria-live="polite"
       >
         <span className="swatch rain" aria-hidden="true" />
         {rain ? rainLine(rain, lang) : t(lang, "rainOutOfWindow")}

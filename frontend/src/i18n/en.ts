@@ -102,6 +102,8 @@ export const en: Messages = {
   stripShade: "Shade",
   stripHalf: "Half shade",
   stripSun: "Sun",
+  navRainHere: "Raining here",
+  navRainAhead: "Rain in {min} min, after {dist}",
   rainLayer: "Rain radar",
   rainDemo: "Demo rain",
   rainDry: "Dry all the way",

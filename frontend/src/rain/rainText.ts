@@ -52,10 +52,22 @@ export function withRadar(
 ): Weather {
   if (!soon) return w;
   if (soon.now) return { ...w, precipitation_mm: 1, rain_from: null };
+  // dry now; rain later: the radar's start, else the hourly forecast's, which looks further ahead
   return {
     ...w,
     precipitation_mm: 0,
     precipitation_probability: null,
-    rain_from: soon.from === null ? null : berlinClock(soon.from),
+    rain_from: soon.from === null ? w.rain_from : berlinClock(soon.from),
   };
+}
+
+/** The navigation's rain note: "Hier regnet es" or "Regen in 3 min, nach 600 m". */
+export function navRainText(
+  ahead: { inM: number; inMin: number },
+  lang: Language,
+): string {
+  if (ahead.inM < 10) return t(lang, "navRainHere");
+  return t(lang, "navRainAhead")
+    .replace("{min}", String(Math.max(1, ahead.inMin)))
+    .replace("{dist}", distanceText(ahead.inM, lang));
 }
