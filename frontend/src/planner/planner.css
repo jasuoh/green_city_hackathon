@@ -279,6 +279,16 @@
   font-weight: 400;
 }
 
+/* Without the full city data (DataNotice): one line above the search, not an alarm */
+.data-notice {
+  margin: 0;
+  padding: var(--space-2);
+  border-left: 3px solid var(--sun);
+  border-radius: var(--radius-sm);
+  background: var(--ground);
+  font-size: var(--text-sm);
+}
+
 /* The weather line (F2-6): above the route card, follows the chosen time. */
 .weather-line {
   display: flex;

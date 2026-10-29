@@ -2,6 +2,7 @@
 import type { Feature, FeatureCollection } from "geojson";
 import type {
   DirectionsResponse,
+  Health,
   Language,
   LonLat,
   Mode,
@@ -116,6 +117,11 @@ export function fetchDirections(
 /** All green areas and water of the city in one collection (about 130 KB gzipped). */
 export function fetchGreen(signal?: AbortSignal): Promise<FeatureCollection> {
   return request("/api/green", { signal });
+}
+
+/** Which data the backend runs on. */
+export function fetchHealth(signal?: AbortSignal): Promise<Health> {
+  return request("/api/health", { signal });
 }
 
 /** Hourly weather of one day (YYYY-MM-DD); 404 when there is no data for that day. */

@@ -5,6 +5,7 @@ import { useApp } from "../app/state";
 import { messageFor } from "../errors";
 import { t } from "../i18n";
 import { RainLine } from "../rain/RainLine";
+import { DataNotice } from "./DataNotice";
 import { Directions } from "./Directions";
 import { ModeSwitch } from "./ModeSwitch";
 import { samePlace } from "./places";
@@ -39,6 +40,7 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
 
   return (
     <section className="planner" aria-label={t(lang, "panelLabel")}>
+      <DataNotice />
       <PlaceSearch which="start" places={places} />
       <PlaceSearch which="end" places={places} />
       <p className="hint">{t(lang, "mapHint")}</p>

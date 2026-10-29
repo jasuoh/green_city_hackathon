@@ -1,0 +1,14 @@
+# Render Blueprint (docs/workflow.md#deploy): one web service built from the Dockerfile,
+# deployed on every push to main. Add the secret file gh_token in the dashboard (Environment):
+# without it the build has only the sample data.
+services:
+  - type: web
+    name: cool-safe-routes
+    runtime: docker
+    # the full city data needs about 1.8 GB RAM after the first routes (docker stats, 2026-10-29);
+    # standard (2 GB) leaves no room for the tile caches
+    plan: pro
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/health
