@@ -1,7 +1,7 @@
 // Rain on the route (#82): the radar's nowcast read at the place and the time the walk gets
 // there, and the departures in the next two hours that keep you dry.
 import type { LonLat, Radar } from "../api/types";
-import { pointAt, type Track } from "../nav/navMath";
+import { cumulativeLength, pointAt, type Track } from "../nav/navMath";
 
 export const WET = 0.5; // mm/h: less is a drizzle you do not need an umbrella for
 const FRAME_MS = 5 * 60_000;
@@ -133,4 +133,27 @@ export function rainSoon(
     if (rainAt(radar, k, p) >= WET)
       return { now: false, from: Date.parse(radar.frames[k].time) };
   return { now: false, from: null };
+}
+
+// m/s of the straight line between start and destination, streets' detours included
+const LINE_SPEED = { walk: 1.0, bike: 3.5 };
+
+/**
+ * Rain on the way from `from` to `to` leaving at `ms`, read as the route card does, on the
+ * straight line between them at the time you would get there (the route is not known yet).
+ */
+export function rainOnTheWay(
+  radar: Radar,
+  ms: number,
+  from: LonLat,
+  to: LonLat,
+  mode: "walk" | "bike",
+): boolean {
+  if (frameIndex(radar, ms) < 0) return false;
+  const coords = [from, to];
+  const cum = cumulativeLength(coords);
+  const total = cum[1];
+  const line: Track = { coords, cum, total, shadeEnds: [] };
+  const seconds = Math.max(60, total / LINE_SPEED[mode]);
+  return routeRain(radar, line, seconds, ms).wetAtM !== null;
 }

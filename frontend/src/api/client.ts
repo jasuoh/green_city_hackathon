@@ -57,6 +57,8 @@ export type RouteQuery = {
   season: Season;
   mode: Mode;
   weights?: Weights;
+  /** It rains on the way: the cool route looks for cover instead of shade. */
+  rain?: boolean;
 };
 
 /** Fastest and cool & safe route, shade computed for `time`. */
@@ -76,6 +78,7 @@ export function fetchRoute(
     w_pm: String(w.w_pm),
     w_rough: String(w.w_rough),
   });
+  if (q.rain) params.set("rain", "true");
   return request(`/api/route?${params}`, { signal });
 }
 

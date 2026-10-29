@@ -2,18 +2,32 @@ import { useEffect, useState } from "react";
 import { fetchRoute, type RouteQuery } from "../api/client";
 import type { RouteResponse } from "../api/types";
 import { type AppState, useApp } from "../app/state";
+import { berlinToUtc } from "../app/sun";
 import { latest, STALE } from "../latest";
+import { rainOnTheWay } from "../rain/rainMath";
 
 /** The route request for the current state; null until start and destination are set. */
 export function routeRequest(state: AppState): RouteQuery | null {
   const { start, end } = state;
   if (!start || !end) return null;
+  const time = `${state.date}T${state.routeTime}`;
+  // the radar sees rain at start or destination when leaving: the route looks for cover
+  const rain =
+    state.radar &&
+    rainOnTheWay(
+      state.radar,
+      berlinToUtc(time),
+      [start.lon, start.lat],
+      [end.lon, end.lat],
+      state.mode,
+    );
   return {
     from: [start.lon, start.lat],
     to: [end.lon, end.lat],
-    time: `${state.date}T${state.routeTime}`,
+    time,
     season: state.season,
     mode: state.mode,
+    ...(rain && { rain: true }),
   };
 }
 

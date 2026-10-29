@@ -88,6 +88,11 @@ export const de = {
   findingPoint: "Prozentpunkt",
   findingPoints: "Prozentpunkte",
   dangerNoData: "keine Sensordaten zu Fuß",
+  findingWhatCover: "Schutz vor Regen",
+  findingNoneCover:
+    "Die schnellste Route hat schon den meisten Schutz vor Regen",
+  colCover: "Schutz",
+  stripLabelCover: "Schutz von oben entlang der kühlen Route",
   findingWhatShade: "Schatten",
   findingWhatSun: "Sonne",
   findingNoneShade: "Die schnellste Route ist schon die schattigste",

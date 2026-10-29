@@ -64,10 +64,13 @@ def route(
     w_danger: float = Query(1.5, ge=0, le=5),
     w_pm: float = Query(0.5, ge=0, le=5),
     w_rough: float = Query(0.5, ge=0, le=5),
+    rain: bool = False,
 ) -> dict:
     """Fastest and cool & safe route by bike or on foot; shade is computed for the route area at `time`.
 
     Walking has no danger data: `danger` and `measured_share` are null and only `w_heat` counts.
+    `rain`: the cool route looks for cover overhead (tree crowns, passages) instead of shade, and
+    `shade` in the answer is that cover.
     Answers are cached per request, so revisiting a time on the slider is instant.
     """
     a, b, when = _lonlat(frm, "from"), _lonlat(to, "to"), _time(time)
@@ -80,6 +83,7 @@ def route(
             season,
             routing.Weights(w_heat, w_danger, w_pm, w_rough),
             mode,
+            rain,
         )
     except shade.DataMissing as ex:
         raise ApiError(503, str(ex)) from None

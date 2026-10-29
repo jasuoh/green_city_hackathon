@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import type { Radar } from "../api/types";
 import { initialState } from "../app/state";
 import { routeRequest } from "./useRoute";
 
@@ -40,4 +41,27 @@ test("catalogue display translations do not change route coordinates", () => {
   expect(routeRequest({ ...base, start: selectedRathaus, end: park })).toEqual(
     routeRequest({ ...base, start: hbf, end: park }),
   );
+});
+
+test("rain at start or destination when leaving (or soon after): the route asks for cover", () => {
+  // 17:30 in Heilbronn on 2026-07-15 is 15:30 UTC; one frame of rain over the whole city
+  const radar = (mm: number): Radar => ({
+    frames: [{ time: "2026-07-15T15:30:00+00:00", mm_h: [[mm]] }],
+    corners: [
+      [9.1, 49.2],
+      [9.3, 49.2],
+      [9.3, 49.1],
+      [9.1, 49.1],
+    ],
+    rows: 1,
+    cols: 1,
+    attribution: "",
+    demo: true,
+  });
+  const at = { ...base, start: hbf, end: park, routeTime: "17:30" };
+  expect(routeRequest({ ...at, radar: radar(4) })?.rain).toBe(true);
+  expect(routeRequest({ ...at, radar: radar(0) })?.rain).toBeUndefined();
+  expect(
+    routeRequest({ ...at, radar: radar(4), routeTime: "12:00" })?.rain,
+  ).toBeUndefined();
 });

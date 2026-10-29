@@ -33,6 +33,8 @@ export type RouteResponse = {
   time: string;
   mode: Mode;
   season: Season;
+  /** Asked for in rain: `shade` is then the cover overhead (tree crowns, passages). */
+  rain?: boolean;
   sun: { elevation: number; azimuth: number };
   fastest: RouteVariant;
   cool_safe: RouteVariant;

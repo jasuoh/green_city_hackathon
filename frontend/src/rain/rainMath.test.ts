@@ -6,6 +6,7 @@ import {
   departures,
   frameIndex,
   rainAt,
+  rainOnTheWay,
   rainSoon,
   routeRain,
 } from "./rainMath";
@@ -145,4 +146,25 @@ test("rain at a place: now, from a later frame, or not in the radar's window", (
   });
   expect(rainSoon(r, T0, [1.5, 5.5])).toEqual({ now: false, from: null });
   expect(rainSoon(r, T0 + 3 * 60 * MIN, [7.5, 5.5])).toBeNull();
+});
+
+test("rain on the way: on the straight line at the time you get there", () => {
+  // a city-sized grid (0.1° square, about 7 × 11 km); rain on its east half from 20 minutes
+  const r = {
+    ...radar(25, (f, _r, col) => (f >= 4 && col >= 5 ? 2 : 0)),
+    corners: [
+      [0, 0.1],
+      [0.1, 0.1],
+      [0.1, 0],
+      [0, 0],
+    ] as [number, number][],
+  };
+  const west: [number, number] = [0.015, 0.055];
+  const east: [number, number] = [0.075, 0.055];
+  // about 4.4 km: on foot the east half is reached after about 40 minutes, in the rain
+  expect(rainOnTheWay(r, T0, west, east, "walk")).toBe(true);
+  expect(rainOnTheWay(r, T0, west, west, "walk")).toBe(false);
+  expect(rainOnTheWay(r, T0, east, east, "bike")).toBe(false); // dry for the first minutes
+  expect(rainOnTheWay(r, T0 + 30 * MIN, east, east, "bike")).toBe(true);
+  expect(rainOnTheWay(r, T0 - 60 * MIN, east, east, "walk")).toBe(false); // outside the window
 });
