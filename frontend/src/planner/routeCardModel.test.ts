@@ -240,3 +240,21 @@ test("in rain the cool route looks for cover, also at night", () => {
     "Just as fast and 8 points more cover from rain",
   );
 });
+
+test("cardModel includes the felt heat line when weather is sunny and difference >= 1 °C", () => {
+  const sunny = { temperature_c: 30, sunshine_min: 55, cloud_cover: 10 };
+  expect(cardModel(route(), "de", sunny).heat).toBe(
+    "Kühle Route: gefühlt 2 °C kühler",
+  );
+  expect(cardModel(route(), "en", sunny).heat).toBe(
+    "Cool route: feels 2 °C cooler",
+  );
+  expect(
+    cardModel(route(), "de", {
+      temperature_c: 20,
+      sunshine_min: 5,
+      cloud_cover: 90,
+    }).heat,
+  ).toBeNull();
+  expect(cardModel(route(), "de").heat).toBeNull();
+});

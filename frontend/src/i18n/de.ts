@@ -121,6 +121,8 @@ export const de = {
   findingNoneShade: "Die schnellste Route ist schon die schattigste",
   findingNoneSun: "Die schnellste Route ist schon die sonnigste",
   findingNight: "Nachts liegt alles im Schatten",
+  heatCooler: "Kühle Route: gefühlt {deg} °C kühler",
+  heatWarmer: "Mehr Sonne: gefühlt {deg} °C wärmer",
   stripLabel: "Schatten entlang der kühlen Route",
   stripMany: "{share} Schatten, {n} sonnige Abschnitte",
   stripOne: "{share} Schatten, 1 sonniger Abschnitt",

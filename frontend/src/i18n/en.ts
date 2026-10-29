@@ -123,6 +123,8 @@ export const en: Messages = {
   findingNoneShade: "The fastest route is already the shadiest",
   findingNoneSun: "The fastest route is already the sunniest",
   findingNight: "At night everything is in shade",
+  heatCooler: "Cool route: feels {deg} °C cooler",
+  heatWarmer: "More sun: feels {deg} °C warmer",
   stripLabel: "Shade along the cool route",
   stripMany: "{share} shade, {n} sunny parts",
   stripOne: "{share} shade, 1 sunny part",
