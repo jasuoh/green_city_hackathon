@@ -14,9 +14,8 @@ import httpx
 URL = "https://nominatim.openstreetmap.org/search"
 USER_AGENT = "CoolSafeRoutesHeilbronn/0.1 (Green City Hackathon Heilbronn 2026)"
 VIEWBOX = "9.08,49.23,9.33,49.06"  # Stadtkreis Heilbronn: left, top, right, bottom
-CITY = (
-    "Heilbronn"  # the box also covers Weinsberg and others; only hits in the city count
-)
+# The box also covers Weinsberg and others; only hits in the city count
+CITY = "Heilbronn"
 MAX_QUERY = 200  # characters; a longer query is no address
 MIN_INTERVAL = 1.0  # s between requests
 

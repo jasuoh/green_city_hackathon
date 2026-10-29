@@ -119,21 +119,22 @@ WEINSBERG = {
     "lon": "9.2882183",
     "lat": "49.1510621",
 }
-BOECKINGEN = {
-    "display_name": "20, Ludwigsburger Straße, Alt-Böckingen, Böckingen, Heilbronn",
+# and to "frankenbacher straße 10, heilbronn": an outer district is in the city too
+NECKARGARTACH = {
+    "display_name": "10, Frankenbacher Straße, Neckargartach, Heilbronn, Baden-Württemberg",
     "addresstype": "building",
-    "address": {"suburb": "Böckingen", "city": "Heilbronn"},
-    "lon": "9.1945",
-    "lat": "49.1375",
+    "address": {"suburb": "Neckargartach", "city": "Heilbronn"},
+    "lon": "9.2019297",
+    "lat": "49.1689939",
 }
 
 
 def test_hits_outside_the_city_are_dropped(monkeypatch):
     fake_nominatim(
-        monkeypatch, lambda req: httpx.Response(200, json=[WEINSBERG, BOECKINGEN])
+        monkeypatch, lambda req: httpx.Response(200, json=[WEINSBERG, NECKARGARTACH])
     )
     hits = client.get("/api/geocode", params={"q": "Bahnhofstraße 10"}).json()
-    assert [h["label"] for h in hits] == [BOECKINGEN["display_name"]]
+    assert [h["label"] for h in hits] == [NECKARGARTACH["display_name"]]
 
 
 def test_a_long_query_is_422_without_nominatim(monkeypatch):
@@ -144,3 +145,9 @@ def test_a_long_query_is_422_without_nominatim(monkeypatch):
     assert (
         client.get("/api/geocode", params={"q": "Hbf" + " " * 300}).status_code == 200
     )
+
+
+def test_a_query_of_200_characters_is_searched(monkeypatch):
+    calls = fake_nominatim(monkeypatch, lambda req: httpx.Response(200, json=[]))
+    assert client.get("/api/geocode", params={"q": "a" * 200}).status_code == 200
+    assert len(calls) == 1
