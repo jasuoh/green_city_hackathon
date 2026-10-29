@@ -4,6 +4,7 @@ import type { NamedPlace, Place } from "../api/types";
 import { useApp } from "../app/state";
 import { type Messages, t } from "../i18n";
 import {
+  catalogPlace,
   type DisplayPlace,
   placeText,
   shortLabel,
@@ -122,15 +123,7 @@ export function PlaceSearch({ which, places }: Props) {
             <li key={p.id}>
               <button
                 type="button"
-                onClick={() =>
-                  choose({
-                    label: p.name[lang],
-                    lon: p.lon,
-                    lat: p.lat,
-                    catalogueId: p.id,
-                    catalogueNames: p.name,
-                  })
-                }
+                onClick={() => choose(catalogPlace(p, lang))}
               >
                 {p.name[lang]}
                 {CATEGORY[p.category] && (

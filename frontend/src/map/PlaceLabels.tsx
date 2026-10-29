@@ -1,17 +1,32 @@
 import { Marker } from "maplibre-gl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchPlaces } from "../api/client";
 import type { Language, NamedPlace } from "../api/types";
-import { labelledPlaces } from "../planner/places";
+import { useApp } from "../app/state";
+import { t } from "../i18n";
+import { catalogPlace, labelledPlaces, pickActions } from "../planner/places";
 import { useMap } from "./useMap";
 import "./placeLabels.css";
 
 /**
  * Names of the important places (/api/places) on the map from zoom 14. HTML markers, because the
- * raster base style has no font glyphs for map text; they ignore the pointer, so clicks reach the map.
+ * raster base style has no font glyphs for map text. Each name is a button: a tap makes the place
+ * start or destination, by the rule of a map tap (#114); not while navigating.
  */
-export function PlaceLabels({ language }: { language: Language }) {
+export function PlaceLabels({
+  language,
+  disabled = false,
+}: {
+  language: Language;
+  disabled?: boolean;
+}) {
   const map = useMap();
+  const { state, dispatch } = useApp();
+  // the latest state for the buttons' clicks, without making the markers again on every change
+  const latest = useRef({ state, disabled });
+  useEffect(() => {
+    latest.current = { state, disabled };
+  });
   const [places, setPlaces] = useState<NamedPlace[]>([]);
   const [zoom, setZoom] = useState(0);
 
@@ -34,16 +49,27 @@ export function PlaceLabels({ language }: { language: Language }) {
 
   useEffect(() => {
     if (!map) return;
+    const byId = new Map(places.map((p) => [p.id, p]));
     const markers = labelledPlaces(places, language, zoom).map((p) => {
-      const el = document.createElement("div");
+      const el = document.createElement("button");
+      el.type = "button";
       el.className = "place-label";
       el.textContent = p.text;
+      el.title = t(language, "placeLabelPick");
+      el.addEventListener("click", (e) => {
+        e.stopPropagation(); // not also a tap on the map below
+        const { state: now, disabled: off } = latest.current;
+        const named = byId.get(p.id);
+        if (off || !named) return;
+        for (const action of pickActions(now, catalogPlace(named, language)))
+          dispatch(action);
+      });
       return new Marker({ element: el, anchor: "center" })
         .setLngLat([p.lon, p.lat])
         .addTo(map);
     });
     return () => markers.forEach((m) => m.remove());
-  }, [map, places, language, zoom]);
+  }, [map, places, language, zoom, dispatch]);
 
   return null;
 }
