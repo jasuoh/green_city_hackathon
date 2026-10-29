@@ -18,7 +18,7 @@
   --route-cool: #0d366b;
   --route-fast: #e8762b;
   --sun: #f2b705;
-  --shadow: #2a4d8f; /* used at opacity 0.42 */
+  --shadow: #5c554d; /* warm grey, clear of the blues and violets (route, water, rain); opacity 0.42 */
   --danger: #d03b3b;
   --green-area: #9ccf8f; /* used at opacity 0.45 */
   --water: #8cc4d8; /* rivers, canals, lakes; used at opacity 0.8 */
@@ -27,6 +27,11 @@
   --tree-trunk: #8a7d6c; /* 3D trees */
   --building-low: #e4e2dc; /* 0 m */
   --building-high: #b9b6ae; /* 30 m and higher */
+
+  /* QR code: dark on light in both themes, scanners expect it; dim behind a modal dialog */
+  --qr-dark: #000000;
+  --qr-light: #ffffff;
+  --backdrop: rgb(0 0 0 / 0.4);
 
   /* Type: one family, five sizes, tabular figures for numbers */
   --font: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -67,7 +72,7 @@
   --route-cool: #6fa0f0;
   --route-fast: #f08c45;
   --sun: #f5c533;
-  --shadow: #5b7fc4;
+  --shadow: #736b60;
   --danger: #e25b5b;
   --green-area: #5f8f55;
   --water: #2f6476;

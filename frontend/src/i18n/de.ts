@@ -4,6 +4,8 @@ export const de = {
   appSubtitle: "Schattige und sichere Wege durch Heilbronn",
   documentTitle: "Cool & Safe Routes Heilbronn",
   panelLabel: "Routenplaner",
+  sheetMore: "Mehr anzeigen",
+  sheetLess: "Weniger anzeigen",
   languageLabel: "Sprache",
   languageDe: "Deutsch",
   languageEn: "English",
@@ -29,6 +31,10 @@ export const de = {
   categoryEvent: "Veranstaltungen",
   mapPoint: "Punkt auf der Karte",
   mapHint: "Oder Start und Ziel auf der Karte antippen",
+  introLine:
+    "Wähle Start und Ziel: Wir zeigen die schnellste Route und daneben eine kühlere (mit dem Rad sicherere), mit dem Schatten zur gewählten Uhrzeit.",
+  dangerNeedsBike:
+    "Erscheint mit einer Radroute: die Sensor-Räder haben nur Radwege gemessen.",
   mapLabel: "Karte",
   mapZoomIn: "Vergrößern",
   mapZoomOut: "Verkleinern",
@@ -46,6 +52,16 @@ export const de = {
   routeAfterPlay: "Die Route folgt, wenn das Abspielen endet.",
   timeHint: "Schatten folgen sofort, die Route nach dem Loslassen.",
   samePlace: "Start und Ziel sind gleich. Bitte ein anderes Ziel wählen.",
+  shareButton: "Route teilen",
+  shareHint: "Mit dem Handy scannen oder den Link schicken.",
+  shareQrLabel: "QR-Code des Links zu dieser Route",
+  shareLinkLabel: "Link zur Route",
+  shareCopy: "Link kopieren",
+  shareNative: "Teilen …",
+  shareClose: "Schließen",
+  shareCopied: "Link kopiert",
+  shareCopyFailed:
+    "Kopieren nicht möglich. Bitte den Link markieren und kopieren.",
   routeLoading: "Berechne Schatten und Route …",
   routeReady: "Route berechnet",
   mapSection: "Karte und Ebenen",
@@ -53,6 +69,10 @@ export const de = {
     "Dieser Punkt ist mehr als 300 m von einem Weg entfernt. Bitte näher an einer Straße wählen.",
   errorNoConnection: "Keine Verbindung gefunden",
   errorNoData: "Daten werden geladen, bitte später erneut",
+  dataSample:
+    "Demo-Daten: Schatten und Routen gibt es gerade nur für die Innenstadt.",
+  dataMissing:
+    "Die Stadtdaten sind gerade nicht verfügbar. Routen gehen erst wieder, wenn sie geladen sind.",
   errorNoDirections:
     "Abbiegehinweise gerade nicht verfügbar. Die Route selbst ist davon unabhängig.",
   errorGeneric: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
@@ -131,6 +151,10 @@ export const de = {
   weatherOvercastNight: "Bedeckt",
   weatherSunny: "Sonnig, {cloud} % Wolken",
   weatherClearNight: "Klar, {cloud} % Wolken",
+  weatherNone:
+    "Keine Wettervorhersage für diesen Tag (nur bis {days} Tage voraus)",
+  weatherNoneDay: "Keine Wetterdaten für diesen Tag",
+  weatherSource: "Datenbasis: Deutscher Wetterdienst (via Bright Sky)",
   navSimulateWalk: "Gehen simulieren",
   navSimulateBike: "Fahrt simulieren",
   navTooShort: "Diese Route ist zu kurz für eine Simulation.",

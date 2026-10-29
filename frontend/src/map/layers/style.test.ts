@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import {
   AIR_COLORS,
@@ -6,7 +8,9 @@ import {
   buildingsPaint,
   dangerPaint,
   greenPaint,
+  FAST_OFFSET,
   routeCasingPaint,
+  routeFastPaint,
   type DataColors,
   shadowsPaint,
   treesPaint,
@@ -17,7 +21,7 @@ const colors: DataColors = {
   water: "#8cc4d8",
   tree: "#3f8f4a",
   treeTrunk: "#8a7d6c",
-  shadow: "#2a4d8f",
+  shadow: "#5c554d",
   danger: "#d03b3b",
   buildingLow: "#e4e2dc",
   buildingHigh: "#b9b6ae",
@@ -42,7 +46,7 @@ test("a layer with nothing above it goes on top", () => {
 
 test("paint values from the design system", () => {
   expect(shadowsPaint(colors)).toEqual({
-    "fill-color": "#2a4d8f",
+    "fill-color": "#5c554d",
     "fill-opacity": 0.42,
   });
   expect(dangerPaint(colors)).toEqual({
@@ -81,6 +85,7 @@ test("route casings sit right below their route", () => {
   expect(routeCasingPaint("#ffffff", 5.5)).toEqual({
     "line-color": "#ffffff",
     "line-width": 8.5,
+    "line-offset": 0,
   });
 });
 
@@ -91,7 +96,8 @@ test("green, water and tree paint from the design system", () => {
   });
   const t = treesPaint(colors, 49.14);
   expect(t["circle-color"]).toBe("#3f8f4a");
-  expect(t["circle-opacity"]).toBe(0.7);
+  // the flat crowns (zoom 15) stay in the background of the start view
+  expect(t["circle-opacity"]).toBe(0.4);
   expect(t["circle-radius"][0]).toBe("interpolate");
 });
 
@@ -128,6 +134,46 @@ test("air colours follow the PM2.5 rank and stay clear of danger and routes", ()
   // danger red and the route colours of the design system
   for (const taken of ["#d03b3b", "#0d366b", "#e8762b", "#f2b705"])
     expect(Object.values(AIR_COLORS)).not.toContain(taken);
+});
+
+test("the fastest route runs beside the cool one, so it shows where both share a street", () => {
+  const fast = routeFastPaint({ "route-fast": "#e8762b" } as never);
+  const casing = routeCasingPaint("#ffffff", 4, FAST_OFFSET);
+  expect(fast["line-offset"]).toBe(FAST_OFFSET);
+  expect(casing["line-offset"]).toBe(FAST_OFFSET);
+  // clear of the cool route's casing (5.5 + 3 wide): the two lines meet edge to edge
+  expect(FAST_OFFSET).toBeGreaterThanOrEqual((5.5 + 3) / 2 + 4 / 2);
+  expect(routeCasingPaint("#ffffff", 5.5)["line-offset"]).toBe(0);
+});
+
+test("the shadow stays clear of the blues and violets (cool route, water, rain)", () => {
+  const css = readFileSync(
+    fileURLToPath(new URL("../../styles/tokens.css", import.meta.url)),
+    "utf8",
+  );
+  const shadows = [...css.matchAll(/--shadow:\s*(#[0-9a-f]{6})/gi)].map(
+    (m) => m[1],
+  );
+  expect(shadows).toHaveLength(2); // light and dark
+  for (const hex of shadows) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const saturation = max ? (max - min) / max : 0;
+    // hue in degrees (HSV); only matters when there is colour at all
+    const hue =
+      max === min
+        ? 0
+        : max === r
+          ? (60 * ((g - b) / (max - min)) + 360) % 360
+          : max === g
+            ? 60 * ((b - r) / (max - min)) + 120
+            : 60 * ((r - g) / (max - min)) + 240;
+    expect(
+      saturation < 0.12 || hue < 190 || hue > 300,
+      `${hex}: hue ${Math.round(hue)}°, saturation ${saturation.toFixed(2)}`,
+    ).toBe(true);
+  }
 });
 
 test("the rain lies under every other data layer, so water and parks stay readable", () => {

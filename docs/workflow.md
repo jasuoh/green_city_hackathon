@@ -229,6 +229,34 @@ serves it from the backend: one container, one URL, no CORS (details: "Deploy" i
 - Keep the offline fallback: the evening before the pitch, build and run the image on the
   demo laptop (`make image`).
 
+### Platform and city data (this project)
+
+The app runs on **Render** as one Docker web service ([`render.yaml`](../render.yaml), plan
+`pro`, 4 GB: the full data needs about 1.8 GB RAM). Render gives the service an HTTPS URL
+(`https://<name>.onrender.com`), which browsers require for geolocation.
+
+The full data (`data/processed/live`, ~88 MB, ~67 MB packed) is not in Git. It is a **release
+asset** of this private repository, fetched **at build time**, so a start needs no download:
+
+1. Data owner, after `make data`: `cd pipeline && uv run python -m shademap.bundle pack`
+   writes `data/live-data.tar.gz` and prints its sha256.
+2. The lead uploads it (outward-facing, ask first):
+   `gh release create data-YYYY-MM-DD data/live-data.tar.gz --title "City data YYYY-MM-DD" --notes "make data on YYYY-MM-DD"`.
+3. In a PR, set `DATA_TAG` and `DATA_SHA256` in the `Dockerfile` to the new tag and sha256.
+4. Once on Render: Environment → Secret Files → `gh_token`, content a fine-grained GitHub
+   token with read access to this repository's contents. Render passes it to the build as
+   the Docker secret `gh_token`; it never ends up in the image.
+
+Without the secret (CI, `make image`) the image carries only `data/sample`: `/api/health`
+reports `"sample"` and the app says "Demo data" above the search. With the secret, a failed
+download or a wrong checksum fails the build, so Render keeps the last good deploy running.
+Locally: `docker build --secret id=gh_token,env=GH_TOKEN -t app .` with `GH_TOKEN=$(gh auth token)`;
+add `--no-cache` if an earlier build without the secret is cached (the secret is not part of
+the cache key).
+
+After a deploy, check `https://<url>/api/health` for `"data": "full"` and open the start view
+once: the first buildings tile after a cold start takes 10–13 s.
+
 ## Conflicts and shared files
 
 - **Lockfile conflict:** take `dev`'s lockfile, rerun the install command, commit the result.

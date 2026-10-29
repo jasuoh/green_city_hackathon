@@ -6,6 +6,8 @@ export const en: Messages = {
   appSubtitle: "Shady and safe routes through Heilbronn",
   documentTitle: "Cool & Safe Routes Heilbronn",
   panelLabel: "Route planner",
+  sheetMore: "Show more",
+  sheetLess: "Show less",
   languageLabel: "Language",
   languageDe: "Deutsch",
   languageEn: "English",
@@ -31,6 +33,10 @@ export const en: Messages = {
   categoryEvent: "Events",
   mapPoint: "Point on the map",
   mapHint: "Or tap start and destination on the map",
+  introLine:
+    "Choose a start and a destination: we show the fastest route and a cooler one next to it (safer by bike), with the shade at your chosen time.",
+  dangerNeedsBike:
+    "Shows with a bike route: the sensor bikes measured bike streets only.",
   mapLabel: "Map",
   mapZoomIn: "Zoom in",
   mapZoomOut: "Zoom out",
@@ -49,6 +55,16 @@ export const en: Messages = {
   timeHint: "Shadows follow at once, the route after you let go.",
   samePlace:
     "Start and destination are the same. Please choose another destination.",
+  shareButton: "Share route",
+  shareHint: "Scan with a phone or send the link.",
+  shareQrLabel: "QR code of the link to this route",
+  shareLinkLabel: "Link to the route",
+  shareCopy: "Copy link",
+  shareNative: "Share …",
+  shareClose: "Close",
+  shareCopied: "Link copied",
+  shareCopyFailed:
+    "Copying is not possible. Please select the link and copy it.",
   routeLoading: "Computing shade and route …",
   routeReady: "Route ready",
   mapSection: "Map and layers",
@@ -56,6 +72,10 @@ export const en: Messages = {
     "This point is more than 300 m from a path. Please choose one closer to a street.",
   errorNoConnection: "No connection found",
   errorNoData: "Data not available yet, please try again later",
+  dataSample:
+    "Demo data: shade and routes are only available for the city centre right now.",
+  dataMissing:
+    "The city data is not available right now. Routes will work again once it is loaded.",
   errorNoDirections:
     "Turn-by-turn directions are not available right now. The route itself is not affected.",
   errorGeneric: "Something went wrong. Please try again.",
@@ -133,6 +153,9 @@ export const en: Messages = {
   weatherOvercastNight: "Overcast",
   weatherSunny: "Sunny, {cloud}% cloud",
   weatherClearNight: "Clear, {cloud}% cloud",
+  weatherNone: "No forecast for this day (only up to {days} days ahead)",
+  weatherNoneDay: "No weather data for this day",
+  weatherSource: "Data: Deutscher Wetterdienst (via Bright Sky)",
   navSimulateWalk: "Simulate the walk",
   navSimulateBike: "Simulate the ride",
   navTooShort: "This route is too short to simulate.",

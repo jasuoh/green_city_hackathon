@@ -1,10 +1,12 @@
 import type { FeatureCollection } from "geojson";
 import { useEffect, useMemo, useRef } from "react";
 import type { RouteResponse } from "../../api/types";
+import { mapPadding } from "../padding";
 import { useGeoJsonSource } from "../useGeoJsonSource";
 import { useMap } from "../useMap";
 import { highlighted, routeBounds } from "./routeParts";
 import {
+  FAST_OFFSET,
   readTokens,
   routeCasingPaint,
   routeCoolPaint,
@@ -15,7 +17,6 @@ import { useMapLayer } from "./useMapLayer";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 const ROUND = { "line-cap": "round", "line-join": "round" };
-const PANEL_SPACE = 380 + 2 * 16 + 40; // panel width, its margins, and air
 
 type Props = {
   route: RouteResponse | null;
@@ -43,7 +44,7 @@ export function Routes({ route, theme, fitKey }: Props) {
       id: "route-fast-casing",
       type: "line",
       source: "route-fast",
-      paint: routeCasingPaint(colors.surface, 4),
+      paint: routeCasingPaint(colors.surface, 4, FAST_OFFSET),
       layout: ROUND,
     },
     true,
@@ -95,9 +96,8 @@ export function Routes({ route, theme, fitKey }: Props) {
     const b = routeBounds(route);
     if (!b) return;
     fitted.current = fitKey;
-    const left = window.innerWidth > 600 ? PANEL_SPACE : 40;
     map.fitBounds(b, {
-      padding: { top: 80, bottom: 80, left, right: 80 },
+      padding: mapPadding(map),
       maxZoom: 17,
       duration: 800,
     });

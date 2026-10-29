@@ -5,12 +5,14 @@ import { useApp } from "../app/state";
 import { messageFor } from "../errors";
 import { t } from "../i18n";
 import { RainLine } from "../rain/RainLine";
+import { DataNotice } from "./DataNotice";
 import { Directions } from "./Directions";
 import { ModeSwitch } from "./ModeSwitch";
 import { samePlace } from "./places";
 import { PlaceSearch } from "./PlaceSearch";
 import { TimeControl } from "./TimeControl";
 import { RouteCard } from "./RouteCard";
+import { ShareButton } from "./ShareButton";
 import { cardModel } from "./routeCardModel";
 import { useRoute } from "./useRoute";
 import { WeatherLine } from "./WeatherLine";
@@ -38,6 +40,11 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
 
   return (
     <section className="planner" aria-label={t(lang, "panelLabel")}>
+      <DataNotice />
+      {/* the empty start screen says what the app does; gone once a point is chosen */}
+      {!state.start && !state.end && (
+        <p className="intro">{t(lang, "introLine")}</p>
+      )}
       <PlaceSearch which="start" places={places} />
       <PlaceSearch which="end" places={places} />
       <p className="hint">{t(lang, "mapHint")}</p>
@@ -69,6 +76,7 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
             <RainLine />
           </div>
           {routeActions}
+          <ShareButton />
           <Directions />
         </>
       )}

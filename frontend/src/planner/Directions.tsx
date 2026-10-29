@@ -22,6 +22,8 @@ export function Directions() {
   const { state } = useApp();
   const { route, language } = state;
   const [answer, setAnswer] = useState<Answer>();
+  // folded by default, so the panel stays short; opened, it stays open for this route
+  const [openFor, setOpenFor] = useState<RouteResponse | null>(null);
 
   useEffect(() => {
     if (!route) return;
@@ -60,7 +62,10 @@ export function Directions() {
         <p className="hint">{t(language, "directionsNone")}</p>
       )}
       {directions && maneuvers && maneuvers.length > 0 && (
-        <details open>
+        <details
+          open={openFor === route}
+          onToggle={(e) => setOpenFor(e.currentTarget.open ? route : null)}
+        >
           <summary>
             {t(language, "directionsTitle").replace(
               "{n}",

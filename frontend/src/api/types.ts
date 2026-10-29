@@ -76,6 +76,9 @@ export type WeatherHour = {
   observed: boolean;
 };
 
+/** /api/health: which shade data the backend runs on (the whole city, the sample, none). */
+export type Health = { status: string; data: "full" | "sample" | "missing" };
+
 /** /api/weather?date=…: every hour of one day in Heilbronn (DWD data via Bright Sky). */
 export type WeatherDay = {
   date: string;
