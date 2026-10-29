@@ -4,6 +4,7 @@ import { metresPerDegreeLat } from "./crown";
 import {
   DEFAULT_CROWN_D,
   DEFAULT_HEIGHT,
+  trunkDiameter,
   treePlacements,
   withSizes,
 } from "./treeModels";
@@ -35,6 +36,20 @@ test("a placement carries the tree's crown diameter and height", () => {
     ORIGIN,
   );
   expect(p).toMatchObject({ east: 0, north: 0, crownD: 8, height: 12 });
+  expect(p.trunkD).toBeCloseTo(0.48, 6);
+});
+
+test("the trunk is 4 % of the height, from 0.2 to 1 m", () => {
+  expect(trunkDiameter(12, 8)).toBeCloseTo(0.48, 6);
+  expect(trunkDiameter(3, 2)).toBe(0.2); // a young tree: thin, not invisible
+  expect(trunkDiameter(40, 20)).toBe(1); // an old plane tree: thick, not a tower
+});
+
+test("the trunk is never more than a quarter of the crown", () => {
+  // tall and narrow (a poplar): 0.8 m from the height, 0.5 m from the 2 m crown
+  expect(trunkDiameter(20, 2)).toBe(0.5);
+  // but never below the minimum
+  expect(trunkDiameter(8, 0.4)).toBe(0.2);
 });
 
 test("the position is in metres east and north of the origin", () => {
@@ -72,6 +87,7 @@ test("a missing or broken size falls back to 8 m high and 5 m wide", () => {
     expect(treePlacements(fc, ORIGIN)[0]).toMatchObject({
       crownD: 5,
       height: 8,
+      trunkD: trunkDiameter(8, 5),
     });
     // the flat circles get the same sizes
     expect(withSizes(fc).features[0].properties).toMatchObject({
