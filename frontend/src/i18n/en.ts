@@ -122,7 +122,7 @@ export const en: Messages = {
   rainBest: "best time",
   rainOutOfWindow: "The rain radar only sees the next 2 hours.",
   weatherLabel: "Weather",
-  weatherRain: "Rain expected – shade hardly matters right now",
+  weatherRain: "Rain expected – cover matters more than shade now",
   weatherRainFrom: "Rain from {time}",
   weatherOvercast: "Overcast – little direct sun",
   weatherOvercastNight: "Overcast",

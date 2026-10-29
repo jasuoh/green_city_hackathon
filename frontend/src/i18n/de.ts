@@ -121,7 +121,7 @@ export const de = {
   rainBest: "beste Zeit",
   rainOutOfWindow: "Das Regenradar sieht nur die nächsten 2 Stunden.",
   weatherLabel: "Wetter",
-  weatherRain: "Regen erwartet – Schatten spielt gerade kaum eine Rolle",
+  weatherRain: "Regen erwartet – Schutz zählt jetzt mehr als Schatten",
   weatherRainFrom: "Regen ab {time}",
   weatherOvercast: "Bedeckt – wenig direkte Sonne",
   weatherOvercastNight: "Bedeckt",

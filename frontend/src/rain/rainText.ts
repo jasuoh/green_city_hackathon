@@ -28,6 +28,13 @@ export function berlinClock(ms: number): string {
   return clock.format(ms);
 }
 
+const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" });
+
+/** "YYYY-MM-DD" in Heilbronn of the moment `ms`. */
+export function berlinDate(ms: number): string {
+  return day.format(ms);
+}
+
 export type Chip = { time: string; dry: boolean; best: boolean };
 
 /** The departures the slider can be set to, as Heilbronn clock times, the best one marked. */

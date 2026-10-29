@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   berlinClock,
+  berlinDate,
   navRainText,
   rainLine,
   slotChips,
@@ -28,6 +29,11 @@ test("the route card's rain line: dry, rain later on the way, rain at the start"
   expect(rainLine({ ...dry, covered: false }, "de")).toBe(
     "Trocken, soweit das Radar reicht",
   );
+});
+
+test("a moment as the date in Heilbronn: after 23:00 UTC it is the next day in winter", () => {
+  expect(berlinDate(Date.parse("2026-10-29T22:59:00Z"))).toBe("2026-10-29");
+  expect(berlinDate(Date.parse("2026-10-29T23:05:00Z"))).toBe("2026-10-30");
 });
 
 test("a moment as the clock in Heilbronn", () => {

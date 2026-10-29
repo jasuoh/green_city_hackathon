@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Radar } from "../api/types";
 import { initialState } from "../app/state";
-import { routeRequest } from "./useRoute";
+import { rainRequest, routeRequest } from "./useRoute";
 
 const hbf = { label: "Hauptbahnhof", lon: 9.2073, lat: 49.1425 };
 const park = { label: "Pfühlpark", lon: 9.2372, lat: 49.1497 };
@@ -43,7 +43,7 @@ test("catalogue display translations do not change route coordinates", () => {
   );
 });
 
-test("rain at start or destination when leaving (or soon after): the route asks for cover", () => {
+test("rain on the way when leaving: the route asks for cover", () => {
   // 17:30 in Heilbronn on 2026-07-15 is 15:30 UTC; one frame of rain over the whole city
   const radar = (mm: number): Radar => ({
     frames: [{ time: "2026-07-15T15:30:00+00:00", mm_h: [[mm]] }],
@@ -58,10 +58,17 @@ test("rain at start or destination when leaving (or soon after): the route asks 
     attribution: "",
     demo: true,
   });
-  const at = { ...base, start: hbf, end: park, routeTime: "17:30" };
-  expect(routeRequest({ ...at, radar: radar(4) })?.rain).toBe(true);
-  expect(routeRequest({ ...at, radar: radar(0) })?.rain).toBeUndefined();
+  const q = routeRequest({
+    ...base,
+    start: hbf,
+    end: park,
+    routeTime: "17:30",
+  })!;
+  expect(rainRequest(q, radar(4))).toBe(true);
+  expect(rainRequest(q, radar(0))).toBe(false);
+  expect(rainRequest({ ...q, time: "2026-07-15T12:00" }, radar(4))).toBe(false);
+  // the request itself does not depend on the radar, so a refresh does not end a walk
   expect(
-    routeRequest({ ...at, radar: radar(4), routeTime: "12:00" })?.rain,
-  ).toBeUndefined();
+    routeRequest({ ...base, start: hbf, end: park, radar: radar(4) }),
+  ).toEqual(routeRequest({ ...base, start: hbf, end: park }));
 });
