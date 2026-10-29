@@ -1,5 +1,6 @@
 import { useApp } from "../app/state";
 import { t } from "../i18n";
+import { useWeatherHour } from "./heat";
 import { cardModel, splitKeyNumber } from "./routeCardModel";
 import { ShadeStrip } from "./ShadeStrip";
 
@@ -7,14 +8,16 @@ import { ShadeStrip } from "./ShadeStrip";
 export function RouteCard() {
   const { state } = useApp();
   const { route, language } = state;
+  const hour = useWeatherHour(route?.time ?? `${state.date}T${state.time}`);
   if (!route) return null;
-  const model = cardModel(route, language);
+  const model = cardModel(route, language, hour);
   return (
     <section className="route-card" aria-label={t(language, "cardLabel")}>
       {/* announced through the planner's status line, which stays mounted */}
       <p className="finding">
         <KeyNumber text={model.finding} />
       </p>
+      {model.heat && <p className="hint">{model.heat}</p>}
       <table>
         <thead>
           <tr>

@@ -2,6 +2,7 @@
 import type { Language, RouteResponse, RouteVariant } from "../api/types";
 import { formatDistance, formatDuration, formatShare } from "../format";
 import { t } from "../i18n";
+import { type HeatWeather, heatText } from "./heat";
 
 export type CardRow = {
   key: "fastest" | "cool_safe";
@@ -12,7 +13,11 @@ export type CardRow = {
   danger: string;
 };
 
-export type CardModel = { rows: CardRow[]; finding: string };
+export type CardModel = {
+  rows: CardRow[];
+  finding: string;
+  heat: string | null;
+};
 
 const twoDecimals = (lang: Language) =>
   new Intl.NumberFormat(lang, {
@@ -80,13 +85,18 @@ function finding(route: RouteResponse, lang: Language): string {
     );
 }
 
-export function cardModel(route: RouteResponse, lang: Language): CardModel {
+export function cardModel(
+  route: RouteResponse,
+  lang: Language,
+  hour: HeatWeather | null = null,
+): CardModel {
   return {
     rows: [
       row("fastest", route.fastest, lang),
       row("cool_safe", route.cool_safe, lang),
     ],
     finding: finding(route, lang),
+    heat: heatText(route, hour, lang),
   };
 }
 
