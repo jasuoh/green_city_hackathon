@@ -1,6 +1,12 @@
 import { expect, test } from "vitest";
 import type { WeatherDay, WeatherHour } from "../api/types";
-import { type Weather, weatherAt, weatherText } from "./weatherText";
+import {
+  noWeatherText,
+  type Weather,
+  weatherAt,
+  weatherLineState,
+  weatherText,
+} from "./weatherText";
 
 const dry: Weather = {
   time: "15:00",
@@ -155,4 +161,36 @@ test("weatherAt reports when the rain starts, up to three hours ahead", () => {
     rainAt("21:00"),
   ]);
   expect(weatherAt(at20, "16:00")?.rain_from).toBeNull();
+});
+
+test("the weather line: the day's weather, a note for a day without data, else nothing", () => {
+  const day = (date: string): WeatherDay => ({
+    date,
+    source: "Bright Sky (brightsky.dev)",
+    attribution: "",
+    hours: [],
+  });
+  // loaded for the chosen date
+  expect(weatherLineState(day("2026-10-29"), null, "2026-10-29")).toBe(
+    "weather",
+  );
+  // a 404 for the chosen date
+  expect(weatherLineState(null, "2026-11-20", "2026-11-20")).toBe("none");
+  // a 404 for an earlier date does not stick to the next one, which is still loading
+  expect(weatherLineState(null, "2026-11-20", "2026-11-21")).toBe("hidden");
+  // back to the day without data while another day is loaded: the note, not the other weather
+  expect(weatherLineState(day("2026-10-29"), "2026-11-20", "2026-11-20")).toBe(
+    "none",
+  );
+  // failed otherwise (502, offline): nothing
+  expect(weatherLineState(null, null, "2026-10-29")).toBe("hidden");
+});
+
+test("no data: the forecast's reach only for a day ahead; a past day just has none", () => {
+  expect(noWeatherText("2026-11-20", "2026-10-29", "de")).toBe(
+    "Keine Wettervorhersage für diesen Tag (nur bis 10 Tage voraus)",
+  );
+  expect(noWeatherText("2026-03-02", "2026-10-29", "en")).toBe(
+    "No weather data for this day",
+  );
 });

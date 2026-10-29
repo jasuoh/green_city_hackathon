@@ -20,6 +20,7 @@ import { Routes } from "../map/layers/Routes";
 import { START_VIEW } from "../map/style";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { Legend } from "./Legend";
+import { fromQuery, toQuery } from "./share";
 import { SheetToggle } from "./Sheet";
 import { afterRoute } from "./sheetTrip";
 import { AppContext, initialState, reducer } from "./state";
@@ -28,6 +29,7 @@ import { resolveTheme } from "./theme";
 import { simulation } from "../nav/navMath";
 import { NavMap } from "../nav/NavMap";
 import { NavPanel } from "../nav/NavPanel";
+import { today } from "../planner/timeSlots";
 import { useNavigation } from "../nav/useNavigation";
 import { MapClick } from "../planner/MapClick";
 import { Planner } from "../planner/Planner";
@@ -37,12 +39,6 @@ import { useRadar } from "../rain/useRadar";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { useSheetHeight } from "./useSheetHeight";
 import "./shell.css";
-
-/** Today in Heilbronn as YYYY-MM-DD. */
-const today = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(
-    new Date(),
-  );
 
 /** The mark: a circle half in sun, half in shade. */
 function Mark() {
@@ -65,7 +61,20 @@ function RadarLoader() {
  * On phones the panel is a bottom sheet, collapsed to start, destination and the finding.
  */
 function App() {
-  const [state, dispatch] = useReducer(reducer, today(), initialState);
+  // a shared link (#83) sets start, destination and settings; anything invalid keeps the default
+  const [state, dispatch] = useReducer(reducer, today(), (day) =>
+    fromQuery(window.location.search, initialState(day)),
+  );
+  const query = toQuery(state);
+  useEffect(() => {
+    // replace, not push: the back button leaves the app instead of stepping through every change
+    const { pathname, hash } = window.location;
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${pathname}${query && `?${query}`}${hash}`,
+    );
+  }, [query]);
   const app = useMemo(() => ({ state, dispatch }), [state]);
   const when = `${state.date}T${state.time}`;
   // Automatisch follows the sun at the chosen time: from the route, else computed for the Marktplatz
