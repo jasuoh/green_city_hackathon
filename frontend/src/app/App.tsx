@@ -35,6 +35,7 @@ import { MapClick } from "../planner/MapClick";
 import { Planner } from "../planner/Planner";
 import { SimulateButton } from "../planner/SimulateButton";
 import { routeRequest } from "../planner/useRoute";
+import { isRainDemo } from "../rain/demo";
 import { useRadar } from "../rain/useRadar";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { useSheetHeight } from "./useSheetHeight";
@@ -65,7 +66,7 @@ function App() {
   const [state, dispatch] = useReducer(reducer, today(), (day) =>
     fromQuery(window.location.search, initialState(day)),
   );
-  const query = toQuery(state);
+  const query = toQuery(state, isRainDemo());
   useEffect(() => {
     // replace, not push: the back button leaves the app instead of stepping through every change
     const { pathname, hash } = window.location;
