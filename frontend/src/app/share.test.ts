@@ -138,3 +138,28 @@ test("a demo link opens today at the demo's time, also an older one with date an
   expect(s.mode).toBe("walk");
   expect(s.start?.lon).toBe(9.20726);
 });
+
+test("a demo link carries the places and settings, but no date or time", () => {
+  const planned = {
+    ...base,
+    start: hbf,
+    end: park,
+    mode: "walk" as const,
+    season: "winter" as const,
+    language: "en" as const,
+  };
+  const q = new URLSearchParams(toQuery(planned, true));
+  expect(q.has("date")).toBe(false);
+  expect(q.has("time")).toBe(false);
+  expect(q.get("winter")).toBe("1");
+  expect(q.get("lang")).toBe("en");
+  const back = fromQuery(`?${q}`, base);
+  expect(back).toMatchObject({
+    mode: "walk",
+    season: "winter",
+    language: "en",
+    date: base.date,
+    time: base.time,
+  });
+  expect(back.end?.lon).toBe(park.lon);
+});
