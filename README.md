@@ -40,7 +40,7 @@ before you leave.
 ## What you can do in the app
 
 - **Plan a route** by search (only places in Heilbronn), by tapping the map, or from a list of
-  important places (Hauptbahnhof, Marktplatz, Bildungscampus, "42 Heilbronn", parks …).
+  important places (Hauptbahnhof, Marktplatz, Bildungscampus, Programmierschule 42, parks …).
 - **Walk or bike.** On foot the router uses both sides of the street and picks the shady one; by
   bike it rides on the right-hand side and also weighs measured danger, fine dust and roughness.
 - **Any date and time.** Shade is computed **live** for the sun position you choose, not looked up
@@ -103,21 +103,27 @@ flowchart LR
    4 × 4 km area, 1–3 s for a whole route request on a laptop. On foot it takes the shadier side of the street; by bike the right-hand side,
    where cyclists ride.
 3. **Sensor-bike data.** Measurements of the ATRAI sensor bikes ridden in Heilbronn
-   (Dec 2025 – Oct 2026) are snapped to the nearest bike edge: how often cars passed closer than
-   the legal 1.5 m, the risk index, fine dust (PM2.5), roughness and the riders' speed. Each becomes
-   a criterion from 0 to 1; streets without measurements get a neutral value and are marked.
+   (Dec 2025 – Oct 2026) are snapped to the nearest bike edge (within 8–15 m) and averaged per
+   street. **Danger** combines how far below the legal 1.5 m cars passed on average with ATRAI's
+   risk index; **fine dust** (PM2.5) and **roughness** are ranked among the measured streets. Each
+   becomes a criterion from 0 to 1; streets without measurements get the median and are marked.
+   The riders' measured **speed** sets the riding time of each street.
 4. **Route cost.** The fastest route minimises travel time. The cool & safe route minimises
    `time × (1 + heat + 1.5·danger + 0.5·fine dust + 0.5·roughness)`, where heat = 1 − shade at
-   that hour (in winter: 1 − sun). On foot only heat counts.
+   the chosen time (in winter: 1 − sun; when rain is on the way: 1 − cover). On foot only heat
+   counts.
 
 Method, assumptions and data quality: [`pipeline/README.md`](pipeline/README.md),
 [`docs/data-report.md`](docs/data-report.md), and the decisions in [`docs/decisions/`](docs/decisions/).
 
 ## Run it locally
 
+> **Access:** the repository is private during the hackathon; ask the team for access if
+> `git clone` fails.
+
 You need about **1.5 GB of free disk** (the full city data) and **10 minutes** for the first data run.
 
-### Option A: everything in Docker (nothing else to install)
+### Option A: everything in Docker (only Docker and git needed)
 
 With [Docker Desktop](https://docs.docker.com/desktop/) (Windows needs WSL 2):
 
@@ -132,8 +138,7 @@ The first start downloads the open data (~400 MB) and computes the city data int
 
 ### Option B: native setup (for development)
 
-**1. Tools.** Install these once (or run `python scripts/setup.py install`, which uses Homebrew on
-macOS or winget on Windows and prints the commands on Linux):
+**1. Tools.** Install these once:
 
 | Tool | Version | Used by |
 |---|---|---|
@@ -206,7 +211,7 @@ make image    # the Docker image as deployed
 
 ## Data sources
 
-All data is open; the app shows the attributions on the map.
+All data is openly available; the app shows the attributions on the map.
 
 | Data | Source | Licence |
 |---|---|---|
@@ -216,6 +221,7 @@ All data is open; the app shows the attributions on the map.
 | Sensor-bike data (overtaking distance, danger zones, PM2.5, roughness, speed) | [ATRAI](https://data.atrai.bike/) | to be confirmed with the organisers |
 | Weather and rain radar | Deutscher Wetterdienst via [Bright Sky](https://brightsky.dev/) | CC BY 4.0 |
 | Turn-by-turn directions | [Valhalla](https://valhalla1.openstreetmap.de) (FOSSGIS server) | public demo server, fair use |
+| Base map | [OpenStreetMap tiles](https://tile.openstreetmap.org) | tile usage policy, © OpenStreetMap contributors |
 | Address search | [Nominatim](https://nominatim.openstreetmap.org/) | ODbL, usage policy respected (no search-as-you-type, cached) |
 
 Details, file sizes and fetch dates: [`data/README.md`](data/README.md).
@@ -234,8 +240,9 @@ Details, file sizes and fetch dates: [`data/README.md`](data/README.md).
 
 API overview: `GET /api/route`, `/api/shadows/{x}/{y}`, `/api/buildings/{x}/{y}`,
 `/api/trees/{x}/{y}`, `/api/danger/{x}/{y}`, `/api/air/{x}/{y}`, `/api/green`, `/api/geocode`,
-`/api/places`, `/api/weather`, `/api/radar`, `POST /api/directions`. Full contract in
-[ADR 0002](docs/decisions/0002-live-shade-and-api.md), live docs at `/api/docs`.
+`/api/places`, `/api/weather`, `/api/radar`, `POST /api/directions`, `/api/health`. The
+contract is in [ADR 0002](docs/decisions/0002-live-shade-and-api.md); the complete, current list
+is in the live docs at `/api/docs`.
 
 ## Limits and next steps
 
