@@ -163,3 +163,13 @@ test("a demo link carries the places and settings, but no date or time", () => {
   });
   expect(back.end?.lon).toBe(park.lon);
 });
+
+test("the phone's own position (the real walk, #65) never goes into the link", () => {
+  const base = initialState("2026-10-29");
+  const here = { label: "Mein Standort", lon: 9.2201, lat: 49.1413, gps: true };
+  const to = { label: "Rathaus", lon: 9.2195, lat: 49.1421 };
+  const q = new URLSearchParams(toQuery({ ...base, start: here, end: to }));
+  expect(q.has("from")).toBe(false);
+  expect(q.has("fromName")).toBe(false);
+  expect(q.get("to")).toBe("9.2195,49.1421");
+});

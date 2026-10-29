@@ -22,7 +22,8 @@ export function toQuery(state: AppState, rainDemo = false): string {
   if (!state.start && !state.end) return demo;
   const q = new URLSearchParams();
   const put = (key: "from" | "to", place: DisplayPlace | null) => {
-    if (!place) return;
+    // the phone's own position stays on the phone (#65)
+    if (!place || place.gps) return;
     q.set(key, `${coord(place.lon)},${coord(place.lat)}`);
     // a map point has no name; it opens as "Punkt auf der Karte" in either language
     if (place.label) q.set(`${key}Name`, placeText(place, state.language));

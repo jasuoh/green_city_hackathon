@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { LonLat } from "../api/types";
 import { t } from "../i18n";
 import { Air } from "../map/layers/Air";
 import { Buildings } from "../map/layers/Buildings";
@@ -31,7 +32,9 @@ import { simulation } from "../nav/navMath";
 import { NavMap } from "../nav/NavMap";
 import { NavPanel } from "../nav/NavPanel";
 import { today } from "../planner/timeSlots";
+import { liveSlot } from "../nav/live";
 import { useNavigation } from "../nav/useNavigation";
+import { useWakeLock } from "../nav/useWakeLock";
 import { MapClick } from "../planner/MapClick";
 import { Planner } from "../planner/Planner";
 import { SimulateButton } from "../planner/SimulateButton";
@@ -86,13 +89,35 @@ function App() {
   // the map looks like the date's season; the winter toggle changes only the route (#122)
   const season = seasonOf(state.date);
   const { language, layers } = state;
-  // a new place, mode, season or time ends a walk in progress
+  // the real walk (#65): a new route from where you are, for now
+  const replan = useCallback(
+    (pos: LonLat) => {
+      const now = liveSlot(new Date());
+      dispatch({ type: "setPlaying", playing: false });
+      dispatch({ type: "setDate", date: now.date });
+      dispatch({ type: "setTime", time: now.time });
+      dispatch({
+        type: "setStart",
+        place: {
+          label: t(language, "navHere"),
+          lon: pos[0],
+          lat: pos[1],
+          gps: true,
+        },
+      });
+    },
+    [language],
+  );
+  // a new place, mode, season or time ends a simulated walk; the real walk follows new routes
   const nav = useNavigation(
     state.route,
     JSON.stringify(routeRequest(state)),
     language,
+    replan,
+    when,
   );
-  const navigating = nav.view !== null;
+  const navigating = nav.view !== null || nav.waiting !== null;
+  useWakeLock(navigating);
   const { setFollow } = nav;
   const stopFollowing = useCallback(() => setFollow(false), [setFollow]);
   // the nav panel had the focus; when it goes, the button that started the walk gets it back
@@ -160,7 +185,13 @@ function App() {
           language={language}
         />
         <Buildings visible={layers.buildings} theme={theme} />
-        <Routes route={state.route} theme={theme} fitKey={fitKey} />
+        {/* while walking: the route walked (the old one until a new one arrives), and no fit that
+            would fight the camera following you */}
+        <Routes
+          route={navigating ? nav.route : state.route}
+          theme={theme}
+          fitKey={navigating ? null : fitKey}
+        />
         <MapClick theme={theme} disabled={navigating} />
         <NavMap view={nav.view} onDrag={stopFollowing} />
         <PlaceLabels language={language} disabled={navigating} />
@@ -203,6 +234,10 @@ function App() {
                 dispatch({ type: "previewTime", time: state.routeTime });
                 nav.start(simulation, true);
               }}
+              onStart={() => {
+                dispatch({ type: "setPlaying", playing: false });
+                nav.startLive();
+              }}
               problem={nav.problem}
             />
           }
@@ -213,8 +248,8 @@ function App() {
           <Legend />
         </details>
       </aside>
-      {navigating && state.route && (
-        <NavPanel nav={nav} route={state.route} language={language} />
+      {navigating && nav.route && (
+        <NavPanel nav={nav} route={nav.route} language={language} />
       )}
     </AppContext>
   );

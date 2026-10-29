@@ -22,7 +22,7 @@ type Props = {
   route: RouteResponse | null;
   theme: "light" | "dark";
   /** Start and destination: the map fits the routes once for each new pair. */
-  fitKey: string;
+  fitKey: string | null; // null: do not fit (while navigating)
 };
 
 /** Fastest (orange) and cool & safe route (blue) with its sunny parts (yellow, dashed). */
@@ -92,7 +92,7 @@ export function Routes({ route, theme, fitKey }: Props) {
   // Fit both routes once per new start and destination (not on a new time or mode)
   const fitted = useRef("");
   useEffect(() => {
-    if (!map || !route || fitted.current === fitKey) return;
+    if (!map || !route || fitKey === null || fitted.current === fitKey) return;
     const b = routeBounds(route);
     if (!b) return;
     fitted.current = fitKey;
