@@ -13,7 +13,9 @@
     var(--panel-width),
     calc(100% - var(--space-4) - var(--map-controls))
   );
-  /* Leave the bottom attribution control clear, including when its text is expanded. */
+  /* Leave the bottom attribution control clear, including when its text is expanded: on tablets
+     and small laptops it also reaches under the panel, not only on phones. 10px is MapLibre's control
+     margin. */
   max-height: calc(
     100% - 2 * var(--space-4) - var(--map-attribution-height, var(--touch)) -
       10px
