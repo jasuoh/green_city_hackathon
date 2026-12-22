@@ -4,7 +4,15 @@
 follows the shade of real 3D buildings and street trees, avoids the spots where sensor bikes
 measured cars passing too close, and looks for sun instead in winter.
 
-Built at the **Green City Hackathon Heilbronn, 27–29 October 2026** (theme: climate adaptation).
+[![CI](https://github.com/jasuoh/green_city_hackathon/actions/workflows/app.yml/badge.svg?branch=dev)](https://github.com/jasuoh/green_city_hackathon/actions/workflows/app.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0b3d79)](LICENSE)
+
+Built by a team of six at the **Green City Hackathon Heilbronn, 27–29 October 2026** (theme:
+climate adaptation). FastAPI, React, MapLibre and an offline Python data pipeline.
+
+[Features](#what-you-can-do-in-the-app) · [How it works](#how-it-works) ·
+[Run it](#run-it-locally) · [Data sources](#data-sources) · [Limits](#limits-and-next-steps) ·
+[Team](#team-and-how-we-worked)
 
 ![The app: fastest route (orange) and cool & safe route (blue) from Hauptbahnhof to Pfühlpark on foot, 15 July at 15:00](docs/img/app_route.jpg)
 
@@ -39,7 +47,7 @@ before you leave.
 
 ## What you can do in the app
 
-- **Plan a route** by search (only places in Heilbronn), by tapping the map, or from a list of
+- **Plan a route** by search (only places in Heilbronn), by tapping the map or a place name, or from a list of
   important places (Hauptbahnhof, Marktplatz, Bildungscampus, Programmierschule 42, parks …).
 - **Walk or bike.** On foot the router uses both sides of the street and picks the shady one; by
   bike it rides on the right-hand side and also weighs measured danger, fine dust and roughness.
@@ -55,6 +63,10 @@ before you leave.
 - **Compare** both routes: length, time, shade %, danger, and a shade strip along the cool route.
 - **Turn-by-turn directions** in German or English, and a **simulated walk or ride** with a
   navigation view.
+- **Walk it for real.** On a phone, over HTTPS, the map follows your GPS position and computes a new
+  route when you leave the old one. Your position never ends up in the shared link.
+- **Felt heat.** On sunny days the card estimates what the shade means for your body, for example
+  "Cool route: feels 2 °C cooler".
 - **Share** a route as a link or **QR code**: the whole plan lives in the URL.
 - **3D map** with measured buildings, real-size tree crowns, live shadows, parks and water,
   danger spots and a fine-dust layer; every colour is explained in the legend.
@@ -118,8 +130,7 @@ Method, assumptions and data quality: [`pipeline/README.md`](pipeline/README.md)
 
 ## Run it locally
 
-> **Access:** the repository is private during the hackathon; ask the team for access if
-> `git clone` fails.
+There is no public demo at the moment: the hackathon deployment has been switched off.
 
 You need about **1.5 GB of free disk** (the full city data) and **10 minutes** for the first data run.
 
@@ -174,7 +185,8 @@ day. Or open it directly:
 > `data/sample/` (about 600 × 600 m around the Marktplatz), and `/api/health` says
 > `"data": "sample"`. Routes outside that area need the full data.
 
-### What `make data` does (the pipeline)
+<details>
+<summary><strong>What <code>make data</code> does (the pipeline)</strong></summary>
 
 `make data` runs the shade pipeline in [`pipeline/`](pipeline/) step by step. You can also run the
 steps yourself (`cd pipeline && uv run python -m <module>`):
@@ -190,6 +202,8 @@ Useful extras: `run_all --radius 3000` computes only 3 km around the Marktplatz 
 `shademap.validate` runs plausibility checks, `shademap.bike --hour 15` prints a bike route
 comparison in the terminal. The full list is in [`pipeline/README.md`](pipeline/README.md#commands).
 
+</details>
+
 ### Tests and checks
 
 ```bash
@@ -199,7 +213,8 @@ make build    # production build of the frontend
 make image    # the Docker image as deployed
 ```
 
-### Troubleshooting
+<details>
+<summary><strong>Troubleshooting</strong></summary>
 
 | Symptom | Fix |
 |---|---|
@@ -208,6 +223,8 @@ make image    # the Docker image as deployed
 | Routes fail outside the city centre, `/api/health` says `"sample"` | run `make data` |
 | A route says "more than 300 m from a path" | the point is too far from the walk or bike network; pick a street |
 | Directions say "not available right now" | the public Valhalla server is slow or down; the route itself still works |
+
+</details>
 
 ## Data sources
 
@@ -218,7 +235,7 @@ All data is openly available; the app shows the attributions on the map.
 | Streets, paths, buildings, parks, water, places | [OpenStreetMap](https://www.openstreetmap.org/) via Geofabrik | ODbL 1.0, © OpenStreetMap contributors |
 | 3D buildings (LoD2) | [LGL Baden-Württemberg](https://www.lgl-bw.de/) | dl-de/by-2.0 |
 | Tree register (Baumkataster) | [Stadt Heilbronn Open Data](https://opendata.heilbronn.de/dataset/baumkataster) | dl-de/by-2.0 |
-| Sensor-bike data (overtaking distance, danger zones, PM2.5, roughness, speed) | [ATRAI](https://data.atrai.bike/) | to be confirmed with the organisers |
+| Sensor-bike data (overtaking distance, danger zones, PM2.5, roughness, speed) | [ATRAI](https://data.atrai.bike/) | not confirmed yet; ask ATRAI before you reuse it |
 | Weather and rain radar | Deutscher Wetterdienst via [Bright Sky](https://brightsky.dev/) | CC BY 4.0 |
 | Turn-by-turn directions | [Valhalla](https://valhalla1.openstreetmap.de) (FOSSGIS server) | public demo server, fair use |
 | Base map | [OpenStreetMap tiles](https://tile.openstreetmap.org) | tile usage policy, © OpenStreetMap contributors |
