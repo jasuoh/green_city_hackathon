@@ -10,7 +10,7 @@ the app must show, when we fetched it and how big it is. Rules for data in this 
 | `data/interim/` | caches: clipped OSM files, parsed LoD2 (GeoParquet), city boundary | no |
 | `data/processed/` | pipeline results: GeoPackage, GraphML, CSV | no |
 | `data/web/` | frontend export: GeoJSON in WGS84, `meta.json`, `mvp/bike_graph.json` | no |
-| `data/live-data.tar.gz` | `data/processed/live` packed for the deploy (`shademap.bundle pack`), uploaded as a release asset `data-YYYY-MM-DD` of this private repo ([deploy](../docs/workflow.md#platform-and-city-data-this-project)) | no |
+| `data/live-data.tar.gz` | `data/processed/live` packed for the deploy (`shademap.bundle pack`), uploaded as a release asset `data-YYYY-MM-DD` of this repo ([deploy](../docs/workflow.md#platform-and-city-data-this-project)) | no |
 | `data/sample/` | small clips (< 1 MB each) around the Marktplatz for tests, frontend and backend work | **yes** |
 
 Regenerate everything with the commands in [`pipeline/README.md`](../pipeline/README.md).
