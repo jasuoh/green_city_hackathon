@@ -73,6 +73,7 @@ export const de = {
   errorNoData: "Daten werden geladen, bitte später erneut",
   dataSample:
     "Demo-Daten: Schatten und Routen gibt es gerade nur für die Innenstadt.",
+  clearTrip: "Route löschen",
   dataDemo:
     "Demo: Schatten und Routen gibt es für die Innenstadt mit experimenta, Harmonie und 42 Heilbronn.",
   dataMissing:

@@ -104,6 +104,12 @@ export function PlaceSearch({ which, places }: Props) {
             setQuery(e.target.value);
             setEdited(true);
             setOpen(true);
+            // an emptied field (also its × button) removes the point, and with it the route
+            if (!e.target.value && place)
+              dispatch({
+                type: which === "start" ? "setStart" : "setEnd",
+                place: null,
+              });
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => {

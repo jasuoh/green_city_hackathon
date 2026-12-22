@@ -24,12 +24,14 @@ import "./planner.css";
  * `routeActions` (the simulation button) shows below the route card once a route is ready.
  */
 export function Planner({ routeActions }: { routeActions?: ReactNode }) {
-  const { state } = useApp();
+  const { state, dispatch } = useApp();
   const lang = state.language;
   // the day plays (the route follows when it stops); the rain radar plays without the route
   const dayPlaying = state.playing && state.rainFrame === null;
   const route = useRoute();
   const [places, setPlaces] = useState<NamedPlace[]>([]);
+  // a new key gives both fields a fresh start, so text without a chosen place goes too
+  const [trip, setTrip] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,9 +47,21 @@ export function Planner({ routeActions }: { routeActions?: ReactNode }) {
       {!state.start && !state.end && (
         <p className="intro">{t(lang, "introLine")}</p>
       )}
-      <PlaceSearch which="start" places={places} />
-      <PlaceSearch which="end" places={places} />
+      <PlaceSearch key={`start-${trip}`} which="start" places={places} />
+      <PlaceSearch key={`end-${trip}`} which="end" places={places} />
       <p className="hint">{t(lang, "mapHint")}</p>
+      {(state.start || state.end) && (
+        <button
+          type="button"
+          className="button-secondary"
+          onClick={() => {
+            dispatch({ type: "clearTrip" });
+            setTrip((n) => n + 1);
+          }}
+        >
+          {t(lang, "clearTrip")}
+        </button>
+      )}
       <div className="trip-row">
         <ModeSwitch />
         <WinterToggle />

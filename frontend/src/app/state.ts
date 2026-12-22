@@ -39,6 +39,7 @@ export type AppState = {
 
 export type Action =
   | { type: "setStart" | "setEnd"; place: Place | null }
+  | { type: "clearTrip" }
   | { type: "setMode"; mode: Mode }
   | { type: "setTime" | "previewTime" | "commitTime"; time: string }
   | { type: "setDate"; date: string }
@@ -105,6 +106,15 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, start: action.place };
     case "setEnd":
       return { ...state, end: action.place };
+    // "Clear route": start, destination and their route go; time, mode and layers stay
+    case "clearTrip":
+      return {
+        ...state,
+        start: null,
+        end: null,
+        route: null,
+        sunElevation: null,
+      };
     case "setMode":
       return { ...state, mode: action.mode };
     // The route's elevation belongs to its time: a new time or date makes it unknown again
